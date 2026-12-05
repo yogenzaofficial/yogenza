@@ -43,6 +43,9 @@
     upload: "M12 16V4 M7 9l5-5 5 5 M5 20h14",
     trash: "M5 7h14 M10 11v6 M14 11v6 M7 7l1 13h8l1-13 M9 7V4h6v3",
     eye: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z",
+    ticket: "M4 8a2 2 0 0 0 2-2h12a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H6a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z M14 6v12",
+    captions: "M3.5 6.5A2 2 0 0 1 5.5 4.5h13a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z M7 10.5h5 M14.5 10.5H17 M7 14.5h3 M12.5 14.5H17",
+    spark: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z",
     rank: "M8 21h8 M12 17v4 M7 4h10v5a5 5 0 0 1-10 0z M7 6H4v1a3 3 0 0 0 3 3 M17 6h3v1a3 3 0 0 1-3 3",
   };
   const ic = (n, s = 22, w = 1.7) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`;
@@ -390,16 +393,32 @@
     const later = []; const dow0 = istNow().getUTCDay();
     for (let off = 0; off < 7 && later.length < 3; off++) for (const s of [...DB.slots].sort((a, b) => a.h - b.h)) { const at = startOf(off, s.h); if (live(TT(s.tc)) && s.days.includes((dow0 + off) % 7) && at.getTime() > Date.now() + 15 * 60e3 && later.length < 3) later.push({ s, at, off }); }
     const wk = ["M", "T", "W", "T", "F", "S", "S"], todayIdx = (istNow().getUTCDay() + 6) % 7;
-    return `<p class="hello">Namaste, ${esc(me().name.split(" ")[0])}</p>
+    return `<p class="hello">Namaste, ${esc(me().name.split(" ")[0])}</p>${nudge(me())}
     <section class="card next"><div class="art"><img src="${t.photo}" alt=""><span class="pill clay">${left <= 0 ? '<span class="dot"></span>Live now' : "Your next class"}</span></div>
       <div class="body"><div class="t">${DEMO.t}</div>${tlink(t.id, `${av(t, "", "width:26px;height:26px")}<span class="sub">Live with <u>${t.name}</u> · ${DEMO.len} min</span>`)}
         <div class="row sub" style="gap:6px">${ic("clock", 18)}<span>${left > 0 ? `Starts in <span class="count" data-count>${mmss(left)}</span>` : "Started, join now"}</span></div>
-        ${isBooked("demo") ? `<button class="btn" data-a="layer" data-l="wait" ${canJoin ? "" : "disabled"}>${canJoin ? "Join class" : "Booked ✓ · Join opens 10 min before"}</button>` : `<button class="btn" data-a="book" data-k="demo" data-at="${DEMO.at}" data-t="${t.id}" data-n="${DEMO.t}">Book this class · ${!wallet(me()).freeUsed ? "your first is free" : monthCovers(me(), "demo") ? "monthly plan" : "1 session"}</button>`}</div></section>
+        ${isBooked("demo") ? `<button class="btn" data-a="layer" data-l="wait" ${canJoin ? "" : "disabled"}>${canJoin ? "Join class" : "Booked ✓ · Join opens 10 min before"}</button>` : `<button class="btn" data-a="book" data-k="demo" data-at="${DEMO.at}" data-len="${DEMO.len}" data-t="${t.id}" data-n="${DEMO.t}">Book this class · ${!wallet(me()).freeUsed ? "your first is free" : monthCovers(me(), "demo") ? "monthly plan" : "1 session"}</button>`}</div></section>
     <section class="card streak"><div class="row"><span class="pill clay">${S.streak}-day streak 🔥</span><span class="grow"></span><span class="sub">This week</span></div><div class="days">${wk.map((d, i) => `<i class="${i < todayIdx ? "on" : i === todayIdx ? "today" : ""}">${d}</i>`).join("")}</div></section>
     <p class="sec">Coming up</p>
-    <div class="list">${later.map(({ s, at, off }) => { const k = bkey(s.id, off), b = isBooked(k); return `<div class="card mini"><span class="tm">${local(at)}<small>${off === 0 ? "Today" : off === 1 ? "Tomorrow" : at.toLocaleDateString([], { weekday: "short" })}</small></span><span><div class="t">${s.t}</div><div class="sub">${TT(s.tc).name} · ${s.len} min</div></span><button class="btn book ${b ? "booked" : ""}" data-a="book" data-k="${k}" data-at="${at.getTime()}" data-t="${s.tc}" data-n="${esc(s.t)}">${b ? ic("check", 18, 2.2) + "Booked" : "Book"}</button></div>`; }).join("")}</div>
+    <div class="list">${later.map(({ s, at, off }) => { const k = bkey(s.id, off), b = isBooked(k); return `<div class="card mini"><span class="tm">${local(at)}<small>${off === 0 ? "Today" : off === 1 ? "Tomorrow" : at.toLocaleDateString([], { weekday: "short" })}</small></span><span><div class="t">${s.t}</div><div class="sub">${TT(s.tc).name} · ${s.len} min</div></span><button class="btn book ${b ? "booked" : ""}" data-a="book" data-k="${k}" data-at="${at.getTime()}" data-len="${s.len}" data-t="${s.tc}" data-n="${esc(s.t)}">${b ? ic("check", 18, 2.2) + "Booked" : "Book"}</button></div>`; }).join("")}</div>
     ${walletCard()}`;
   }
+  function creditChip(u) {
+    const c = credits(u), m = monthOn(u), w = wallet(u);
+    const label = m ? `Monthly${c ? ` +${c}` : ""}` : c ? `${c} left` : !w.freeUsed ? "1 free" : "Buy";
+    const low = !m && w.freeUsed && c <= 1;
+    return `<button class="credit ${low ? "low" : ""}" data-a="plans" aria-label="${m ? "Monthly plan" : `${c} sessions left`}. Plans">${ic("ticket", 18, 1.9)}<span>${label}</span></button>`;
+  }
+  function nudge(u) {
+    const c = credits(u), m = monthOn(u), w = wallet(u), soon = livePacks(u).filter((p) => p.exp && p.exp - Date.now() < 7 * day).sort((a, b) => a.exp - b.exp)[0];
+    const n = (title, text, btn) => `<section class="nudge"><span class="ni">${ic("ticket", 20)}</span><span class="grow"><b>${title}</b><span>${text}</span></span><button class="chip on" data-a="plans">${btn}</button></section>`;
+    if (soon) return n(`${soon.left} session${soon.left === 1 ? "" : "s"} expire${soon.left === 1 ? "s" : ""} ${fmtDate(soon.exp)}`, "Book them before they run out.", "Top up");
+    if (m && m.to - Date.now() < 5 * day) return n(`Monthly plan ends ${fmtDate(m.to)}`, "Renew to keep your place in class.", "Renew");
+    if (!m && w.freeUsed && c === 1) return n("1 session left", "Top up so you don't miss a class.", "Top up");
+    if (!m && w.freeUsed && c === 0) return n("No sessions left", "Pick a pack or a monthly plan to book.", "Plans");
+    return "";
+  }
+  const costLabel = (k) => { const u = me(), w = wallet(u); return !w.freeUsed ? "free for you" : monthCovers(u, k) ? "in your monthly plan" : "1 session"; };
   function walletCard() {
     const u = me(), w = wallet(u), c = credits(u), m = monthOn(u), soon = livePacks(u).filter((p) => p.exp).sort((a, b) => a.exp - b.exp)[0];
     const title = m ? `Monthly · ${m.perDay === 3 ? "all 3 classes" : `${m.perDay} class${m.perDay > 1 ? "es" : ""} a day`}` : `${c} session${c === 1 ? "" : "s"} left`;
@@ -418,7 +437,7 @@
       return `<article class="card cls ${past ? "past" : ""}"><div class="top"><span class="tm">${local(at)}<small>${istLabel(s.h)}</small></span>
         <div><div class="t">${esc(s.t)}</div><div class="meta"><span class="pill soft">${s.lvl}</span><span class="pill line">${s.len} min</span>${on ? '<span class="pill clay"><span class="dot"></span>Live</span>' : ""}</div>
         <div class="who">${tlink(t.id, `${av(t)}<span>${esc(t.name)}${t.hariom ? " · Hariom" : ""}<br><small>${stars(overall(t).a, 12)} #${br} in ${s.subj}</small></span>`)}</div></div></div>
-        <div class="foot"><span class="row" style="gap:6px">${ic("users", 18)}${past ? "Ended" : `${seats(s.id, S.day)} of ${s.cap} spots left`}</span>${past ? "" : `<button class="btn book ${b ? "booked" : ""}" data-a="book" data-k="${k}" data-at="${at.getTime()}" data-t="${s.tc}" data-n="${esc(s.t)}">${b ? ic("check", 18, 2.2) + "Booked" : "Book"}</button>`}</div></article>`;
+        <div class="foot"><span class="spots">${past ? "Ended" : `<span>${seats(s.id, S.day)} of ${s.cap} spots left · ${b ? "booked" : costLabel(k)}</span><i style="--f:${Math.round((1 - seats(s.id, S.day) / s.cap) * 100)}%"></i>`}</span>${past ? "" : `<button class="btn book ${b ? "booked" : ""}" data-a="book" data-k="${k}" data-at="${at.getTime()}" data-len="${s.len}" data-t="${s.tc}" data-n="${esc(s.t)}">${b ? ic("check", 18, 2.2) + "Booked" : "Book"}</button>`}</div></article>`;
     }).join("") : `<div class="empty">${octo()}<b>No live classes ${d.dow === 0 ? "on Sundays" : "for this filter"}</b><p class="sub">${d.dow === 0 ? "Rest is part of the practice. Replays are open all day." : "Try another style or day."}</p></div>`;
     return `${seg}<div class="week">${days.map((x) => `<button class="wd ${x.i === S.day ? "on" : ""}" data-a="day" data-v="${x.i}">${x.name}<b>${x.date}</b></button>`).join("")}</div>
       <div class="chips">${["All", ...SUBJECTS].map((s) => `<button class="chip ${S.style === s ? "on" : ""}" data-a="style" data-v="${s}">${s}</button>`).join("")}</div>
@@ -459,19 +478,41 @@
     <section class="card menu">${lrow("help", "Help on WhatsApp", `${HELP_WA} · in English`, WA_LINK)}${lrow("leaf", "Come to Rishikesh", "Trainings and retreats at Hariom Yoga Vidya School", "https://hariomyogavidyaschool.com/")}${srow("file", "Terms and privacy", "", "legal")}${row("play", "Replay the app tour", "", 'data-a="retour"')}</section>
     <button class="btn ghost" data-a="signout">${ic("out", 20)}Sign out</button><p class="proto">Test version · sample data</p>`;
   }
+  // Add-ons (owner, 2026-12-05: sell new features as add-ons). Only Replays is built; the others take sign-ups first.
+  const ADDONS = [
+    { id: "replay", icon: "replay", name: "Replays", text: "Watch any live class again for 7 days. Missed one, or want to repeat the sequence.", per: "a month", ready: true },
+    { id: "captions", icon: "captions", name: "Live translation", text: "Your teacher's words as live captions in your language: Spanish, Portuguese, French, German, Hindi.", per: "a month", INR: 249, USD: 3 },
+    { id: "private", icon: "spark", name: "1:1 with a teacher", text: "A private 30-minute session to check your postures and build your own practice.", per: "a session", INR: 999, USD: 15 },
+  ];
+  const INCLUDED = {
+    pack: (x) => ["Any of the 3 daily live classes", x.days ? `Use within ${x.days} days` : "Never expires", "Cancel up to 4 hours before: session back", "Chat and raise your hand in class"],
+    month: (x) => [x.perDay === 3 ? "Every live class, Monday to Saturday" : `${x.perDay} live class${x.perDay > 1 ? "es" : ""} a day, Monday to Saturday`, `${x.n} classes over the month`, "Book any class, change any time", "Sunday classes with a pack"],
+  };
   function plansView() {
-    const cur = curOf(), u = me(), c = credits(u), m = monthOn(u);
-    const packs = DB.plans.list.filter((x) => x.kind === "pack"), months = DB.plans.list.filter((x) => x.kind === "month");
-    const low = Math.min(...DB.plans.list.map((x) => perClass(x, cur)));
-    const opt = (x) => `<button class="opt ${S.buy === x.id ? "on" : ""}" data-a="pick" data-v="${x.id}"><span><span class="row" style="gap:8px;flex-wrap:wrap"><b style="font-size:18px">${x.name}</b>${perClass(x, cur) === low ? '<span class="badge hariom">Lowest per class</span>' : ""}</span><span class="sub" style="display:block">${x.note}${x.kind === "month" ? ` · ${x.n} classes` : ""}</span><span style="display:block;margin-top:4px"><b style="font-size:20px">${money(priceIn(x, cur), cur)}</b> <span class="sub">· ${money(perClass(x, cur), cur)} a class</span></span></span><span class="rd"></span></button>`;
-    const sel = plan(S.buy) || packs[0];
-    return `<div class="full page"><button class="x" data-a="close" aria-label="Close">${ic("x", 24, 2)}</button><span class="roletag">Test mode · no real money</span><b class="pt">Choose your practice</b>
-      <label class="lbl">Currency<select class="inp" data-cur>${CURS.map(([c, sy, nm]) => `<option value="${c}" ${c === cur ? "selected" : ""}>${sy} ${nm} (${c})</option>`).join("")}</select></label>
-      <p class="sub">Three live classes a day, Monday to Saturday: Hatha 8:30 am, Meditation 10:30 am, Hatha 4 pm (India time). ${m ? `Your monthly plan runs until ${fmtDate(m.to)}.` : `You have ${c} session${c === 1 ? "" : "s"}.`}</p>
-      <p class="sec">Class packs</p>${packs.map(opt).join("")}
-      <p class="sec">Monthly</p><p class="hint" style="margin-top:-6px">26 class days, Monday to Saturday. Sunday classes, when a teacher offers one, are booked with a pack.</p>${months.map(opt).join("")}
-      <p class="hint">Cancel up to 4 hours before a class and the session comes back. Prices include all taxes and charges: you pay exactly what you see.</p>
-      <button class="btn" data-a="checkout" data-v="${sel.id}">Continue · ${money(priceIn(sel, cur), cur)}</button></div>`;
+    const cur = curOf(), u = me(), c = credits(u), m = monthOn(u), tab = S.ptab || "pack";
+    const single = perClass(plan("single"), cur), save = (x) => Math.round((1 - perClass(x, cur) / single) * 100);
+    const list = DB.plans.list.filter((x) => x.kind === tab), monthsMax = Math.max(...DB.plans.list.filter((x) => x.kind === "month").map(save));
+    const best = list.filter((x) => x.n > 1).sort((a, b) => perClass(a, cur) - perClass(b, cur))[0];
+    if (!list.some((x) => x.id === S.buy)) S.buy = (best || list[0]).id;
+    const sel = plan(S.buy);
+    const card = (x) => { const on = x.id === S.buy, sv = save(x), hl = best && x.id === best.id;
+      return `<button class="pcard ${on ? "on" : ""} ${hl ? "hl" : ""}" data-a="pick" data-v="${x.id}" aria-pressed="${on}">
+        <span class="ph"><b>${x.kind === "month" ? x.name.replace("Monthly · ", "") : x.name}</b>${hl ? `<span class="badge hariom">${tab === "month" ? "Lowest per class" : "Best value"}</span>` : ""}<span class="tick">${on ? ic("check", 16, 3) : ""}</span></span>
+        <span class="pp"><b>${money(priceIn(x, cur), cur)}</b><span>${x.kind === "month" ? "for the month" : x.n === 1 ? "one class" : `${x.n} classes`}</span></span>
+        <span class="pc">${money(perClass(x, cur), cur)} a class${sv > 0 ? `<i class="save">Save ${sv}%</i>` : ""}</span>
+        <span class="inc">${INCLUDED[x.kind](x).map((t) => `<span>${ic("check", 15, 2.6)}${t}</span>`).join("")}</span></button>`; };
+    const addon = (a) => { const active = a.id === "replay" && u.replays, wait = (u.waitlist || {})[a.id], pr = a.id === "replay" ? DB.plans.replay : a;
+      return `<div class="addon"><span class="ai">${ic(a.icon, 22)}</span><span class="grow"><b>${a.name}</b>${a.ready ? "" : ' <span class="badge mute">Coming soon</span>'}<span class="sub">${a.text}</span><span class="ap">${money(priceIn(pr, cur), cur)} ${a.per}</span></span>
+        ${active ? '<span class="badge ok">Active</span>' : a.ready ? `<button class="chip on" data-a="checkout" data-v="replay">Add</button>` : wait ? '<span class="badge ok">On the list</span>' : `<button class="chip" data-a="notifyme" data-v="${a.id}">Notify me</button>`}</div>`; };
+    return `<div class="full page plans"><button class="x" data-a="close" aria-label="Close">${ic("x", 24, 2)}</button>
+      <div class="phead"><span class="roletag">Test mode · no real money</span><select class="cursel" data-cur aria-label="Currency">${CURS.map(([cc, sy]) => `<option value="${cc}" ${cc === cur ? "selected" : ""}>${sy} ${cc}</option>`).join("")}</select></div>
+      <b class="pt">Choose your practice</b>
+      <p class="sub" style="margin-top:-8px">Live classes from Rishikesh, 3 a day, Monday to Saturday. ${m ? `Your monthly plan runs until ${fmtDate(m.to)}.` : c ? `You have ${c} session${c === 1 ? "" : "s"} left.` : ""}</p>
+      <div class="seg ptog" role="radiogroup"><button class="${tab === "pack" ? "on" : ""}" data-a="ptab" data-v="pack" role="radio" aria-checked="${tab === "pack"}">Class packs</button><button class="${tab === "month" ? "on" : ""}" data-a="ptab" data-v="month" role="radio" aria-checked="${tab === "month"}">Monthly <span class="savechip">up to −${monthsMax}%</span></button></div>
+      <div class="pcards">${list.map(card).join("")}</div>
+      <p class="sec">Add-ons</p><div class="addons">${ADDONS.map(addon).join("")}</div>
+      <p class="hint">Prices include all taxes and charges: you pay exactly what you see. Secure payment by Razorpay.</p>
+      <div class="paybar"><span class="grow"><b>${money(priceIn(sel, cur), cur)}</b><span>${sel.kind === "month" ? sel.name.replace("Monthly · ", "Monthly, ") : sel.name}</span></span><button class="btn" data-a="checkout" data-v="${sel.id}">Continue</button></div></div>`;
   }
   function checkoutView() {
     const cur = curOf(), x = S.item === "replay" ? { name: "Replays add-on (1 month)", INR: DB.plans.replay.INR, USD: DB.plans.replay.USD } : plan(S.item);
@@ -868,8 +909,8 @@
       const tabs = TABSETS[u.role], touring = !u.toured, spot = touring ? TOURS[u.role][S.tourI][0] : null;
       const views = { today, schedule, replays, progress, me: meS, thome, tclasses, treviews, tearn, tprofile, aover, ateachers, areports, amoney, ateam };
       const layers = { wait, room, done, player, tprof, app: appView, tadmin: tadminView, report: reportView, plans: plansView, checkout: checkoutView, teach: teachRoom, set: setView };
-      const sheets = { report: reportSheet, newclass: newClassSheet, addteacher: addTeacherSheet, code: codeSheet, reply: replySheet, invite: inviteSheet };
-      const bell = u.role === "student" && S.tab === "today" ? `<button class="ib" data-a="set" data-v="notify" aria-label="Notifications">${ic("bell", 24)}<span class="pip"></span></button>` : u.role !== "student" ? `<span class="roletag">${u.role}</span>` : "";
+      const sheets = { report: reportSheet, newclass: newClassSheet, addteacher: addTeacherSheet, code: codeSheet, reply: replySheet, invite: inviteSheet, bookc: bookSheet };
+      const bell = u.role === "student" ? creditChip(u) + (S.tab === "today" ? `<button class="ib" data-a="set" data-v="notify" aria-label="Notifications">${ic("bell", 24)}<span class="pip"></span></button>` : "") : `<span class="roletag">${u.role}</span>`;
       html = `<header class="bar"><h1>${TITLES[S.tab]}</h1>${bell}</header><main id="main"><div class="screen">${views[S.tab]()}</div></main>
         <nav class="tabs ${touring ? "touring" : ""}" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(([k, l, i]) => `<button class="tab ${i ? "" : "center"} ${S.tab === k ? "on" : ""} ${spot === k ? "spot" : ""}" data-a="tab" data-v="${k}"><span class="pi">${i ? ic(i, 24) : octo()}</span><span>${l}</span></button>`).join("")}</nav>
         ${S.layer ? layers[S.layer]() : ""}${S.sheet && sheets[S.sheet] ? sheets[S.sheet]() : ""}${touring && !S.layer ? tour(u) : ""}`;
@@ -962,6 +1003,27 @@
     } catch { fail("Could not open the payment window. Check your internet and try again."); }
   }
 
+  const icsFor = (title, start, mins) => {
+    const f = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Yogenza//Live class//EN", "BEGIN:VEVENT", `UID:${start.getTime()}-${Math.random().toString(36).slice(2, 8)}@yogenza.com`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(start)}`, `DTEND:${f(new Date(start.getTime() + mins * 60000))}`,
+      `SUMMARY:${title} · Yogenza live class`, "DESCRIPTION:Join from the Yogenza app: https://yogenza.com/app/", "URL:https://yogenza.com/app/", "BEGIN:VALARM", "TRIGGER:-PT15M", "ACTION:DISPLAY", "DESCRIPTION:Your class starts in 15 minutes", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  };
+  function bookSheet() {
+    const b = S.bk, u = me(), t = TT(b.t), at = new Date(Number(b.at)), w = wallet(u), c = credits(u);
+    const when = (d) => { try { return d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "short", timeZone: myTz() }); } catch { return d.toDateString(); } };
+    if (S.bkDone) return `<div class="scrim" data-a="closesheet"><div class="sheet" data-stop style="text-align:center"><div class="grab"></div>${octo("arc bob", "", "width:120px;margin:0 auto")}<b style="font-size:21px">You're booked</b>
+      <p class="sub">${esc(b.n)} · ${when(at)}, ${local(at)}</p>
+      <a class="btn sage" href="${S.bkIcs}" download="yogenza-class.ics">${ic("cal", 20)}Add to calendar</a><button class="btn ghost" data-a="closesheet">Done</button><p class="hint">Your calendar reminds you 15 minutes before.</p></div></div>`;
+    const uses = !w.freeUsed ? ["Your first class is free", "No session used"] : monthCovers(u, b.k) ? ["Included in your monthly plan", `${monthUsed(u, keyDate(b.k)) + 1} of ${monthOn(u).perDay} today`] : c ? ["Uses 1 session", `${c - 1} left after this`] : ["You need a session", "Choose a plan next"];
+    const ok = !w.freeUsed || monthCovers(u, b.k) || c > 0;
+    return `<div class="scrim" data-a="closesheet"><div class="sheet" data-stop><div class="grab"></div><span class="roletag">Confirm booking</span><b style="font-size:21px">${esc(b.n)}</b>
+      <div class="bkrows"><div>${ic("clock", 20)}<span><b>${when(at)}, ${local(at)}</b><small>${Number(b.len || 60)} min · ${istLabel(((at.getTime() + IST) % day) / 3600e3)}</small></span></div>
+        <div>${t ? av(t, "", "width:22px;height:22px") : ""}<span><b>${t ? esc(t.name) : ""}</b><small>Live on Yogenza</small></span></div>
+        <div>${ic("ticket", 20)}<span><b>${uses[0]}</b><small>${uses[1]}</small></span></div></div>
+      <p class="hint">Free cancellation until ${local(new Date(at.getTime() - 4 * 3600e3))} ${when(new Date(at.getTime() - 4 * 3600e3)).split(",")[0]} (4 hours before). After that the session is used.</p>
+      ${ok ? `<button class="btn" data-a="confirmbook">Confirm booking</button>` : `<button class="btn" data-a="confirmbook">Choose a plan</button>`}</div></div>`;
+  }
+
   const A = {
     auth: (d) => { S.auth = d.to; S.err = ""; },
     showpw: () => { S.showPw = !S.showPw; },
@@ -996,6 +1058,7 @@
     // student
     seg: (d) => { S.seg = d.v; }, day: (d) => { S.day = Number(d.v); }, style: (d) => { S.style = d.v; }, rsubj: (d) => { S.rsubj = d.v; },
     book: (d) => {
+      if (!bookings(me())[d.k] && !d.go) { S.bk = { ...d }; S.bkDone = false; S.sheet = "bookc"; return; }
       const u = me(), w = wallet(u), b = bookings(u), at = Number(d.at || 0);
       if (b[d.k]) {
         const late = at && at - Date.now() < 4 * 3600e3 && b[d.k].kind !== "month";
@@ -1011,7 +1074,10 @@
       S.pending = { k: d.k, tid: d.t, name: d.n }; S.layer = "plans"; S.buy = "single";
       toast(m && sunday ? "Sunday classes aren't in the monthly plan: add a single class" : m ? "Today's monthly classes are booked. Add a pack for more." : "Choose a plan to book this class");
     },
-    plans: () => { S.pending = null; S.layer = "plans"; S.err = ""; },
+    plans: () => { S.pending = null; S.layer = "plans"; S.err = ""; S.sheet = null; },
+    confirmbook: () => { const d = { ...S.bk, go: 1 }; A.book(d); if (bookings(me())[d.k]) { S.bkDone = true; const tt = document.querySelector(".toast"); if (tt) tt.hidden = true; if (S.bkIcs) URL.revokeObjectURL(S.bkIcs); S.bkIcs = URL.createObjectURL(new Blob([icsFor(d.n, new Date(Number(d.at)), Number(d.len || 60))], { type: "text/calendar" })); } else S.sheet = null; },
+    ptab: (d) => { S.ptab = d.v; },
+    notifyme: (d) => { const u = me(); u.waitlist = { ...(u.waitlist || {}), [d.v]: Date.now() }; save(); toast("You're on the list. We'll tell you when it's ready."); },
     pick: (d) => { S.buy = d.v; },
     cur: (d) => { S.cur = d.v; const u = me(); if (u) { u.cur = d.v; save(); } },
     checkout: (d) => { S.item = d.v; S.paying = ""; S.err = ""; S.pendingDone = ""; S.layer = "checkout"; fetch("/api/status", { cache: "no-store" }).then((r) => r.json()).then((st) => { S.payLive = !!st.pay; S.payTest = !!st.payTest; if (S.layer === "checkout") render(); }).catch(() => {}); },
@@ -1140,7 +1206,7 @@
   };
   document.addEventListener("click", (e) => {
     const el = e.target.closest("[data-a]"); if (!el || el.disabled) return;
-    if (el.dataset.a === "closesheet" && e.target.closest("[data-stop]")) return; // taps inside a sheet don't close it
+    if (el.dataset.a === "closesheet" && el.classList.contains("scrim") && e.target.closest("[data-stop]")) return; // taps inside a sheet don't close it
     const fn = A[el.dataset.a]; if (!fn) return;
     if (el.tagName === "A") return;
     const r = fn(el.dataset);
