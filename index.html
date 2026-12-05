@@ -2,21 +2,51 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#2A162B">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Yogenza">
-<title>Yogenza · Authentic yoga for the new generation</title>
-<meta name="description" content="Yogenza: recorded courses and live yoga classes with the teachers of Hariom Yoga Vidya School, Rishikesh.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yogenza · Authentic Yoga for New Generation</title>
+<meta name="description" content="Yogenza: online yoga courses and live classes with the teachers of Hariom Yoga Vidya School, Rishikesh. Coming soon.">
+<meta name="theme-color" content="#FAF8F5">
+<meta property="og:title" content="Yogenza">
+<meta property="og:description" content="Authentic Yoga for New Generation. Online courses and live classes from Rishikesh. Coming soon.">
+<meta property="og:image" content="https://yogenza.com/logo.webp">
+<meta property="og:url" content="https://yogenza.com/">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css">
+<style>
+  :root { color-scheme: light; --bg:#FAF8F5; --ink:#141414; --muted:#6B6B6B; --line:#E5E0D8; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font: 400 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100%; padding: 32px 16px; text-align: center;
+  }
+  main { width: 100%; max-width: 640px; }
+  .logo { width: 100%; max-width: 520px; height: auto; display: block; margin: 0 auto; }
+  h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .soon {
+    display: inline-block; margin-top: 36px; padding: 6px 16px;
+    border: 1px solid var(--ink); border-radius: 999px;
+    font-size: 12px; letter-spacing: .22em; text-transform: uppercase;
+  }
+  p.lead { margin: 20px auto 0; max-width: 460px; color: var(--muted); }
+  .links { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .links a { color: var(--ink); text-decoration: none; font-weight: 600; padding: 8px 4px; display: inline-block; }
+  .links a:hover { text-decoration: underline; }
+  footer { margin-top: 48px; font-size: 13px; color: var(--muted); }
+</style>
 </head>
 <body>
-<div id="app" class="sa"></div>
-<script src="app.js"></script>
+<main>
+  <h1>Yogenza</h1>
+  <img class="logo" src="logo.webp" width="900" height="600" alt="Yogenza: Authentic Yoga for New Generation">
+  <span class="soon">Coming soon</span>
+  <p class="lead">Online yoga courses and live classes with the teachers of Hariom Yoga Vidya School, Rishikesh.</p>
+  <div class="links">
+    <a href="https://www.instagram.com/yogenza.official/" rel="noopener">Follow @yogenza.official on Instagram</a>
+  </div>
+</main>
+<footer>© 2026 Yogenza · by Hariom Yoga Vidya School</footer>
 </body>
 </html>
