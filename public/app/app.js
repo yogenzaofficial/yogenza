@@ -35,6 +35,7 @@
     phone: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z",
     globe: "M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z M3 12h18 M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z",
     help: "M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.7.4-1.2.9-1.2 1.7v.4 M12 17h.01",
+    wallet: "M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11 M16 13.5h.01",
     out: "M14 4h5v16h-5 M10 8l-4 4 4 4 M6 12h9",
     leaf: "M5 19c0-8 5-13 14-14 0 9-5 14-13 14z M5 19l8-8",
     file: "M6 3h8l4 4v14H6z M14 3v4h4",
@@ -118,16 +119,28 @@
     ];
     const users = [
       { id: "u-elena", role: "student", name: "Elena Rossi", email: "elena@example.com", google: "elena.rossi@gmail.com", pass: PW, toured: false, replays: true, age: 34 },
+      { id: "u-lakhi", role: "teacher", name: "Yogi Lakhi Ram", email: "lakhi@example.com", pass: PW, tid: "lakhi", toured: false },
       { id: "u-maya", role: "teacher", name: "Maya Fernandes", email: "maya@example.com", pass: PW, tid: "maya", toured: false },
       { id: "u-daniel", role: "teacher", name: "Daniel Okoro", email: "daniel@example.com", pass: PW, tid: "daniel", toured: false },
       { id: "u-admin", role: "admin", name: "Yogenza Admin", email: "admin@yogenza.com", pass: PW, toured: false, title: "Owner" },
     ];
-    return { v: 4, teachers, complaints, reviews, slots, users, students: 1284 };
+    const plans = { share: 200, gst: 18, fee: 2, replay: 299, list: [
+      { id: "single", name: "Single class", n: 1, price: 500, note: "Pay as you practise", period: "one time" },
+      { id: "p4", name: "Starter", n: 4, price: 1799, note: "Once a week", period: "per month" },
+      { id: "p8", name: "Regular", n: 8, price: 3199, note: "Twice a week", period: "per month", best: true },
+      { id: "p20", name: "Daily sadhana", n: 20, price: 6999, note: "Five days a week", period: "per month" },
+    ] };
+    users[0].wallet = { credits: 5, plan: "p8", value: 400, freeUsed: true }; users[0].bookings = {};
+    const ledger = [];
+    const names = ["Anna K.", "Mark T.", "Lucía R.", "Tom W.", "Aiko S.", "Ravi P."];
+    [["p8", 3199, 1], ["single", 500, 1], ["p20", 6999, 2], ["p4", 1799, 3], ["p8", 3199, 4], ["single", 500, 5], ["p8", 3199, 6]].forEach(([item, amount, d], i) => ledger.push({ id: "s" + i, type: "sale", at: now - d * day, who: names[i % 6], item, amount, ref: "TEST-" + (48210 + i) }));
+    ["lakhi", "lakhi", "lakhi", "lakhi", "pramod", "pramod", "pooja", "maya", "maya", "devendra", "arjun"].forEach((tid, i) => ledger.push({ id: "c" + i, type: "session", at: now - ((i % 6) + 1) * day, tid, who: names[i % 6], cls: "Live class", value: 400, pay: 200, paid: i % 6 > 3 }));
+    return { v: 5, plans, ledger, teachers, complaints, reviews, slots, users, students: 1284 };
   }
-  const DBKEY = "yz-db-v4", SESSKEY = "yz-session-v4";
+  const DBKEY = "yz-db-v5", SESSKEY = "yz-session-v5";
   let DB;
   try { DB = JSON.parse(localStorage.getItem(DBKEY)) || seed(); } catch { DB = seed(); }
-  if (!DB || DB.v !== 4) DB = seed();
+  if (!DB || DB.v !== 5) DB = seed();
   const save = () => { try { localStorage.setItem(DBKEY, JSON.stringify(DB)); } catch {} };
   let session = null;
   try { session = localStorage.getItem(SESSKEY); } catch {}
@@ -153,6 +166,17 @@
   const bestRank = (t) => t.subjects.map((s) => ({ s, r: rankOf(t, s), of: ranking(s).length })).filter((x) => x.r).sort((a, b) => a.r - b.r)[0];
   const TT = (id) => DB.teachers[id];
 
+  // ===================================================================== money (TEST: no real payment ever happens)
+  const rs = (n) => (n < 0 ? "−₹" : "₹") + Math.abs(Math.round(n)).toLocaleString("en-IN");
+  const plan = (id) => DB.plans.list.find((x) => x.id === id);
+  const split = (value) => { const gst = (value * DB.plans.gst) / (100 + DB.plans.gst), fee = (value * DB.plans.fee) / 100; return { gst, fee, teacher: DB.plans.share, us: value - gst - fee - DB.plans.share }; };
+  const wallet = (u) => (u.wallet = u.wallet || { credits: 0, plan: null, value: 0, freeUsed: false });
+  const bookings = (u) => (u.bookings = u.bookings || {});
+  const ref = () => "TEST-" + Math.floor(10000 + Math.random() * 89999);
+  const sales = () => DB.ledger.filter((x) => x.type === "sale");
+  const sessions = (tid) => DB.ledger.filter((x) => x.type === "session" && (!tid || x.tid === tid));
+  const sum = (a, k) => a.reduce((t, x) => t + (x[k] || 0), 0);
+
   // ===================================================================== time
   const IST = 5.5 * 3600e3;
   const istNow = () => new Date(Date.now() + IST);
@@ -163,6 +187,8 @@
   const seats = (id, off) => { let x = 0; for (const c of id + off) x = (x * 31 + c.charCodeAt(0)) % 97; return 3 + (x % 14); };
   const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); const m = Math.floor(s / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m}:${String(s % 60).padStart(2, "0")}`; };
   const DEMO = { id: "demo", t: "Morning Hatha Flow", subj: "Hatha", len: 60, lvl: "All levels", tc: "lakhi", at: Date.now() + 4 * 60e3 + 20e3 };
+  const bkey = (sid, off) => `${sid}:${startOf(off, 12).toISOString().slice(0, 10)}`;
+  const isBooked = (k) => !!bookings(me())[k];
   const REPLAYS = [{ t: "Traditional Hatha Yoga", tc: "lakhi", len: 60, ago: 1, left: 6 }, { t: "Pranayama & Meditation", tc: "pramod", len: 45, ago: 1, left: 6 }, { t: "Yin Yoga & Yoga Nidra", tc: "pooja", len: 60, ago: 2, left: 5 }, { t: "Evening Yin", tc: "maya", len: 60, ago: 3, left: 4 }];
   const COURSES = [{ t: "Yoga for Beginners: 30 days", tc: "abhishek", pct: 40, n: "12 of 30 lessons" }, { t: "The Breath: a Pranayama course", tc: "pramod", pct: 100, n: "Completed" }];
   const LIMBS = [["Yama", "Ethics with others"], ["Niyama", "Discipline with yourself"], ["Asana", "Posture"], ["Pranayama", "Breath"], ["Pratyahara", "Turning inward"], ["Dharana", "Concentration"], ["Dhyana", "Meditation"], ["Samadhi", "Stillness"]];
@@ -174,15 +200,15 @@
   const S = {
     auth: "start", join: params.get("join") === "teacher", js: 0, f: {}, err: "", sheet: null,
     tab: null, layer: null, tid: null, rid: null, day: 0, style: "All", seg: "classes", aseg: "apps", rseg: "open", rsubj: "Hatha",
-    booked: new Set(["demo", "pran:1", "yin:2"]), cam: false, hand: false, chat: false, feel: null, streak: 14, joinedAt: 0, replay: null, tourI: 0, blobs: {},
+    pending: null, buy: "p8", paying: "", receipt: null, cam: false, hand: false, chat: false, feel: null, streak: 14, joinedAt: 0, replay: null, tourI: 0, blobs: {},
   };
   const TABSETS = {
     student: [["schedule", "Schedule", "cal"], ["replays", "Replays", "replay"], ["today", "Today", null], ["progress", "Progress", "progress"], ["me", "Me", "me"]],
-    teacher: [["thome", "Home", "home"], ["tclasses", "Classes", "cal"], ["treviews", "Reviews", "star"], ["tprofile", "Profile", "me"]],
-    admin: [["aover", "Overview", "home"], ["ateachers", "Teachers", "users"], ["areports", "Reports", "flag"], ["ateam", "Team", "team"]],
+    teacher: [["thome", "Home", "home"], ["tclasses", "Classes", "cal"], ["treviews", "Reviews", "star"], ["tearn", "Earnings", "wallet"], ["tprofile", "Profile", "me"]],
+    admin: [["aover", "Overview", "home"], ["ateachers", "Teachers", "users"], ["areports", "Reports", "flag"], ["amoney", "Money", "wallet"], ["ateam", "Team", "team"]],
   };
   const HOME = { student: "today", teacher: "thome", admin: "aover" };
-  const TITLES = { today: "Today", schedule: "Schedule", replays: "Replays", progress: "Progress", me: "Me", thome: "Home", tclasses: "My classes", treviews: "Reviews", tprofile: "Profile", aover: "Overview", ateachers: "Teachers", areports: "Reports", ateam: "Team" };
+  const TITLES = { today: "Today", schedule: "Schedule", replays: "Replays", progress: "Progress", me: "Me", thome: "Home", tclasses: "My classes", treviews: "Reviews", tearn: "Earnings", amoney: "Money", tprofile: "Profile", aover: "Overview", ateachers: "Teachers", areports: "Reports", ateam: "Team" };
   const TOURS = {
     student: [
       [null, `Hi, I'm ${MASCOT}`, "The Yogenza octopus. Eight arms, the eight limbs of yoga. Let me show you around: it takes 20 seconds."],
@@ -217,7 +243,7 @@
     if (S.auth === "start") return `<div class="welcome"><div class="wt"><div class="logo" role="img" aria-label="Yogenza: Authentic Yoga for New Generation"></div><p>Live yoga classes with the teachers of Hariom Yoga Vidya School, Rishikesh.</p></div>
       <div class="wb">${google}<button class="btn ghost" data-a="auth" data-to="login">Sign in with email</button>
         <p class="note">New here? <button class="link" data-a="auth" data-to="signup">Create an account</button></p>
-        <div class="demo"><span class="hint">PROTOTYPE · try each kind of user (password ${PW})</span><div class="row"><button class="chip" data-a="demo" data-u="u-elena">Student</button><button class="chip" data-a="demo" data-u="u-maya">Teacher</button><button class="chip" data-a="demo" data-u="u-daniel">New teacher</button><button class="chip" data-a="demo" data-u="u-admin">Admin</button></div>
+        <div class="demo"><span class="hint">PROTOTYPE · try each kind of user (password ${PW})</span><div class="row"><button class="chip" data-a="demo" data-u="u-elena">Student</button><button class="chip" data-a="demo" data-u="u-lakhi">Teacher</button><button class="chip" data-a="demo" data-u="u-daniel">New teacher</button><button class="chip" data-a="demo" data-u="u-admin">Admin</button></div>
         <div class="row"><a class="link" href="?join=teacher">Teacher sign-up link (as from an ad)</a><button class="link" data-a="reset">Reset demo</button></div></div></div></div>`;
     if (S.auth === "login") return `<div class="auth">${back("start")}<h2>Welcome back</h2>
       <div class="form"><label class="lbl">Email<input class="inp" data-f="email" type="email" inputmode="email" autocomplete="email" value="${esc(f.email || "")}"></label>${pw("pass", "Password", "current-password")}
@@ -327,11 +353,15 @@
     <section class="card next"><div class="art"><img src="${t.photo}" alt=""><span class="pill clay">${left <= 0 ? '<span class="dot"></span>Live now' : "Your next class"}</span></div>
       <div class="body"><div class="t">${DEMO.t}</div>${tlink(t.id, `${av(t, "", "width:26px;height:26px")}<span class="sub">Live with <u>${t.name}</u> · ${DEMO.len} min</span>`)}
         <div class="row sub" style="gap:6px">${ic("clock", 18)}<span>${left > 0 ? `Starts in <span class="count" data-count>${mmss(left)}</span>` : "Started, join now"}</span></div>
-        <button class="btn" data-a="layer" data-l="wait" ${canJoin ? "" : "disabled"}>${canJoin ? "Join class" : "Join opens 10 min before"}</button></div></section>
+        ${isBooked("demo") ? `<button class="btn" data-a="layer" data-l="wait" ${canJoin ? "" : "disabled"}>${canJoin ? "Join class" : "Booked ✓ · Join opens 10 min before"}</button>` : `<button class="btn" data-a="book" data-k="demo" data-t="${t.id}" data-n="${DEMO.t}">Book this class · ${wallet(me()).freeUsed ? "1 session" : "your first is free"}</button>`}</div></section>
     <section class="card streak"><div class="row"><span class="pill clay">${S.streak}-day streak 🔥</span><span class="grow"></span><span class="sub">This week</span></div><div class="days">${wk.map((d, i) => `<i class="${i < todayIdx ? "on" : i === todayIdx ? "today" : ""}">${d}</i>`).join("")}</div></section>
     <p class="sec">Coming up</p>
-    <div class="list">${later.map(({ s, at, off }) => { const k = `${s.id}:${off}`, b = S.booked.has(k); return `<div class="card mini"><span class="tm">${local(at)}<small>${off === 0 ? "Today" : off === 1 ? "Tomorrow" : at.toLocaleDateString([], { weekday: "short" })}</small></span><span><div class="t">${s.t}</div><div class="sub">${TT(s.tc).name} · ${s.len} min</div></span><button class="btn book ${b ? "booked" : ""}" data-a="book" data-k="${k}">${b ? ic("check", 18, 2.2) + "Booked" : "Book"}</button></div>`; }).join("")}</div>
-    <section class="card sage row" style="gap:14px">${octo("", "var(--surface)", "width:74px;flex:none")}<div><b>Unlimited live classes</b><p class="sub" style="margin-top:2px">Every live class until 3 Jan 2027.${me().replays ? " Replays included." : ""}</p></div></section>`;
+    <div class="list">${later.map(({ s, at, off }) => { const k = bkey(s.id, off), b = isBooked(k); return `<div class="card mini"><span class="tm">${local(at)}<small>${off === 0 ? "Today" : off === 1 ? "Tomorrow" : at.toLocaleDateString([], { weekday: "short" })}</small></span><span><div class="t">${s.t}</div><div class="sub">${TT(s.tc).name} · ${s.len} min</div></span><button class="btn book ${b ? "booked" : ""}" data-a="book" data-k="${k}" data-t="${s.tc}" data-n="${esc(s.t)}">${b ? ic("check", 18, 2.2) + "Booked" : "Book"}</button></div>`; }).join("")}</div>
+    ${walletCard()}`;
+  }
+  function walletCard() {
+    const u = me(), w = wallet(u), pl = plan(w.plan);
+    return `<section class="card sage row" style="gap:14px">${octo("", "var(--surface)", "width:64px;flex:none")}<div class="grow"><b>${w.credits} session${w.credits === 1 ? "" : "s"} left</b><p class="sub" style="margin-top:2px">${pl ? `${pl.name} plan` : w.freeUsed ? "No plan yet" : "Your first class is free"}</p></div><button class="btn light" style="width:auto;height:40px;padding:0 16px;font-size:14px" data-a="plans">${w.credits ? "Plans" : "Buy"}</button></section>`;
   }
   function schedule() {
     const seg = `<div class="seg"><button class="${S.seg === "classes" ? "on" : ""}" data-a="seg" data-v="classes">Classes</button><button class="${S.seg === "teachers" ? "on" : ""}" data-a="seg" data-v="teachers">Teachers</button></div>`;
@@ -341,11 +371,11 @@
     const d = days[S.day];
     const slots = DB.slots.filter((s) => live(TT(s.tc)) && s.days.includes(d.dow) && (S.style === "All" || s.subj === S.style)).sort((a, b) => a.h - b.h);
     const body = slots.length ? slots.map((s) => {
-      const t = TT(s.tc), at = startOf(S.day, s.h), k = `${s.id}:${S.day}`, b = S.booked.has(k), past = at.getTime() + s.len * 60e3 < Date.now(), on = !past && at <= Date.now(), br = rankOf(t, s.subj);
+      const t = TT(s.tc), at = startOf(S.day, s.h), k = bkey(s.id, S.day), b = isBooked(k), past = at.getTime() + s.len * 60e3 < Date.now(), on = !past && at <= Date.now(), br = rankOf(t, s.subj);
       return `<article class="card cls ${past ? "past" : ""}"><div class="top"><span class="tm">${local(at)}<small>${istLabel(s.h)}</small></span>
         <div><div class="t">${esc(s.t)}</div><div class="meta"><span class="pill soft">${s.lvl}</span><span class="pill line">${s.len} min</span>${on ? '<span class="pill clay"><span class="dot"></span>Live</span>' : ""}</div>
         <div class="who">${tlink(t.id, `${av(t)}<span>${esc(t.name)}${t.hariom ? " · Hariom" : ""}<br><small>${stars(overall(t).a, 12)} #${br} in ${s.subj}</small></span>`)}</div></div></div>
-        <div class="foot"><span class="row" style="gap:6px">${ic("users", 18)}${past ? "Ended" : `${seats(s.id, S.day)} of ${s.cap} spots left`}</span>${past ? "" : `<button class="btn book ${b ? "booked" : ""}" data-a="book" data-k="${k}">${b ? ic("check", 18, 2.2) + "Booked" : "Book"}</button>`}</div></article>`;
+        <div class="foot"><span class="row" style="gap:6px">${ic("users", 18)}${past ? "Ended" : `${seats(s.id, S.day)} of ${s.cap} spots left`}</span>${past ? "" : `<button class="btn book ${b ? "booked" : ""}" data-a="book" data-k="${k}" data-t="${s.tc}" data-n="${esc(s.t)}">${b ? ic("check", 18, 2.2) + "Booked" : "Book"}</button>`}</div></article>`;
     }).join("") : `<div class="empty">${octo()}<b>No live classes ${d.dow === 0 ? "on Sundays" : "for this filter"}</b><p class="sub">${d.dow === 0 ? "Rest is part of the practice. Replays are open all day." : "Try another style or day."}</p></div>`;
     return `${seg}<div class="week">${days.map((x) => `<button class="wd ${x.i === S.day ? "on" : ""}" data-a="day" data-v="${x.i}">${x.name}<b>${x.date}</b></button>`).join("")}</div>
       <div class="chips">${["All", ...SUBJECTS].map((s) => `<button class="chip ${S.style === s ? "on" : ""}" data-a="style" data-v="${s}">${s}</button>`).join("")}</div>
@@ -358,7 +388,7 @@
       <div class="list">${list.map((t, k) => { const st = stat(t, S.rsubj); return `<button class="card rk" data-a="${admin ? "tadmin" : "tprof"}" data-t="${t.id}"><span class="no ${k < 3 ? "top" : ""}">${k + 1}</span>${av(t)}<span><div class="t">${esc(t.name)}</div><div class="sub">${stars(st.a, 12)} ${st.a ? st.a.toFixed(2) : "New"} · ${st.n} reviews</div><span class="tags" style="margin-top:6px">${t.hariom ? '<span class="badge hariom">Hariom faculty</span>' : ""}${t.video ? `<span class="badge mute">${ic("play", 12, 2.4)} Intro video</span>` : ""}</span></span><span class="sc">${admin ? score(t, S.rsubj) : reliability(t) + "%"}<small>${admin ? "score" : "reliable"}</small></span></button>`; }).join("") || `<div class="empty"><p class="sub">No approved teachers in ${S.rsubj} yet.</p></div>`}</div>`;
   }
   function replays() {
-    if (!me().replays) return `<section class="card" style="display:grid;gap:12px;text-align:center">${octo("", "", "width:150px;margin:0 auto")}<b class="h2">Replays are an add-on</b><p class="sub">Watch any live class again for 7 days: missed classes, or the sequence you want to repeat.</p><button class="btn" data-a="toast" data-m="Add-ons are bought on yogenza.com">Add replays on yogenza.com</button><button class="link" data-a="demoreplays">Prototype: turn it on</button></section>
+    if (!me().replays) return `<section class="card" style="display:grid;gap:12px;text-align:center">${octo("", "", "width:150px;margin:0 auto")}<b class="h2">Replays are an add-on</b><p class="sub">Watch any live class again for 7 days: missed classes, or the sequence you want to repeat.</p><button class="btn" data-a="checkout" data-v="replay">Add replays · ${rs(DB.plans.replay)} a month</button></section>
     <p class="sec">Courses</p><div class="list">${COURSES.map((c) => { const t = TT(c.tc); return `<div class="card"><div class="row">${av(t, "lg")}<div class="grow"><b>${c.t}</b><p class="sub">${t.name} · ${c.n}</p></div></div><div class="row" style="margin-top:12px"><div class="meter grow"><i style="width:${c.pct}%"></i></div><span class="sub">${c.pct}%</span></div></div>`; }).join("")}</div>`;
     return `<p class="sub">Missed a class? Every live class is here for 7 days.</p>
     <div class="list">${REPLAYS.map((r, i) => { const t = TT(r.tc); return `<button class="card rp" data-a="replay" data-v="${i}"><span class="th">${t.photo ? `<img src="${t.photo}" alt="">` : ""}<span class="pl">${ic("play", 26, 2)}</span><span class="du">${r.len} min</span></span><span><div class="t">${r.t}</div><div class="sub">${t.name}</div><div class="sub" style="font-size:12px;margin-top:4px">${r.ago === 1 ? "Yesterday" : `${r.ago} days ago`} · ${r.left} days left</div></span></button>`; }).join("")}</div>
@@ -377,11 +407,31 @@
   function meS() {
     const u = me(); const mine = DB.reviews.filter((r) => r.uid === u.id).length; const reps = DB.complaints.filter((c) => c.uid === u.id).length;
     return `<section class="card row"><span class="av lg ini">${ini(u.name)}</span><div><b style="font-size:18px">${esc(u.name)}</b><p class="sub">${esc(u.email)}${u.provider === "google" ? " · Google" : ""}</p></div></section>
-    <section class="card sage"><p class="sub" style="text-transform:uppercase;letter-spacing:.08em;font-size:12px;font-weight:650">Your plan</p><b style="font-size:20px;display:block;margin-top:4px">Unlimited Monthly</b><p class="sub" style="margin-top:2px">Every live class. Replays add-on: ${u.replays ? "on" : "off"}. Renews 3 Jan 2027.</p>${u.parent ? `<p class="sub" style="margin-top:6px">Parent: ${esc(u.parent.name)} gets a copy of bookings.</p>` : ""}<button class="btn light" style="margin-top:14px;height:46px;font-size:15px" data-a="toast" data-m="Plans are managed on yogenza.com">Manage on yogenza.com</button></section>
-    <section class="card menu">${row("cal", "My bookings", `${S.booked.size} upcoming`, 'data-a="tab" data-v="schedule"')}${row("star", "My reviews and reports", `${mine} reviews · ${reps} reports`, 'data-a="toast" data-m="Your reviews and reports, with what the team decided"')}${row("bell", "Reminders", "24 hours and 15 minutes before", 'data-a="toast" data-m="Reminder settings"')}${row("globe", "Time zone", tz, 'data-a="toast" data-m="Set automatically from your phone"')}</section>
+    ${walletCard()}
+    ${u.parent ? `<p class="sub">Parent: ${esc(u.parent.name)} gets a copy of bookings and receipts.</p>` : ""}
+    <section class="card"><b>Receipts</b>${sales().filter((x) => x.uid === u.id).sort((a, b) => b.at - a.at).map((x) => `<div class="rev"><div class="row"><span class="grow">${x.item === "replay" ? "Replays add-on" : plan(x.item).name}</span><b>${rs(x.amount)}</b></div><span class="hint">${fmtDate(x.at)} · ${x.ref} · test payment</span></div>`).join("") || '<p class="sub" style="margin-top:6px">Nothing bought yet.</p>'}</section>
+    <section class="card menu">${row("cal", "My bookings", `${Object.keys(bookings(u)).length} booked`, 'data-a="tab" data-v="schedule"')}${row("star", "My reviews and reports", `${mine} reviews · ${reps} reports`, 'data-a="toast" data-m="Your reviews and reports, with what the team decided"')}${row("bell", "Reminders", "24 hours and 15 minutes before", 'data-a="toast" data-m="Reminder settings"')}${row("globe", "Time zone", tz, 'data-a="toast" data-m="Set automatically from your phone"')}</section>
     <section class="card menu">${row("help", "Help on WhatsApp", `${HELP_WA} · in English`, `data-a="toast" data-m="Opens WhatsApp ${HELP_WA}"`)}${row("leaf", "Come to Rishikesh", "Trainings and retreats at Hariom Yoga Vidya School", 'data-a="toast" data-m="Opens hariomyogavidyaschool.com"')}${row("play", "Replay the app tour", "", 'data-a="retour"')}</section>
     <button class="btn ghost" data-a="signout">${ic("out", 20)}Sign out</button><p class="proto">Design prototype · sample data</p>`;
   }
+  function plansView() {
+    const w = wallet(me());
+    return `<div class="full page"><button class="x" data-a="close" aria-label="Close">${ic("x", 24, 2)}</button><span class="roletag">Test mode · no real money</span><b class="pt">Choose your practice</b>
+      <p class="sub">One session = one live class. You have ${w.credits} left.</p>
+      ${DB.plans.list.map((x) => `<button class="opt ${S.buy === x.id ? "on" : ""}" data-a="pick" data-v="${x.id}"><span><span class="row" style="gap:8px"><b style="font-size:18px">${x.name}</b>${x.best ? '<span class="badge hariom">Most chosen</span>' : ""}</span><span class="sub" style="display:block">${x.n} class${x.n > 1 ? "es" : ""} · ${x.note}</span><span style="display:block;margin-top:4px"><b style="font-size:20px">${rs(x.price)}</b> <span class="sub">${x.period} · ${rs(x.price / x.n)} a class</span></span></span><span class="rd"></span></button>`).join("")}
+      <p class="hint">Cancel a booking and the session comes back to you.</p>
+      <button class="btn" data-a="checkout" data-v="${S.buy}">Continue · ${rs(plan(S.buy).price)}</button></div>`;
+  }
+  function checkoutView() {
+    const x = S.item === "replay" ? { name: "Replays add-on", price: DB.plans.replay } : plan(S.item);
+    if (S.paying === "busy") return `<div class="full page" style="justify-content:center;align-items:center;text-align:center">${octo("breathe", "", "width:200px")}<b class="pt">Processing…</b><p class="sub">Please don't close the app.</p></div>`;
+    if (S.paying === "ok") { const r = S.receipt; return `<div class="full page" style="text-align:center">${octo("arc bob", "", "width:200px;align-self:center")}<b class="pt">Payment received</b><section class="card" style="display:grid;gap:8px;text-align:left"><div class="row"><span class="grow">${x.name}</span><b>${rs(r.amount)}</b></div><div class="row sub"><span class="grow">Receipt</span><span>${r.ref}</span></div><div class="row sub"><span class="grow">Paid by</span><span>${r.method}</span></div><div class="row sub"><span class="grow">Sessions now</span><span>${wallet(me()).credits}</span></div></section>${S.pendingDone ? `<p><b>Booked:</b> ${esc(S.pendingDone)}</p>` : ""}<p class="hint">Test payment: no money moved.</p><button class="btn sage" data-a="close">Done</button></div>`; }
+    return `<div class="full page"><button class="x" data-a="close" aria-label="Close">${ic("x", 24, 2)}</button><span class="roletag">Test checkout · no real money</span><b class="pt">Pay ${rs(x.price)}</b>
+      <section class="card" style="display:grid;gap:6px"><div class="row"><span class="grow">${x.name}</span><b>${rs(x.price)}</b></div><div class="row sub"><span class="grow">Includes GST ${DB.plans.gst}%</span><span>${rs(split(x.price).gst)}</span></div></section>
+      ${["UPI", "Card", "Net banking"].map((m) => `<button class="opt ${(S.method || "UPI") === m ? "on" : ""}" data-a="method" data-v="${m}"><span>${m}</span><span class="rd"></span></button>`).join("")}
+      <button class="btn" data-a="pay">Pay ${rs(x.price)} (test)</button><button class="btn ghost sm" data-a="payfail">Test a failed payment</button>${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}</div>`;
+  }
+
   // public teacher profile (students, and admin preview)
   function tprof() {
     const t = TT(S.tid), o = overall(t), revs = DB.reviews.filter((r) => r.tid === t.id).sort((a, b) => b.at - a.at), up = DB.slots.filter((s) => s.tc === t.id);
@@ -406,14 +456,38 @@
       <section class="card" style="padding:6px 18px"><div class="check"><span><b>Camera</b><div class="sub">Off by default. If on, only your teacher sees you.</div></span><button class="tog ${S.cam ? "on" : ""}" data-a="cam" aria-label="Camera"></button></div><div class="check"><span><b>Microphone</b><div class="sub">Everyone is muted. Use raise hand to ask.</div></span><button class="tog" disabled aria-label="Microphone (muted)"></button></div></section>
       <button class="btn" data-a="layer" data-l="room">Enter class</button><p class="proto">Demo: the class is open now</p></div>`;
   }
+  const testCode = () => { try { return localStorage.getItem("yz-testcode") || ""; } catch { return ""; } };
+  const chatBox = (lk) => `<div class="chat"><div class="grab"></div><b>Class chat</b><div class="msgs">${lk.chat.slice(-30).map((m) => `<p class="msg"><b>${esc(m.who)}:</b> ${esc(m.text)}</p>`).join("") || (lk.state === "on" ? '<p class="sub">Say hello.</p>' : '<p class="msg"><b>Anna:</b> Good evening from Berlin 🙏</p>')}</div><div class="row"><input class="inp" style="height:44px" data-f="chatmsg" value="${esc(S.f.chatmsg || "")}" placeholder="Message"><button class="btn sage" style="width:auto;height:44px;padding:0 18px;font-size:15px" data-a="say">Send</button></div><button class="link" data-a="chat">Close chat</button></div>`;
   function room() {
-    const t = TT(DEMO.tc);
-    return `<div class="full room"><div class="stage"><img src="${t.photo}" alt="${t.name} teaching"><button class="x" data-a="leave" aria-label="Leave">${ic("x", 24, 2)}</button>
-      <div class="top"><span class="pill clay"><span class="dot"></span>Live</span><span data-elapsed>0:00</span><span class="row" style="gap:6px">${ic("users", 18)}18</span></div>
-      ${S.hand ? '<div class="hand">✋ Your hand is raised</div>' : ""}<div class="name"><b>${t.name}</b><span>${DEMO.t}</span></div>
-      <div class="self ${S.cam ? "cam" : ""}">${S.cam ? '<video autoplay playsinline muted data-self></video>' : "Camera off<br>only you see this"}</div>
-      ${S.chat ? `<div class="chat"><div class="grab"></div><b>Class chat</b><p class="msg"><b>${t.name.replace(/^Yogi(ni)? /, "")}:</b> Welcome everyone. Find a comfortable seat.</p><p class="msg"><b>Anna:</b> Good evening from Berlin 🙏</p><p class="msg"><b>Mark:</b> Morning from Toronto!</p><button class="btn sage" style="height:46px;font-size:15px" data-a="chat">Close chat</button></div>` : ""}</div>
+    const t = TT(DEMO.tc), lk = YZLive.S, on = lk.state === "on";
+    const note = on ? lk.msg || (lk.teacherHere ? "" : "Waiting for your teacher to start…") : lk.msg;
+    return `<div class="full room"><div class="stage">${on && YZLive.hasTeacherVideo() ? '<div class="lkv" data-lk-teacher></div>' : `<img src="${t.photo}" alt="${t.name}">`}<button class="x" data-a="leave" aria-label="Leave">${ic("x", 24, 2)}</button>
+      <div class="top"><span class="pill clay"><span class="dot"></span>${on ? "Live" : "Demo"}</span><span data-elapsed>0:00</span><span class="row" style="gap:6px">${ic("users", 18)}${on ? lk.students : 18}</span></div>
+      ${note ? `<div class="note-pill">${esc(note)}</div>` : ""}${S.hand ? '<div class="hand">✋ Your hand is raised</div>' : ""}<div class="name"><b>${t.name}</b><span>${DEMO.t}</span></div>
+      <div class="self ${S.cam ? "cam" : ""}">${S.cam ? (on ? '<div class="lkv" data-lk-self></div>' : '<video autoplay playsinline muted data-self></video>') : "Camera off<br>only your teacher sees it"}</div>
+      ${S.chat ? chatBox(lk) : ""}</div>
       <div class="ctrls"><button class="ctl" disabled aria-label="Muted">${ic("mic", 22)}<small>Muted</small></button><button class="ctl ${S.cam ? "on" : ""}" data-a="cam" aria-label="Camera">${ic("cam", 22)}<small>Camera</small></button><button class="ctl ${S.hand ? "on" : ""}" data-a="hand" aria-label="Raise hand">${ic("hand", 22)}<small>Hand</small></button><button class="ctl ${S.chat ? "on" : ""}" data-a="chat" aria-label="Chat">${ic("chat", 22)}<small>Chat</small></button><button class="ctl" data-a="sheet" data-v="report" aria-label="Report a problem">${ic("flag", 22)}<small>Report</small></button><button class="ctl leave" data-a="leave" aria-label="Leave class">${ic("phone", 22)}<small>Leave</small></button></div></div>`;
+  }
+  function teachRoom() {
+    const t = myT(), lk = YZLive.S, on = lk.state === "on";
+    return `<div class="full room"><div class="stage">${on && YZLive.hasSelf() && !S.camOff ? '<div class="lkv mirror" data-lk-self></div>' : t.photo ? `<img src="${t.photo}" alt="">` : ""}<button class="x" data-a="endteach" aria-label="Close">${ic("x", 24, 2)}</button>
+      <div class="top"><span class="pill clay"><span class="dot"></span>${on ? "You are live" : "Not live"}</span><span data-elapsed>0:00</span><span class="row" style="gap:6px">${ic("users", 18)}${on ? lk.students : 0}</span></div>
+      ${lk.msg ? `<div class="note-pill">${esc(lk.msg)}</div>` : ""}${lk.hands.size ? `<div class="hand">✋ ${lk.hands.size} hand${lk.hands.size > 1 ? "s" : ""} raised</div>` : ""}<div class="name"><b>${DEMO.t}</b><span>Test teaching room</span></div>${S.chat ? chatBox(lk) : ""}</div>
+      <div class="ctrls"><button class="ctl ${S.micOff ? "" : "on"}" data-a="tmic" aria-label="Microphone">${ic("mic", 22)}<small>${S.micOff ? "Muted" : "Mic on"}</small></button><button class="ctl ${S.camOff ? "" : "on"}" data-a="tcam" aria-label="Camera">${ic("cam", 22)}<small>Camera</small></button><button class="ctl ${S.chat ? "on" : ""}" data-a="chat" aria-label="Chat">${ic("chat", 22)}<small>Chat${lk.chat.length ? ` ${lk.chat.length}` : ""}</small></button><button class="ctl leave" data-a="endteach" aria-label="End class">${ic("phone", 22)}<small>End</small></button></div></div>`;
+  }
+  const codeSheet = () => `<div class="scrim" data-a="closesheet"><div class="sheet" data-stop><div class="grab"></div><b style="font-size:19px">Test code</b><p class="sub">Live video is protected while we test. Enter the code you set in Cloudflare.</p><input class="inp" data-f="code2" autocapitalize="off" autocomplete="off" value="${esc(S.f.code2 || "")}">${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}<button class="btn" data-a="savecode">Join</button><button class="link" data-a="skipcode">Skip: use the simulated room</button></div></div>`;
+  function connectLive(role) {
+    const u = me();
+    YZLive.join({ role, name: short(u.name), code: testCode(), roomName: "demo", changed: () => {
+      if (YZLive.S.state === "badcode" && S.sheet !== "code") { try { localStorage.removeItem("yz-testcode"); } catch {} S.sheet = "code"; S.err = YZLive.S.msg; }
+      if (S.layer === "room" || S.layer === "teach") render();
+    } });
+  }
+  async function enterLive(role) {
+    S.codeFor = role; let on = false;
+    try { on = (await (await fetch("/api/status", { cache: "no-store" })).json()).video; } catch {}
+    if (S.layer !== (role === "teacher" ? "teach" : "room")) return;
+    if (on && !testCode()) { S.sheet = "code"; S.err = ""; render(); } else connectLive(role);
   }
   const reportSheet = () => { const f = S.f; return `<div class="scrim" data-a="closesheet"><div class="sheet" data-stop><div class="grab"></div><b style="font-size:19px">Report a problem</b><p class="sub">About ${TT(DEMO.tc).name}'s class. Our team reads every report; it only counts against the teacher if we confirm it.</p>
     ${REPORT_TYPES.map((r) => `<button class="opt ${f.rtype === r ? "on" : ""}" data-a="rtype" data-v="${r}"><span>${r}</span><span class="rd"></span></button>`).join("")}
@@ -447,8 +521,8 @@
     }
     const o = overall(t), br = bestRank(t), mine = DB.slots.filter((s) => s.tc === t.id), open = DB.complaints.filter((c) => c.tid === t.id && c.status === "open").length;
     return `<p class="hello">Namaste, ${esc(t.name.split(" ")[0])}</p>
-      <section class="card sage"><p class="sub">Your next class</p>${mine[0] ? `<b style="font-size:21px;display:block;margin:2px 0 8px">${esc(mine[0].t)}</b><p class="sub">${local(startOf(0, mine[0].h))} your time · ${seats(mine[0].id, 0)} students booked</p><button class="btn light" style="margin-top:14px" data-a="toast" data-m="Opens your teaching room: camera, students, music, chat">Open teaching room</button>` : `<b style="font-size:20px;display:block;margin-top:4px">No classes yet</b><button class="btn light" style="margin-top:14px" data-a="tab" data-v="tclasses">Schedule a class</button>`}</section>
-      <div class="kpis"><div class="kpi"><b>${o.a ? o.a.toFixed(2) : "New"}</b><span>${stars(o.a, 12)} ${o.n} reviews</span></div><div class="kpi"><b>${br ? "#" + br.r : "–"}</b><span>${br ? `in ${br.s} (of ${br.of})` : "Not ranked yet"}</span></div><div class="kpi"><b>${t.classes}</b><span>Classes taught</span></div><div class="kpi ${open ? "alert" : ""}"><b>${open}</b><span>Open reports</span></div></div>
+      <section class="card sage"><p class="sub">Your next class</p>${mine[0] ? `<b style="font-size:21px;display:block;margin:2px 0 8px">${esc(mine[0].t)}</b><p class="sub">${local(startOf(0, mine[0].h))} your time · ${seats(mine[0].id, 0)} students booked</p><button class="btn light" style="margin-top:14px" data-a="teach">Open teaching room</button>` : `<b style="font-size:20px;display:block;margin-top:4px">No classes yet</b><button class="btn light" style="margin-top:14px" data-a="tab" data-v="tclasses">Schedule a class</button>`}</section>
+      <div class="kpis"><div class="kpi"><b>${o.a ? o.a.toFixed(2) : "New"}</b><span>${stars(o.a, 12)} ${o.n} reviews</span></div><div class="kpi"><b>${br ? "#" + br.r : "–"}</b><span>${br ? `in ${br.s} (of ${br.of})` : "Not ranked yet"}</span></div><div class="kpi"><b>${t.classes}</b><span>Classes taught</span></div><div class="kpi ${open ? "alert" : ""}"><b>${open}</b><span>Open reports</span></div></div><button class="kpi" data-a="tab" data-v="tearn"><b>${rs(sum(sessions(t.id).filter((x) => !x.paid), "pay"))}</b><span>To be paid to you ›</span></button>
       <section class="card"><b>How ranking works</b><p class="sub" style="margin-top:4px">Student ratings (more reviews = more weight), minus reports our team has confirmed. Keep your internet stable and start on time.</p></section>`;
   }
   function tclasses() {
@@ -489,6 +563,24 @@
       ${t.status === "approved" ? `<button class="btn ghost" data-a="tprof" data-t="${t.id}">${ic("eye", 20)}See my public profile</button>` : ""}
       ${t.status === "changes" ? `<button class="btn" data-a="resubmit">Send for review again</button>` : ""}
       <button class="btn ghost" data-a="signout">${ic("out", 20)}Sign out</button>`;
+  }
+
+  function tearn() {
+    const t = myT(), all = sessions(t.id).sort((a, b) => b.at - a.at), due = sum(all.filter((x) => !x.paid), "pay"), paid = sum(all.filter((x) => x.paid), "pay");
+    return `<section class="card sage"><p class="sub">To be paid</p><b style="font-size:38px;display:block">${rs(due)}</b><p class="sub">You earn ${rs(DB.plans.share)} for every student in your class.</p></section>
+      <div class="kpis"><div class="kpi"><b>${all.length}</b><span>Student sessions</span></div><div class="kpi"><b>${rs(paid)}</b><span>Already paid</span></div></div>
+      <section class="card"><b>History</b>${all.map((x) => `<div class="rev"><div class="row"><span class="grow">${esc(x.who)} · ${esc(x.cls)}</span><b>${rs(x.pay)}</b></div><span class="hint">${ago(x.at)} · ${x.paid ? "paid" : "due"}</span></div>`).join("") || '<p class="sub" style="margin-top:6px">Teach a class with a student to see earnings here.</p>'}</section><p class="proto">Test money</p>`;
+  }
+  function amoney() {
+    const sale = sum(sales(), "amount"), ses = sessions(), pay = sum(ses, "pay"), due = ses.filter((x) => !x.paid), gst = sales().reduce((a, x) => a + split(x.amount).gst, 0), fee = (sale * DB.plans.fee) / 100;
+    const by = {}; due.forEach((x) => (by[x.tid] = (by[x.tid] || 0) + x.pay));
+    return `<section class="card sage"><p class="sub">Money received (test)</p><b style="font-size:38px;display:block">${rs(sale)}</b><p class="sub">${sales().length} payments</p></section>
+      <div class="kpis"><div class="kpi"><b>${rs(pay)}</b><span>Teacher earnings</span></div><div class="kpi"><b>${rs(gst)}</b><span>GST inside sales</span></div><div class="kpi"><b>${rs(fee)}</b><span>Payment fees</span></div><div class="kpi"><b>${rs(sale - gst - fee - pay)}</b><span>Left for Yogenza*</span></div></div>
+      <p class="hint">*Before video, hosting and ads. Sessions sold but not yet attended still owe their teacher share later.</p>
+      <p class="sec">Payouts due</p><section class="card menu">${Object.entries(by).map(([tid, v]) => `<div class="qrow">${av(TT(tid))}<span><div class="t">${esc(TT(tid).name)}</div><div class="sub">${rs(v)}</div></span><button class="btn sm sage" style="width:auto;padding:0 16px" data-a="payout" data-t="${tid}">Mark paid</button></div>`).join("") || '<p class="sub" style="padding:14px 0">Nothing due.</p>'}</section>
+      <p class="sec">What each class earns us</p><section class="card">${DB.plans.list.map((x) => { const s = split(x.price / x.n); return `<div class="rev"><div class="row"><span class="grow"><b>${x.name}</b> · ${rs(x.price / x.n)}</span><span class="badge ${s.us > 0 ? "ok" : "bad"}">${rs(s.us)} to us</span></div><span class="hint">GST ${rs(s.gst)} · fee ${rs(s.fee)} · teacher ${rs(s.teacher)}</span></div>`; }).join("")}
+        <div class="boost" style="margin-top:12px"><button data-a="share" data-v="-25" aria-label="Lower teacher share">−</button><span><b>${rs(DB.plans.share)}</b><span class="hint" style="display:block">teacher share per student</span></span><button data-a="share" data-v="25" aria-label="Raise teacher share">+</button></div></section>
+      <p class="sec">Recent payments</p><section class="card">${sales().sort((a, b) => b.at - a.at).slice(0, 12).map((x) => `<div class="rev"><div class="row"><span class="grow">${esc(x.who)} · ${x.item === "replay" ? "Replays" : plan(x.item).name}</span><b>${rs(x.amount)}</b></div><span class="hint">${ago(x.at)} · ${x.ref}</span></div>`).join("")}</section>`;
   }
 
   // ===================================================================== ADMIN
@@ -569,9 +661,9 @@
     else {
       if (!S.tab || !TABSETS[u.role].some(([k]) => k === S.tab)) S.tab = HOME[u.role];
       const tabs = TABSETS[u.role], touring = !u.toured, spot = touring ? TOURS[u.role][S.tourI][0] : null;
-      const views = { today, schedule, replays, progress, me: meS, thome, tclasses, treviews, tprofile, aover, ateachers, areports, ateam };
-      const layers = { wait, room, done, player, tprof, app: appView, tadmin: tadminView, report: reportView };
-      const sheets = { report: reportSheet, newclass: newClassSheet, addteacher: addTeacherSheet };
+      const views = { today, schedule, replays, progress, me: meS, thome, tclasses, treviews, tearn, tprofile, aover, ateachers, areports, amoney, ateam };
+      const layers = { wait, room, done, player, tprof, app: appView, tadmin: tadminView, report: reportView, plans: plansView, checkout: checkoutView, teach: teachRoom };
+      const sheets = { report: reportSheet, newclass: newClassSheet, addteacher: addTeacherSheet, code: codeSheet };
       const bell = u.role === "student" && S.tab === "today" ? `<button class="ib" data-a="toast" data-m="Reminders are on for your booked classes" aria-label="Notifications">${ic("bell", 24)}<span class="pip"></span></button>` : u.role !== "student" ? `<span class="roletag">${u.role}</span>` : "";
       html = `<header class="bar"><h1>${TITLES[S.tab]}</h1>${bell}</header><main id="main"><div class="screen">${views[S.tab]()}</div></main>
         <nav class="tabs ${touring ? "touring" : ""}" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(([k, l, i]) => `<button class="tab ${i ? "" : "center"} ${S.tab === k ? "on" : ""} ${spot === k ? "spot" : ""}" data-a="tab" data-v="${k}"><span class="pi">${i ? ic(i, 24) : octo()}</span><span>${l}</span></button>`).join("")}</nav>
@@ -579,7 +671,8 @@
     }
     app.innerHTML = html;
     for (const [cls, y] of keep) { const el = [...app.querySelectorAll("#main, .page, .auth, .sheet")].find((e) => e.className === cls); if (el) el.scrollTop = y; }
-    if (S.layer === "room" && S.cam) attachCam();
+    if (S.layer === "room" && S.cam && YZLive.S.state !== "on") attachCam();
+    YZLive.mount(app);
   }
   async function attachCam() { const v = document.querySelector("[data-self]"); if (!v) return; try { if (!stream) stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false }); v.srcObject = stream; } catch { S.cam = false; toast("Camera not available: allow it in Settings"); render(); } }
   const stopCam = () => { if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; } };
@@ -636,7 +729,7 @@
     forgot: () => { if (!validEmail(S.f.email)) return (S.err = "Please enter a valid email."); toast("If that email has an account, a reset link is on its way"); S.auth = "login"; S.err = ""; },
     demo: (d) => signIn(DB.users.find((x) => x.id === d.u)),
     reset: () => { if (!confirm("Reset all demo data on this phone?")) return; DB = seed(); save(); setSession(null); S.f = {}; S.layer = null; S.sheet = null; S.auth = "start"; toast("Demo data reset"); },
-    signout: () => { stopCam(); setSession(null); S.auth = "start"; S.f = {}; S.layer = null; S.sheet = null; S.join = false; history.replaceState(null, "", location.pathname); },
+    signout: () => { stopCam(); YZLive.leave(); setSession(null); S.auth = "start"; S.f = {}; S.layer = null; S.sheet = null; S.join = false; history.replaceState(null, "", location.pathname); },
     // teacher application
     jcreate: () => { const { name = "", email = "", pass = "" } = S.f; if (!name.trim()) return (S.err = "Please enter your full name."); if (!validEmail(email)) return (S.err = "Please enter a valid email."); if (DB.users.some((x) => x.email === email.toLowerCase())) return (S.err = "This email already has an account. Sign in instead."); if (!validPw(pass)) return (S.err = "Password: at least 8 characters, with a letter and a number."); const u = newUser("teacher", name.trim(), email, pass, "email"); setSession(u.id); S.js = 1; S.f = {}; S.err = ""; },
     jlogin: () => { S.join = false; S.auth = "login"; history.replaceState(null, "", location.pathname); },
@@ -654,14 +747,51 @@
     toast: (d) => { toast(d.m); return "noredraw"; },
     // student
     seg: (d) => { S.seg = d.v; }, day: (d) => { S.day = Number(d.v); }, style: (d) => { S.style = d.v; }, rsubj: (d) => { S.rsubj = d.v; },
-    book: (d) => { if (S.booked.has(d.k)) { S.booked.delete(d.k); toast("Booking cancelled"); } else { S.booked.add(d.k); toast("Booked. We'll remind you 15 min before"); } },
+    book: (d) => {
+      const u = me(), w = wallet(u), b = bookings(u);
+      if (b[d.k]) { if (b[d.k].kind === "credit") w.credits += 1; else w.freeUsed = false; delete b[d.k]; save(); toast("Cancelled. Your session is back."); return; }
+      if (!w.freeUsed) { b[d.k] = { kind: "free", tid: d.t, name: d.n }; w.freeUsed = true; save(); toast("Booked: your first class is free"); return; }
+      if (w.credits > 0) { b[d.k] = { kind: "credit", tid: d.t, name: d.n }; w.credits -= 1; save(); toast(`Booked. ${w.credits} session${w.credits === 1 ? "" : "s"} left`); return; }
+      S.pending = { k: d.k, tid: d.t, name: d.n }; S.layer = "plans"; toast("Choose a plan to book this class");
+    },
+    plans: () => { S.pending = null; S.layer = "plans"; S.err = ""; },
+    pick: (d) => { S.buy = d.v; },
+    checkout: (d) => { S.item = d.v; S.paying = ""; S.err = ""; S.pendingDone = ""; S.layer = "checkout"; },
+    method: (d) => { S.method = d.v; },
+    payfail: () => { S.err = "Payment failed (test). No money taken. Try again."; },
+    pay: () => {
+      S.paying = "busy"; S.err = ""; const u = me(), item = S.item, method = S.method || "UPI";
+      setTimeout(() => {
+        if (S.paying !== "busy" || me() !== u) return;
+        const w = wallet(u), price = item === "replay" ? DB.plans.replay : plan(item).price;
+        const r = { id: "s" + Date.now().toString(36), type: "sale", at: Date.now(), uid: u.id, who: short(u.name), item, amount: price, ref: ref(), method };
+        DB.ledger.push(r);
+        if (item === "replay") u.replays = true; else { w.credits += plan(item).n; w.plan = item; w.value = price / plan(item).n; }
+        const pd = S.pending;
+        if (pd && item !== "replay" && w.credits > 0) { bookings(u)[pd.k] = { kind: "credit", tid: pd.tid, name: pd.name }; w.credits -= 1; S.pendingDone = pd.name; S.pending = null; }
+        save(); S.receipt = r; S.paying = "ok"; render();
+      }, 1600);
+    },
+    payout: (d) => { sessions(d.t).forEach((x) => (x.paid = true)); save(); toast("Marked as paid (test)"); },
+    share: (d) => { DB.plans.share = Math.max(0, Math.min(500, DB.plans.share + Number(d.v))); save(); },
     tprof: (d) => { S.tid = d.t; S.layer = "tprof"; },
     replay: (d) => { S.replay = Number(d.v); S.layer = "player"; },
-    layer: (d) => { S.layer = d.l; if (d.l === "wait") cueStart = performance.now(); if (d.l === "room") { S.joinedAt = Date.now(); S.hand = false; S.chat = false; keepAwake(true); } },
-    close: () => { S.layer = null; S.err = ""; S.f = {}; S.reviewed = false; },
-    leave: () => { stopCam(); S.cam = false; keepAwake(false); S.layer = "done"; S.streak = 15; S.f = {}; S.err = ""; S.reviewed = false; S.sheet = null; },
-    cam: () => { S.cam = !S.cam; if (!S.cam) stopCam(); },
-    hand: () => { S.hand = !S.hand; if (S.hand) toast("Your teacher can see your raised hand"); },
+    layer: (d) => { S.layer = d.l; if (d.l === "wait") cueStart = performance.now(); if (d.l === "room") { S.joinedAt = Date.now(); S.hand = false; S.chat = false; keepAwake(true); enterLive("student"); } },
+    teach: () => { S.layer = "teach"; S.joinedAt = Date.now(); S.chat = false; S.micOff = S.camOff = false; keepAwake(true); enterLive("teacher"); },
+    savecode: () => { const c = (S.f.code2 || "").trim(); if (!c) return (S.err = "Enter the code."); try { localStorage.setItem("yz-testcode", c); } catch {} S.sheet = null; S.err = ""; connectLive(S.codeFor || "student"); },
+    skipcode: () => { S.sheet = null; S.err = ""; },
+    endteach: () => { YZLive.leave(); keepAwake(false); S.layer = null; S.sheet = null; },
+    tmic: () => { S.micOff = !S.micOff; YZLive.mic(!S.micOff); },
+    tcam: () => { S.camOff = !S.camOff; YZLive.camera(!S.camOff); },
+    say: () => { const m = (S.f.chatmsg || "").trim(); if (!m) return "noredraw"; S.f.chatmsg = ""; if (YZLive.S.state === "on") YZLive.chat(m, short(me().name)); else toast("Chat sends once live video is on"); },
+    close: () => { S.layer = null; S.err = ""; S.f = {}; S.reviewed = false; S.paying = ""; S.pending = null; },
+    leave: () => {
+      stopCam(); YZLive.leave(); S.cam = false; keepAwake(false); S.layer = "done"; S.streak = 15; S.f = {}; S.err = ""; S.reviewed = false; S.sheet = null;
+      const u = me(), b = bookings(u).demo;
+      if (b) { DB.ledger.push({ id: "c" + Date.now().toString(36), type: "session", at: Date.now(), tid: DEMO.tc, uid: u.id, who: short(u.name), cls: DEMO.t, value: b.kind === "free" ? 0 : wallet(u).value || 500, pay: DB.plans.share, paid: false }); delete bookings(u).demo; save(); }
+    },
+    cam: () => { S.cam = !S.cam; if (!S.cam) stopCam(); if (YZLive.S.state === "on") YZLive.camera(S.cam); },
+    hand: () => { S.hand = !S.hand; YZLive.hand(S.hand); if (S.hand) toast("Your teacher can see your raised hand"); },
     chat: () => { S.chat = !S.chat; },
     sheet: (d) => { S.sheet = d.v; S.err = ""; },
     rtype: (d) => { S.f.rtype = d.v; },
@@ -694,7 +824,7 @@
     hariom: () => { const t = TT(S.tid); t.hariom = !t.hariom; save(); },
     boost: (d) => { const t = TT(S.tid); t.boost = Math.max(-10, Math.min(10, (t.boost || 0) + Number(d.v))); save(); },
     suspend: () => { const t = TT(S.tid); t.suspended = !t.suspended; save(); toast(t.suspended ? "Paused: hidden from students" : "Resumed"); },
-    uphold: () => { const c = DB.complaints.find((x) => x.id === S.rid); c.status = "upheld"; save(); S.layer = null; toast("Confirmed. It now counts in the ranking."); },
+    uphold: () => { const c = DB.complaints.find((x) => x.id === S.rid); c.status = "upheld"; const u = DB.users.find((x) => x.id === c.uid); const back = u && !c.refunded; if (back) { wallet(u).credits += 1; c.refunded = true; } save(); S.layer = null; toast(back ? "Confirmed. The student got a session back." : "Confirmed. It now counts in the ranking."); },
     dismiss: () => { const c = DB.complaints.find((x) => x.id === S.rid); c.status = "dismissed"; save(); S.layer = null; toast("Dismissed. No effect on the teacher."); },
     reopen: () => { const c = DB.complaints.find((x) => x.id === S.rid); c.status = "open"; save(); },
   };
