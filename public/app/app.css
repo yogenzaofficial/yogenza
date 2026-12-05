@@ -446,3 +446,5 @@ img.vfill { object-fit: cover; object-position: 50% 22%; opacity: .9; }
 .tab.center.spot .pi { box-shadow: 0 0 0 8px rgba(184, 107, 75, .35); }
 
 @media (prefers-reduced-motion: reduce) { .breathe, .bob, .dot { animation: none; } }
+
+a.item { color: inherit; text-decoration: none; }

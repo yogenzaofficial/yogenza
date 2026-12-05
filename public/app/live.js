@@ -11,7 +11,8 @@ window.YZLive = (() => {
   const S = { state: "off", msg: "", role: null, me: "", canHear: true, canSpeak: false, micOn: false, camOn: false, screenOn: false,
     hands: new Set(), chat: [], unread: 0, chatOpen: false, boardOpen: false, strokes: [], startedAt: 0 };
   const isTeacher = (id) => String(id || "").startsWith("teacher-");
-  const changed = () => onChange();
+  let tick = 0; // one screen update per frame at most, however many messages arrive
+  const changed = () => { if (!tick) tick = requestAnimationFrame(() => { tick = 0; onChange(); }); };
   const set = (state, msg = "") => { S.state = state; S.msg = msg; changed(); };
   const lib = () => window.LivekitClient ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement("script"); s.src = "vendor/livekit-client-2.24.1.umd.js"; s.onload = res; s.onerror = () => rej(new Error("library")); document.head.appendChild(s); });
 
@@ -33,9 +34,9 @@ window.YZLive = (() => {
     else if (isTeacher(from)) { // only the teacher controls the board
       if (m.t === "board-open") S.boardOpen = !!m.open;
       else if (m.t === "board") { S.strokes = Array.isArray(m.strokes) ? m.strokes : []; S.boardOpen = !!m.open; }
-      else if (m.t === "pts") addPoints(m);
-      else if (m.t === "undo") S.strokes = S.strokes.filter((s) => s.id !== m.id);
-      else if (m.t === "clear") S.strokes = [];
+      else if (m.t === "pts") { addPoints(m); return drawBoard(); } // ink only touches the canvas, never the screen
+      else if (m.t === "undo") { S.strokes = S.strokes.filter((s) => s.id !== m.id); return drawBoard(); }
+      else if (m.t === "clear") { S.strokes = []; return drawBoard(); }
       drawBoard();
     }
     changed();
@@ -142,7 +143,8 @@ window.YZLive = (() => {
   const BW = 1200, BH = 1200; // square virtual board: fits a phone held upright and a laptop
   const cv = document.createElement("canvas"); cv.className = "board-cv";
   const tool = { color: "#262926", width: 6, eraser: false };
-  let cur = null, flushT = null;
+  const ink = document.createElement("canvas"); // reused offscreen layer (the eraser cuts ink, not the paper)
+  let cur = null, flushT = null, drawQ = 0;
   function fit() { const r = cv.getBoundingClientRect(); const dpr = Math.min(2, window.devicePixelRatio || 1); if (r.width && (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr))) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); } }
   function view() { const k = Math.min(cv.width / BW, cv.height / BH); return { k, ox: (cv.width - BW * k) / 2, oy: (cv.height - BH * k) / 2 }; }
   function drawStroke(g, s, v) {
@@ -154,11 +156,13 @@ window.YZLive = (() => {
     else { for (const [x, y] of s.pts.slice(1)) g.lineTo(v.ox + x * v.k, v.oy + y * v.k); g.stroke(); }
     g.restore();
   }
-  function drawBoard() {
+  function drawBoard() { if (!drawQ) drawQ = requestAnimationFrame(() => { drawQ = 0; paint(); }); }
+  function paint() {
     if (!cv.isConnected) return; fit(); const g = cv.getContext("2d"), v = view();
     g.clearRect(0, 0, cv.width, cv.height);
     g.fillStyle = "#fffdf9"; g.fillRect(v.ox, v.oy, BW * v.k, BH * v.k);
-    const ink = document.createElement("canvas"); ink.width = cv.width; ink.height = cv.height; const ig = ink.getContext("2d");
+    if (ink.width !== cv.width || ink.height !== cv.height) { ink.width = cv.width; ink.height = cv.height; }
+    const ig = ink.getContext("2d"); ig.clearRect(0, 0, ink.width, ink.height);
     ig.save(); ig.beginPath(); ig.rect(v.ox, v.oy, BW * v.k, BH * v.k); ig.clip();
     for (const s of S.strokes) drawStroke(ig, s, v);
     ig.restore();
@@ -183,8 +187,8 @@ window.YZLive = (() => {
 
   // the app redraws its screens; put the same video elements and board canvas back each time
   function mount(root) {
-    root.querySelectorAll("[data-lk-v]").forEach((box) => { const v = vids.get(box.dataset.lkV); if (v) { if (box.firstChild !== v) box.replaceChildren(v); v.play().catch(() => {}); } });
-    const b = root.querySelector("[data-lk-board]"); if (b) { if (b.firstChild !== cv) b.replaceChildren(cv); requestAnimationFrame(drawBoard); }
+    root.querySelectorAll("[data-lk-v]").forEach((box) => { const v = vids.get(box.dataset.lkV); if (v) { if (box.firstChild !== v) box.replaceChildren(v); if (v.paused) v.play().catch(() => {}); } else if (box.firstChild) box.replaceChildren(); });
+    const b = root.querySelector("[data-lk-board]"); if (b) { if (b.firstChild !== cv) b.replaceChildren(cv); drawBoard(); } // refits if a panel opened
     const m = root.querySelector(".lk-msgs"); if (m) m.scrollTop = m.scrollHeight;
   }
   return { S, mask, join, leave, startAudio, mic, camera, screen, canShare, hand, chat, openChat, moderate, people, board, mount, has: (id) => vids.has(id), teacherId: () => (room ? [...room.remoteParticipants.keys()].find(isTeacher) : null) };
