@@ -1,4 +1,4 @@
-/* Hariom Online: design prototype. Same "Neo-Vedic Royal Plum & Brass"
+/* Yogenza (by Hariom): design prototype. Same "Neo-Vedic Royal Plum & Brass"
    language as the Hariom Student App (plum body, ivory text, brass gold for
    actions, white "paper on plum" cards, Playfair Display + Lato, lotus). */
 :root {
@@ -125,11 +125,12 @@ hr { border: 0; border-top: 1px solid var(--card-line); margin: 14px 0; }
 .welcome { position: fixed; inset: 0; z-index: 50; background: var(--plum); display: grid; grid-template-rows: 1fr auto; overflow: hidden; }
 .welcome .lotus { position: absolute; width: 130vmin; height: 130vmin; left: 50%; top: 56%; transform: translate(-50%, -50%); opacity: .07; }
 .welcome .wt { position: relative; padding: calc(56px + env(safe-area-inset-top)) 24px 0; max-width: 520px; margin: 0 auto; width: 100%; }
+.welcome .logo { display: block; width: min(100%, 420px); height: auto; margin: 0 auto 22px; }
 .welcome .lg { width: 64px; height: 64px; border-radius: 16px; background: #fff; display: grid; place-items: center; overflow: hidden; }
 .welcome .lg img { width: 88%; height: 88%; object-fit: contain; }
 .welcome .appname { margin: 18px 0 0; color: var(--gold); font-size: .8125rem; letter-spacing: .12em; text-transform: uppercase; }
 .welcome h2 { font-family: var(--display); font-size: 2.4rem; line-height: 1.2; margin: 6px 0 10px; }
-.welcome p { margin: 0; color: var(--beige); font-size: 1.125rem; }
+.welcome p { margin: 0; color: var(--beige); font-size: 1.125rem; text-align: center; }
 .welcome .wb { position: relative; padding: 24px 24px calc(28px + env(safe-area-inset-bottom)); display: grid; gap: 12px; max-width: 520px; margin: 0 auto; width: 100%; }
 .inp { width: 100%; min-height: 52px; font-size: 16px; padding: 12px 14px; border-radius: 8px; border: 1px solid rgba(197, 155, 67, .5); background: rgba(251, 248, 243, .06); color: var(--ivory); }
 .code { letter-spacing: .5em; text-align: center; font-size: 26px; font-weight: 700; }

@@ -1,4 +1,4 @@
-/* Hariom Online: design prototype (sample data, nothing is saved).
+/* Yogenza (by Hariom Yoga Vidya School): design prototype (sample data, nothing is saved).
    Same design language as the Hariom Student App. Tabs: Courses | Live | HOME | Progress | Me. */
 (() => {
   const $ = (s) => document.querySelector(s);
@@ -188,19 +188,20 @@
       ${row("award", "Certificates", "1 ready", 'data-toast="Opens your certificates"')}
       ${row("bell", "Reminders", "10 min before live classes", 'data-toast="Reminder settings"')}
     </div></section>
-    <section class="full"><p class="sec">Hariom</p><div class="group" style="margin-top:12px">
-      ${row("chat", "Help from the team", "WhatsApp, in English", 'data-toast="Opens WhatsApp"')}
+    <section class="full"><p class="sec">Hariom Yoga Vidya School</p><div class="group" style="margin-top:12px">
+      ${row("chat", "Help from the Yogenza team", "WhatsApp, in English", 'data-toast="Opens WhatsApp"')}
       ${row("globe", "Come to Rishikesh", "Teacher trainings and retreats at the school", 'data-toast="Opens hariomyogavidyaschool.com"')}
     </div></section>
+    <p class="full" style="margin:0;text-align:center;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)">Design prototype · sample data</p>
     <button class="btn ghost full" data-signout style="color:#FFB3AC;border-color:rgba(255,143,134,.5)">${ic("out", 20, 2)}Sign out</button>`;
   }
 
   // --- welcome / sign in -------------------------------------------------------------
   function welcome() {
-    const box = S.step === "start" ? `<button class="btn" data-step="email">Sign in</button><p style="margin:0;text-align:center;font-size:13px;color:var(--beige)">New here? Your account is made when you buy a course.</p>`
+    const box = S.step === "start" ? `<button class="btn" data-step="email">Sign in</button><p style="margin:0;text-align:center;font-size:13px;color:var(--beige)">New here? Your account is made when you buy a course.</p><p style="margin:0;text-align:center;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)">Design prototype · sample data</p>`
       : S.step === "email" ? `<label style="display:grid;gap:6px;font-weight:700;font-size:14px">Your email<input class="inp" type="email" value="${ME.email}" autocomplete="email"></label><button class="btn" data-step="code">Email me a code</button>`
       : `<p style="margin:0">We sent a 6-digit code to <b>${ME.email}</b>.</p><input class="inp code" inputmode="numeric" maxlength="6" placeholder="······" aria-label="Code"><button class="btn" data-step="in">Sign in</button><p style="margin:0;text-align:center;font-size:13px;color:var(--beige)">Prototype: any code works.</p>`;
-    return `<div class="welcome">${lotus()}<div class="wt"><span class="lg"><img src="icons/icon-192.png" alt="Hariom"></span><p class="appname">Hariom Online</p><h2>Your practice, wherever you are</h2><p>Recorded courses and live classes with the teachers of Hariom Yoga Vidya School, Rishikesh.</p></div><div class="wb">${box}</div></div>`;
+    return `<div class="welcome">${lotus()}<div class="wt"><img class="logo" src="logo-gold.png" alt="Yogenza: authentic yoga for the new generation"><p>Recorded courses and live classes with the teachers of Hariom Yoga Vidya School, Rishikesh.</p></div><div class="wb">${box}</div></div>`;
   }
 
   // --- render ------------------------------------------------------------------------
@@ -212,14 +213,14 @@
     const title = sub === "lesson" ? "Lesson" : sub === "room" ? "Live class" : sub ? "Course" : TITLE[S.tab];
     const hideBar = sub === "lesson";
     app.innerHTML = `
-      ${hideBar ? "" : `<header class="bar solid-on-scroll">${sub ? `<button class="ib" data-back aria-label="Back">${ic("back", 24, 2)}</button>` : `<span class="brandname">Hariom<small>Online</small></span>`}<h1>${title}</h1><button class="ib end" data-toast="Help: WhatsApp the team" aria-label="Help">${ic("help", 24)}</button></header>`}
+      ${hideBar ? "" : `<header class="bar solid-on-scroll">${sub ? `<button class="ib" data-back aria-label="Back">${ic("back", 24, 2)}</button>` : `<span class="brandname">Yogenza<small>by Hariom</small></span>`}<h1>${title}</h1><button class="ib end" data-toast="Help: WhatsApp the team" aria-label="Help">${ic("help", 24)}</button></header>`}
       <main id="main"><div class="screen">${body}</div></main>
       ${sub === "room" ? "" : `<nav class="tabs">${TABS.map(([k, l, i]) => `<button class="tab ${k === "home" ? "center" : ""} ${S.tab === k && !sub ? "on" : ""}" data-tab="${k}"><span class="pi">${ic(i, k === "home" ? 28 : 24)}</span><span>${l}</span></button>`).join("")}</nav>`}
       ${proto()}`;
     const m = $("#main"); const bar = $(".bar");
     if (m && bar) m.addEventListener("scroll", () => bar.classList.toggle("solid", m.scrollTop > 24), { passive: true });
   }
-  const proto = () => `<div class="proto">Design prototype · sample data</div>`;
+  const proto = () => "";
   let toastT;
   function toast(msg) {
     let t = $(".toastx"); if (!t) { t = document.createElement("div"); t.className = "toastx"; t.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));background:#FBF8F3;color:#2A162B;padding:12px 18px;border-radius:8px;font-weight:700;font-size:14px;z-index:70;box-shadow:0 4px 12px rgba(0,0,0,.3);max-width:calc(100% - 32px)"; document.body.appendChild(t); }

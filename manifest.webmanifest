@@ -1,7 +1,7 @@
 {
-  "name": "Hariom Online",
-  "short_name": "Hariom Online",
-  "description": "Recorded courses and live classes with the teachers of Hariom Yoga Vidya School, Rishikesh.",
+  "name": "Yogenza",
+  "short_name": "Yogenza",
+  "description": "Authentic yoga for the new generation: recorded courses and live classes with the teachers of Hariom Yoga Vidya School, Rishikesh.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
