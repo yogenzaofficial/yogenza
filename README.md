@@ -8,9 +8,9 @@ Owned by the brand account (Google yogenza.official@gmail.com, GitHub `yogenzaof
 
 | Branch | What | Where |
 |---|---|---|
-| `main` | Live site. Today: the coming-soon page (`index.html`, `logo.webp`) | https://yogenza.com |
+| `main` | Live site. Today: the coming-soon page (`public/index.html`, `public/logo.webp`) | https://yogenza.com |
 | `prototype` | The app design prototype (sample user, plum design, to be restyled) | Cloudflare Pages preview link for the branch |
 
-Hosting: Cloudflare Pages, no build step (plain HTML). Every pushed branch gets its own preview link; merging into `main` goes live.
+Hosting: a Cloudflare **Worker with static assets** (`wrangler.jsonc` serves `public/`), built by Workers Builds on every push (`npx wrangler deploy`). No build step.
 
 `brand/` (logo master, mockup, colour directions) is kept on the PC only until the repo is private.
