@@ -1,6 +1,6 @@
 // Yogenza prototype: network first, cache as fallback, so updates show at once and it still opens offline.
-const CACHE = "yogenza-app-v8";
-const SHELL = ["./", "index.html", "app.css?v=8", "app.js?v=8", "live.js?v=8", "manifest.webmanifest", "icons/icon-192.png", "img/octo.png", "img/octo-arc.png", "img/logo-mask.png"];
+const CACHE = "yogenza-app-v9";
+const SHELL = ["./", "index.html", "app.css?v=9", "app.js?v=9", "live.js?v=9", "manifest.webmanifest", "icons/icon-192.png", "img/octo.png", "img/octo-arc.png", "img/logo-mask.png"];
 self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); });
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", (e) => {

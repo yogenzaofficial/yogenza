@@ -29,6 +29,7 @@
     clock: "M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z M12 7v5l3 2",
     users: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M2.5 20c.8-3.3 3.3-5 6.5-5s5.7 1.7 6.5 5 M16 4.3a3.5 3.5 0 0 1 0 6.4 M18 15.3c1.7.7 3 2.2 3.5 4.7",
     mic: "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3 M4 4l16 16",
+    micon: "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3",
     cam: "M3 7.5A2.5 2.5 0 0 1 5.5 5h9A2.5 2.5 0 0 1 17 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 3 16.5z M17 10l4-2.5v9L17 14",
     hand: "M8 13V5.5a1.5 1.5 0 0 1 3 0V11 M11 10V4.5a1.5 1.5 0 0 1 3 0V11 M14 10.5V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7c-2.5 0-4-1.2-5.3-3L3 15.2a1.5 1.5 0 0 1 2.4-1.8L8 16",
     chat: "M4 5h16v11H9l-5 4z",
@@ -457,28 +458,79 @@
       <button class="btn" data-a="layer" data-l="room">Enter class</button><p class="proto">Demo: the class is open now</p></div>`;
   }
   const testCode = () => { try { return localStorage.getItem("yz-testcode") || ""; } catch { return ""; } };
-  const chatBox = (lk) => `<div class="chat"><div class="grab"></div><b>Class chat</b><div class="msgs">${lk.chat.slice(-30).map((m) => `<p class="msg"><b>${esc(m.who)}:</b> ${esc(m.text)}</p>`).join("") || (lk.state === "on" ? '<p class="sub">Say hello.</p>' : '<p class="msg"><b>Anna:</b> Good evening from Berlin 🙏</p>')}</div><div class="row"><input class="inp" style="height:44px" data-f="chatmsg" value="${esc(S.f.chatmsg || "")}" placeholder="Message"><button class="btn sage" style="width:auto;height:44px;padding:0 18px;font-size:15px" data-a="say">Send</button></div><button class="link" data-a="chat">Close chat</button></div>`;
+  // ---------- live class room (both roles): video, whiteboard, chat panel, people panel
+  const hm = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  function liveHeader(lk, title) {
+    const left = Math.max(0, DEMO.len - Math.floor((Date.now() - (S.joinedAt || Date.now())) / 60000));
+    const here = lk.state === "on" ? YZLive.people().length : 0;
+    return `<header class="lhead"><button class="ib" data-a="${S.layer === "teach" ? "endteach" : "leave"}" aria-label="Leave">${ic("back", 22, 2)}</button><div class="grow"><b>${esc(title)}</b><span>${lk.state === "on" ? `${here} here` : lk.state === "connecting" ? "Connecting…" : "Demo room"}</span></div><span class="tleft ${left <= 5 ? "warn" : ""}">${left} min left</span><span class="livepill"><i></i>${lk.state === "on" ? "Live" : "Demo"}</span></header>`;
+  }
+  function chatPanel(lk) {
+    const msgs = lk.state === "on" ? lk.chat : [{ who: TT(DEMO.tc).name, text: "Welcome everyone. Find a comfortable seat.", at: Date.now() - 60000, teacher: true }, { who: "Anna K.", text: "Good evening from Berlin 🙏", at: Date.now() - 30000 }];
+    return `<aside class="lpanel"><div class="lpanel-h"><b>Chat</b><button class="ib" data-a="panel" data-v="" aria-label="Close">${ic("x", 20, 2)}</button></div>
+      <p class="guard">${ic("shield", 15, 2)} Keep classes and payments on Yogenza. Phone numbers, emails and links are hidden here.</p>
+      <div class="lk-msgs">${msgs.map((m) => `<div class="m ${m.me ? "me" : ""}"><span class="who">${esc(m.who)}${m.teacher ? ' <em>Teacher</em>' : ""} · ${hm(m.at)}</span><p>${esc(m.text)}</p></div>`).join("") || '<p class="sub" style="padding:12px">No messages yet. Say hello.</p>'}</div>
+      <form class="lk-send" data-chatform><input class="inp" data-f="chatmsg" value="${esc(S.f.chatmsg || "")}" placeholder="Message" maxlength="300" enterkeyhint="send" autocomplete="off"><button class="btn sage" data-a="say">Send</button></form></aside>`;
+  }
+  function peoplePanel(lk) {
+    const teach = S.layer === "teach", list = lk.state === "on" ? YZLive.people() : [];
+    const hands = list.filter((x) => x.hand && !x.local);
+    const row = (x) => `<li class="prow"><span class="pav ${x.teacher ? "t" : ""}">${esc(ini(x.name === "You" ? me().name : x.name))}</span><span class="grow"><b>${esc(x.name)}</b>${x.teacher ? " <em>Teacher</em>" : ""}<small>${[x.hand ? "✋ hand raised" : "", x.speak ? "can speak" : "", x.cam ? "camera on" : ""].filter(Boolean).join(" · ")}</small></span>
+      <span class="pst">${x.mic ? ic("micon", 16) : `<span class="off">${ic("mic", 16)}</span>`}</span>
+      ${teach && !x.teacher && !x.local ? `<span class="pacts">${x.speak ? `<button class="chip sm" data-a="mod" data-m="unspeak" data-i="${x.id}">Mute</button>` : `<button class="chip sm on" data-a="mod" data-m="speak" data-i="${x.id}">Let speak</button>`}${x.cam ? `<button class="chip sm" data-a="mod" data-m="camoff" data-i="${x.id}" data-s="${x.camSid}">Cam off</button>` : ""}<button class="chip sm danger" data-a="mod" data-m="remove" data-i="${x.id}" data-n="${esc(x.name)}">Remove</button></span>` : ""}</li>`;
+    return `<aside class="lpanel"><div class="lpanel-h"><b>People (${list.length})</b><button class="ib" data-a="panel" data-v="" aria-label="Close">${ic("x", 20, 2)}</button></div>
+      ${lk.state !== "on" ? '<p class="sub" style="padding:14px">The people list shows when live video is on.</p>' : ""}
+      ${teach && list.length > 1 ? `<button class="btn ghost sm" style="margin:0 12px 8px;width:calc(100% - 24px)" data-a="mod" data-m="muteall">Mute all students</button>` : ""}
+      ${hands.length ? `<p class="plabel">Hands raised (${hands.length})</p><ul class="plist">${hands.map(row).join("")}</ul>` : ""}
+      <p class="plabel">In class</p><ul class="plist">${list.filter((x) => !(x.hand && !x.local)).map(row).join("")}</ul></aside>`;
+  }
+  function boardStage(teach) {
+    const t = YZLive.board.tool;
+    const colors = ["#262926", "#B86B4B", "#4A6356", "#2F6DB5"];
+    return `<div class="boardwrap"><div class="board" data-lk-board></div>${teach ? `<div class="btools">${colors.map((c) => `<button class="sw ${!t.eraser && t.color === c ? "on" : ""}" style="background:${c}" data-a="pen" data-v="${c}" aria-label="Pen colour"></button>`).join("")}<button class="bt ${t.width === 3 && !t.eraser ? "on" : ""}" data-a="penw" data-v="3" aria-label="Thin">S</button><button class="bt ${t.width === 8 && !t.eraser ? "on" : ""}" data-a="penw" data-v="8" aria-label="Thick">L</button><button class="bt ${t.eraser ? "on" : ""}" data-a="eraser" aria-label="Eraser">⌫</button><button class="bt" data-a="undo" aria-label="Undo">↶</button><button class="bt" data-a="clearb" aria-label="Clear">Clear</button></div>` : '<span class="bnote">Teacher’s whiteboard</span>'}</div>`;
+  }
+  function liveControls(btns) { return `<div class="lctrls">${btns.map(([a, icn, label, on, extra = "", badge = 0, dis = false]) => `<button class="lc ${on ? "on" : ""} ${a === "leave" || a === "endteach" ? "end" : ""}" data-a="${a}" ${extra} ${dis ? "disabled" : ""} aria-label="${label}">${icn}<small>${label}</small>${badge ? `<b class="badge-n">${badge}</b>` : ""}</button>`).join("")}</div>`; }
+  function hearBtn(lk) { return lk.state === "on" && !lk.canHear ? `<button class="hear" data-a="hear">🔊 Tap to hear the class</button>` : ""; }
   function room() {
-    const t = TT(DEMO.tc), lk = YZLive.S, on = lk.state === "on";
-    const note = on ? lk.msg || (lk.teacherHere ? "" : "Waiting for your teacher to start…") : lk.msg;
-    return `<div class="full room"><div class="stage">${on && YZLive.hasTeacherVideo() ? '<div class="lkv" data-lk-teacher></div>' : `<img src="${t.photo}" alt="${t.name}">`}<button class="x" data-a="leave" aria-label="Leave">${ic("x", 24, 2)}</button>
-      <div class="top"><span class="pill clay"><span class="dot"></span>${on ? "Live" : "Demo"}</span><span data-elapsed>0:00</span><span class="row" style="gap:6px">${ic("users", 18)}${on ? lk.students : 18}</span></div>
-      ${note ? `<div class="note-pill">${esc(note)}</div>` : ""}${S.hand ? '<div class="hand">✋ Your hand is raised</div>' : ""}<div class="name"><b>${t.name}</b><span>${DEMO.t}</span></div>
-      <div class="self ${S.cam ? "cam" : ""}">${S.cam ? (on ? '<div class="lkv" data-lk-self></div>' : '<video autoplay playsinline muted data-self></video>') : "Camera off<br>only your teacher sees it"}</div>
-      ${S.chat ? chatBox(lk) : ""}</div>
-      <div class="ctrls"><button class="ctl" disabled aria-label="Muted">${ic("mic", 22)}<small>Muted</small></button><button class="ctl ${S.cam ? "on" : ""}" data-a="cam" aria-label="Camera">${ic("cam", 22)}<small>Camera</small></button><button class="ctl ${S.hand ? "on" : ""}" data-a="hand" aria-label="Raise hand">${ic("hand", 22)}<small>Hand</small></button><button class="ctl ${S.chat ? "on" : ""}" data-a="chat" aria-label="Chat">${ic("chat", 22)}<small>Chat</small></button><button class="ctl" data-a="sheet" data-v="report" aria-label="Report a problem">${ic("flag", 22)}<small>Report</small></button><button class="ctl leave" data-a="leave" aria-label="Leave class">${ic("phone", 22)}<small>Leave</small></button></div></div>`;
+    const t = TT(DEMO.tc), lk = YZLive.S, on = lk.state === "on", tid = on && YZLive.teacherId();
+    const note = lk.state === "ended" ? lk.msg : on ? lk.msg || (tid ? "" : "Waiting for your teacher to start…") : lk.msg;
+    const stage = lk.boardOpen ? boardStage(false) : `<div class="vstage">${tid && YZLive.has(tid) ? `<div class="vfill" data-lk-v="${tid}"></div>` : `<img class="vfill" src="${t.photo}" alt="">`}<div class="vname"><b>${t.name}</b><span>${DEMO.t}</span></div></div>`;
+    const self = S.cam ? `<div class="pip">${on ? '<div class="vfill mirror" data-lk-v="self"></div>' : '<video autoplay playsinline muted data-self></video>'}<span>You</span></div>` : "";
+    return `<div class="full lroom ${S.panel ? "has-panel" : ""}">${liveHeader(lk, DEMO.t)}<div class="lbody"><main class="lmain">${stage}${self}${note ? `<div class="lnote">${esc(note)}</div>` : ""}${hearBtn(lk)}${S.hand ? '<div class="handup">✋ Hand raised</div>' : ""}</main>${S.panel === "chat" ? chatPanel(lk) : S.panel === "people" ? peoplePanel(lk) : ""}</div>
+      ${liveControls([
+        lk.canSpeak && on ? ["smic", ic(lk.micOn ? "micon" : "mic", 22), lk.micOn ? "Mic on" : "Muted", lk.micOn] : ["hand", ic("hand", 22), S.hand ? "Lower" : "Hand", S.hand],
+        ["cam", ic("cam", 22), "Camera", S.cam],
+        ["panel", ic("chat", 22), "Chat", S.panel === "chat", 'data-v="chat"', S.panel === "chat" ? 0 : lk.unread],
+        ["panel", ic("users", 22), "People", S.panel === "people", 'data-v="people"'],
+        ["sheet", ic("flag", 22), "Report", false, 'data-v="report"'],
+        ["leave", ic("phone", 22), "Leave", false],
+      ])}</div>`;
   }
   function teachRoom() {
     const t = myT(), lk = YZLive.S, on = lk.state === "on";
-    return `<div class="full room"><div class="stage">${on && YZLive.hasSelf() && !S.camOff ? '<div class="lkv mirror" data-lk-self></div>' : t.photo ? `<img src="${t.photo}" alt="">` : ""}<button class="x" data-a="endteach" aria-label="Close">${ic("x", 24, 2)}</button>
-      <div class="top"><span class="pill clay"><span class="dot"></span>${on ? "You are live" : "Not live"}</span><span data-elapsed>0:00</span><span class="row" style="gap:6px">${ic("users", 18)}${on ? lk.students : 0}</span></div>
-      ${lk.msg ? `<div class="note-pill">${esc(lk.msg)}</div>` : ""}${lk.hands.size ? `<div class="hand">✋ ${lk.hands.size} hand${lk.hands.size > 1 ? "s" : ""} raised</div>` : ""}<div class="name"><b>${DEMO.t}</b><span>Test teaching room</span></div>${S.chat ? chatBox(lk) : ""}</div>
-      <div class="ctrls"><button class="ctl ${S.micOff ? "" : "on"}" data-a="tmic" aria-label="Microphone">${ic("mic", 22)}<small>${S.micOff ? "Muted" : "Mic on"}</small></button><button class="ctl ${S.camOff ? "" : "on"}" data-a="tcam" aria-label="Camera">${ic("cam", 22)}<small>Camera</small></button><button class="ctl ${S.chat ? "on" : ""}" data-a="chat" aria-label="Chat">${ic("chat", 22)}<small>Chat${lk.chat.length ? ` ${lk.chat.length}` : ""}</small></button><button class="ctl leave" data-a="endteach" aria-label="End class">${ic("phone", 22)}<small>End</small></button></div></div>`;
+    const studs = on ? YZLive.people().filter((x) => !x.teacher && !x.local) : [];
+    const camStuds = studs.filter((x) => x.cam && YZLive.has(x.id));
+    let stage;
+    if (lk.boardOpen) stage = boardStage(true);
+    else if (camStuds.length) stage = `<div class="vgrid g${Math.min(camStuds.length, 4)}">${camStuds.map((x) => `<div class="tile"><div class="vfill" data-lk-v="${x.id}"></div><span>${esc(x.name)}${x.hand ? " ✋" : ""}</span></div>`).join("")}</div>`;
+    else stage = `<div class="vstage">${on && YZLive.has("self") ? `<div class="vfill ${lk.screenOn ? "" : "mirror"}" data-lk-v="self"></div>` : t.photo ? `<img class="vfill" src="${t.photo}" alt="">` : ""}<div class="vname"><b>${on ? `${studs.length} student${studs.length === 1 ? "" : "s"} here` : "Not live yet"}</b><span>${on ? "Their cameras are off" : lk.msg || ""}</span></div></div>`;
+    const self = (lk.boardOpen || camStuds.length) && on && YZLive.has("self") ? `<div class="pip"><div class="vfill ${lk.screenOn ? "" : "mirror"}" data-lk-v="self"></div><span>You</span></div>` : "";
+    const hands = studs.filter((x) => x.hand).length;
+    const btns = [
+      ["tmic", ic(lk.micOn ? "micon" : "mic", 22), lk.micOn ? "Mic on" : "Muted", lk.micOn],
+      ["tcam", ic("cam", 22), "Camera", lk.camOn],
+      ["board", ic("progress", 22), lk.boardOpen ? "Video" : "Board", lk.boardOpen],
+      ["panel", ic("chat", 22), "Chat", S.panel === "chat", 'data-v="chat"', S.panel === "chat" ? 0 : lk.unread],
+      ["panel", ic("users", 22), "People", S.panel === "people", 'data-v="people"', hands],
+      ["endteach", ic("phone", 22), "End", false],
+    ];
+    if (on && YZLive.canShare()) btns.splice(3, 0, ["screen", ic("replay", 22), lk.screenOn ? "Stop share" : "Share", lk.screenOn]);
+    return `<div class="full lroom ${S.panel ? "has-panel" : ""}">${liveHeader(lk, DEMO.t)}<div class="lbody"><main class="lmain">${stage}${self}${lk.msg && on ? `<div class="lnote">${esc(lk.msg)}</div>` : ""}${hands && S.panel !== "people" ? `<button class="handup" data-a="panel" data-v="people">✋ ${hands} hand${hands > 1 ? "s" : ""} raised</button>` : ""}${hearBtn(lk)}</main>${S.panel === "chat" ? chatPanel(lk) : S.panel === "people" ? peoplePanel(lk) : ""}</div>${liveControls(btns)}</div>`;
   }
   const codeSheet = () => `<div class="scrim" data-a="closesheet"><div class="sheet" data-stop><div class="grab"></div><b style="font-size:19px">Test code</b><p class="sub">Live video is protected while we test. Enter the code you set in Cloudflare.</p><input class="inp" data-f="code2" autocapitalize="off" autocomplete="off" value="${esc(S.f.code2 || "")}">${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}<button class="btn" data-a="savecode">Join</button><button class="link" data-a="skipcode">Skip: use the simulated room</button></div></div>`;
   function connectLive(role) {
     const u = me();
-    YZLive.join({ role, name: short(u.name), code: testCode(), roomName: "demo", changed: () => {
+    YZLive.join({ role, name: short(u.name), code: testCode(), roomName: "demo", onUpdate: () => {
       if (YZLive.S.state === "badcode" && S.sheet !== "code") { try { localStorage.removeItem("yz-testcode"); } catch {} S.sheet = "code"; S.err = YZLive.S.msg; }
       if (S.layer === "room" || S.layer === "teach") render();
     } });
@@ -669,7 +721,9 @@
         <nav class="tabs ${touring ? "touring" : ""}" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(([k, l, i]) => `<button class="tab ${i ? "" : "center"} ${S.tab === k ? "on" : ""} ${spot === k ? "spot" : ""}" data-a="tab" data-v="${k}"><span class="pi">${i ? ic(i, 24) : octo()}</span><span>${l}</span></button>`).join("")}</nav>
         ${S.layer ? layers[S.layer]() : ""}${S.sheet && sheets[S.sheet] ? sheets[S.sheet]() : ""}${touring && !S.layer ? tour(u) : ""}`;
     }
+    const ae = document.activeElement, af = ae && ae.dataset && ae.dataset.f, sel = af && ae.selectionStart != null ? [ae.selectionStart, ae.selectionEnd] : null;
     app.innerHTML = html;
+    if (af) { const el = app.querySelector(`[data-f="${af}"]`); if (el) { el.focus({ preventScroll: true }); if (sel) try { el.setSelectionRange(sel[0], sel[1]); } catch {} } }
     for (const [cls, y] of keep) { const el = [...app.querySelectorAll("#main, .page, .auth, .sheet")].find((e) => e.className === cls); if (el) el.scrollTop = y; }
     if (S.layer === "room" && S.cam && YZLive.S.state !== "on") attachCam();
     YZLive.mount(app);
@@ -694,6 +748,7 @@
     if (e.target.hasAttribute("data-redraw")) { render(); return; }
     if (k === "bio") { const c = document.querySelector("[data-count-bio]"); if (c) c.textContent = `${e.target.value.length} / 600 · at least 80`; }
   });
+  document.addEventListener("submit", (e) => { if (e.target.matches("[data-chatform]")) { e.preventDefault(); A.say(); render(); } });
   document.addEventListener("change", async (e) => {
     const k = e.target.dataset && e.target.dataset.file; if (!k) return;
     const files = [...e.target.files]; if (!files.length) return;
@@ -776,14 +831,25 @@
     share: (d) => { DB.plans.share = Math.max(0, Math.min(500, DB.plans.share + Number(d.v))); save(); },
     tprof: (d) => { S.tid = d.t; S.layer = "tprof"; },
     replay: (d) => { S.replay = Number(d.v); S.layer = "player"; },
-    layer: (d) => { S.layer = d.l; if (d.l === "wait") cueStart = performance.now(); if (d.l === "room") { S.joinedAt = Date.now(); S.hand = false; S.chat = false; keepAwake(true); enterLive("student"); } },
-    teach: () => { S.layer = "teach"; S.joinedAt = Date.now(); S.chat = false; S.micOff = S.camOff = false; keepAwake(true); enterLive("teacher"); },
+    layer: (d) => { S.layer = d.l; if (d.l === "wait") cueStart = performance.now(); if (d.l === "room") { S.joinedAt = Date.now(); S.hand = false; S.panel = ""; keepAwake(true); enterLive("student"); } },
+    teach: () => { S.layer = "teach"; S.joinedAt = Date.now(); S.panel = ""; keepAwake(true); enterLive("teacher"); },
     savecode: () => { const c = (S.f.code2 || "").trim(); if (!c) return (S.err = "Enter the code."); try { localStorage.setItem("yz-testcode", c); } catch {} S.sheet = null; S.err = ""; connectLive(S.codeFor || "student"); },
     skipcode: () => { S.sheet = null; S.err = ""; },
-    endteach: () => { YZLive.leave(); keepAwake(false); S.layer = null; S.sheet = null; },
-    tmic: () => { S.micOff = !S.micOff; YZLive.mic(!S.micOff); },
-    tcam: () => { S.camOff = !S.camOff; YZLive.camera(!S.camOff); },
-    say: () => { const m = (S.f.chatmsg || "").trim(); if (!m) return "noredraw"; S.f.chatmsg = ""; if (YZLive.S.state === "on") YZLive.chat(m, short(me().name)); else toast("Chat sends once live video is on"); },
+    endteach: () => { if (YZLive.S.state === "on" && !confirm("End the class for everyone?")) return "noredraw"; YZLive.leave(); keepAwake(false); S.layer = null; S.sheet = null; S.panel = ""; },
+    tmic: () => { YZLive.mic(!YZLive.S.micOn); return "noredraw"; },
+    smic: () => { YZLive.mic(!YZLive.S.micOn); return "noredraw"; },
+    hear: () => { YZLive.startAudio(); return "noredraw"; },
+    board: () => { YZLive.board.open(!YZLive.S.boardOpen); return "noredraw"; },
+    screen: () => { YZLive.screen(!YZLive.S.screenOn); return "noredraw"; },
+    pen: (d) => { YZLive.board.setTool({ color: d.v, eraser: false }); },
+    penw: (d) => { YZLive.board.setTool({ width: Number(d.v), eraser: false }); },
+    eraser: () => { YZLive.board.setTool({ eraser: true }); },
+    undo: () => { YZLive.board.undo(); return "noredraw"; },
+    clearb: () => { if (confirm("Clear the whiteboard for everyone?")) YZLive.board.clear(); return "noredraw"; },
+    panel: (d) => { S.panel = S.panel === d.v ? "" : d.v; YZLive.openChat(S.panel === "chat"); },
+    mod: (d) => { if (d.m === "remove" && !confirm(`Remove ${d.n || "this student"} from the class?`)) return "noredraw"; YZLive.moderate(d.m, d.i, d.s).then((ok) => toast(ok ? ({ speak: "They can speak now", unspeak: "Muted", camoff: "Their camera is off", remove: "Removed from the class", muteall: "All students muted" })[d.m] : "That did not work. Try again.")); return "noredraw"; },
+    tcam: () => { YZLive.camera(!YZLive.S.camOn); return "noredraw"; },
+    say: () => { const m = (S.f.chatmsg || "").trim(); if (!m) return "noredraw"; S.f.chatmsg = ""; if (YZLive.S.state === "on") YZLive.chat(m); else toast("Chat works once live video is on"); },
     close: () => { S.layer = null; S.err = ""; S.f = {}; S.reviewed = false; S.paying = ""; S.pending = null; },
     leave: () => {
       stopCam(); YZLive.leave(); S.cam = false; keepAwake(false); S.layer = "done"; S.streak = 15; S.f = {}; S.err = ""; S.reviewed = false; S.sheet = null;
@@ -792,7 +858,7 @@
     },
     cam: () => { S.cam = !S.cam; if (!S.cam) stopCam(); if (YZLive.S.state === "on") YZLive.camera(S.cam); },
     hand: () => { S.hand = !S.hand; YZLive.hand(S.hand); if (S.hand) toast("Your teacher can see your raised hand"); },
-    chat: () => { S.chat = !S.chat; },
+    chat: () => { S.panel = S.panel === "chat" ? "" : "chat"; YZLive.openChat(S.panel === "chat"); },
     sheet: (d) => { S.sheet = d.v; S.err = ""; },
     rtype: (d) => { S.f.rtype = d.v; },
     sendreport: () => { if (!S.f.rtype) return (S.err = "Choose what went wrong."); const u = me(); DB.complaints.push({ id: "c" + Date.now().toString(36), tid: DEMO.tc, type: S.f.rtype, note: (S.f.rnote || "").trim(), at: Date.now(), status: "open", cls: DEMO.t, by: short(u.name), uid: u.id }); save(); S.sheet = null; S.err = ""; S.f.rtype = null; S.f.rnote = ""; toast("Report sent. Our team will look at it today."); },
