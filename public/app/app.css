@@ -511,3 +511,38 @@ a.item { color: inherit; text-decoration: none; }
 .bkrows small { display: block; font-size: 13px; color: var(--muted); }
 a.btn { text-decoration: none; }
 .addon .grow > .badge { justify-self: start; }
+
+/* ================= style trials (owner, 2026-12-05): open /app/?theme=<name>, ?theme=sage to go back ================= */
+html[data-skin="zen"] { /* Swiss-Japanese Zen: ink, white, burnt saffron (brand direction 1) */
+  --canvas: #F6F6F4; --surface: #FFFFFF; --sage: #141414; --sage-deep: #000000; --sage-soft: #ECECEA;
+  --clay: #D96B27; --clay-btn: #B9531A; --clay-soft: #FBE5D6; --ink: #141414; --muted: #6E6E6E; --line: #E3E3E0;
+  --r: 10px; --shadow: 0 0 0 1px #E3E3E0; --font: "Helvetica Neue", Helvetica, -apple-system, "Segoe UI", Arial, sans-serif;
+}
+html[data-skin="himalaya"] { /* Himalayan Mist: glacier slate, mist, rhododendron red */
+  --canvas: #EDF1F2; --surface: #FBFCFC; --sage: #2F5563; --sage-deep: #23424D; --sage-soft: #DCE7EA;
+  --clay: #C65D4A; --clay-btn: #AE4A38; --clay-soft: #F5DEDA; --ink: #1E2A2F; --muted: #5F6E76; --line: #DBE3E6;
+  --shadow: 0 1px 2px rgba(30, 42, 47, .05), 0 8px 22px rgba(30, 42, 47, .07);
+}
+html[data-skin="marigold"] { /* Marigold & Indigo: temple marigold on indigo cloth */
+  --canvas: #FAF4E8; --surface: #FFFDF8; --sage: #27356B; --sage-deep: #1C2752; --sage-soft: #E2E5F2;
+  --clay: #E3961B; --clay-btn: #A9630A; --clay-soft: #FBE9C8; --ink: #1D2133; --muted: #61657A; --line: #EDE2CC;
+}
+html[data-skin="tulsi"] { /* Tulsi & Lotus: fresh leaf green, white, lotus pink */
+  --canvas: #F4F8F2; --surface: #FFFFFF; --sage: #2E7D4F; --sage-deep: #1F5E39; --sage-soft: #DCEFE2;
+  --clay: #D9577A; --clay-btn: #BE4167; --clay-soft: #F9DDE6; --ink: #1A2620; --muted: #5C6A62; --line: #E0E9E2;
+  --r: 24px;
+}
+html[data-skin="dusk"] { /* Ganga at Dusk: dark river, lamp amber (aarti) */
+  --canvas: #121518; --surface: #1C2125; --sage: #E2A55B; --sage-deep: #F2C48A; --sage-soft: #2E2A22;
+  --clay: #E07A4F; --clay-btn: #C9623A; --clay-soft: #3A2620; --ink: #ECE8E1; --muted: #9AA3A8; --line: #2B3237;
+  --shadow: 0 1px 0 rgba(255, 255, 255, .03), 0 8px 24px rgba(0, 0, 0, .35); color-scheme: dark;
+}
+html[data-skin="dusk"] .card.sage, html[data-skin="dusk"] .card.sage .sub { color: #1A1408; }
+html[data-skin="dusk"] .btn.light { background: #1A1408; color: var(--sage-deep); }
+html[data-skin="dusk"] .chip.on { background: var(--sage); color: #1A1408; border-color: var(--sage); }
+html[data-skin="dusk"] .badge.hariom { color: #1A1408; }
+html[data-skin="dusk"] .pcard .tick, html[data-skin="dusk"] .opt .rd { border-color: #56606A; }
+html[data-skin="dusk"] .seg { background: #262C31; }
+html[data-skin="dusk"] .tabs, html[data-skin="dusk"] .paybar { background: #171B1E; }
+html[data-skin="zen"] .btn, html[data-skin="zen"] .chip, html[data-skin="zen"] .credit, html[data-skin="zen"] .pill, html[data-skin="zen"] .cursel { border-radius: 8px; }
+html[data-skin="zen"] .bar h1, html[data-skin="zen"] .pt { letter-spacing: -.035em; font-weight: 800; }
