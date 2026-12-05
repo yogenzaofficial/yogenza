@@ -585,3 +585,22 @@ html[data-skin="gemv-prana"] { --canvas: #F0F6F3; --surface: #FFFFFF; --sage: #0
 html[data-skin="gemv-prana-d"] { --canvas: #06110D; --surface: #0E1F1A; --sage: #12A176; --sage-deep: #DBFCEF; --sage-soft: #083325; --clay: #FF6633; --clay-btn: #D63908; --clay-soft: #42180A; --ink: #EBFDF7; --muted: #709E8E; --line: #1C382F; --shadow: 0 1px 0 rgba(255,255,255,.03), 0 8px 24px rgba(0,0,0,.35); }
 html[data-dark] .opt.on .rd, html[data-dark] .pcard.on .tick { border-color: var(--sage); }
 html[data-dark] .pcard.on .tick { background: var(--sage); }
+
+/* ---- Astha, the mascot: gentle motion so she feels alive (off for "reduce motion") ---- */
+.astha { display: block; width: 160px; height: auto; aspect-ratio: 1; object-fit: contain; -webkit-user-select: none; user-select: none; pointer-events: none; transform-origin: 50% 85%; }
+.astha.float { animation: a-float 5s ease-in-out infinite; }
+.astha.breathe { animation: a-breathe 8s ease-in-out infinite; }   /* 4 s in, 4 s out: matches the waiting room cue */
+.astha.sway { animation: a-sway 6s ease-in-out infinite; }
+.astha.pop { animation: a-pop .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+.astha.pop.float { animation: a-pop .6s cubic-bezier(.2, 1.4, .4, 1) both, a-float 5s ease-in-out .6s infinite; }
+.astha.pop.sway { animation: a-pop .6s cubic-bezier(.2, 1.4, .4, 1) both, a-sway 6s ease-in-out .6s infinite; }
+@keyframes a-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes a-breathe { 0%, 100% { transform: scale(.96); } 50% { transform: scale(1.05); } }
+@keyframes a-sway { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+@keyframes a-pop { 0% { transform: scale(.55) translateY(14px); opacity: 0; } 70% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .astha { animation: none !important; } }
+.empty .astha { width: 170px; margin: 0 auto 4px; }
+.limbs .wheel .astha { position: relative; width: 150px; }
+.wait .breath .astha { width: 240px; margin: 0 auto; }
+.tour .tc .astha { width: 150px; margin: 0 auto; }
+html[data-dark] .astha { filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .35)); }
