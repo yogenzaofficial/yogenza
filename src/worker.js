@@ -86,6 +86,10 @@ const PRICES = {
   single: { INR: 449, USD: 8 }, p3: { INR: 1199, USD: 21 }, p10: { INR: 3499, USD: 60 },
   m1: { INR: 5999, USD: 79 }, m2: { INR: 8999, USD: 119 }, m3: { INR: 10999, USD: 149 }, replay: { INR: 299, USD: 4 },
 };
+// EUR/GBP/AUD/CAD = the dollar price at the school's rates (main site content/currency.ts), rounded UP. Same as the app.
+const FX = { EUR: 0.94, GBP: 0.81, AUD: 1.55, CAD: 1.4 };
+const CURRENCIES = ["INR", "USD", "EUR", "GBP", "AUD", "CAD"];
+const priceFor = (item, cur) => (cur === "INR" ? PRICES[item].INR : cur === "USD" ? PRICES[item].USD : Math.ceil(PRICES[item].USD * FX[cur]));
 const payConfigured = (env) => !!(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET);
 const rzpAuth = (env) => "Basic " + btoa(env.RAZORPAY_KEY_ID.trim() + ":" + env.RAZORPAY_KEY_SECRET.trim());
 async function hmacHex(secret, msg) {
@@ -99,9 +103,9 @@ async function payOrder(request, env) {
   if (!payConfigured(env)) return json({ error: "not_configured" }, 503);
   if (!sameOrigin(request)) return json({ error: "bad_origin" }, 403);
   let b; try { b = await request.json(); } catch { return json({ error: "bad_request" }, 400); }
-  const item = String(b && b.item || ""), cur = b && b.cur === "USD" ? "USD" : "INR";
+  const item = String(b && b.item || ""), cur = CURRENCIES.includes(b && b.cur) ? b.cur : "INR";
   if (!PRICES[item]) return json({ error: "bad_item" }, 400);
-  const amount = Math.round(PRICES[item][cur] * 100); // paise / cents
+  const amount = Math.round(priceFor(item, cur) * 100); // paise / cents
   const r = await fetch("https://api.razorpay.com/v1/orders", { method: "POST", headers: { authorization: rzpAuth(env), "content-type": "application/json" },
     body: JSON.stringify({ amount, currency: cur, receipt: "yz_" + crypto.randomUUID().slice(0, 12), notes: { app: "yogenza", item } }) });
   const o = await r.json().catch(() => ({}));

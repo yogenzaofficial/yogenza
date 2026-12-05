@@ -123,7 +123,7 @@
     ];
     // Balanced prices, ALL-INCLUSIVE (owner, 2026-12-05): the student pays exactly this; GST (India) and the Razorpay/PayPal fee come out of it.
     // 'Balanced' level recommended by Claude (docs/Yogenza-Prices-and-Teacher-Pay.pdf). 26 class days a month, Mon-Sat; Admin > Money edits all.
-    const plans = { tiers: [[1, 500], [10, 700], [20, 900], [30, 1200]], gst: 18, rate: 93, fee: { INR: 2.36, USD: 3.54, PP: 4.4, PPFIX: 0.3 }, replay: { INR: 299, USD: 4 }, list: [
+    const plans = { tiers: [[1, 500], [10, 700], [20, 900], [30, 1200]], gst: 18, rate: 93, fx: { EUR: 0.94, GBP: 0.81, AUD: 1.55, CAD: 1.4 }, fee: { INR: 2.36, USD: 3.54, PP: 4.4, PPFIX: 0.3 }, replay: { INR: 299, USD: 4 }, list: [
       { id: "single", kind: "pack", name: "Single class", n: 1, INR: 449, USD: 8, days: 0, note: "Pay as you practise · never expires" },
       { id: "p3", kind: "pack", name: "3 classes", n: 3, INR: 1199, USD: 21, days: 30, note: "Use within 30 days" },
       { id: "p10", kind: "pack", name: "10 classes", n: 10, INR: 3499, USD: 60, days: 45, note: "Use within 45 days" },
@@ -175,17 +175,22 @@
   // ===================================================================== money (TEST: no real payment ever happens)
   const rs = (n) => (n < 0 ? "−₹" : "₹") + Math.abs(Math.round(n)).toLocaleString("en-IN");
   const plan = (id) => DB.plans.list.find((x) => x.id === id);
-  const money = (v, cur) => (cur === "USD" ? "$" + (Math.round(v * 100) % 100 ? v.toFixed(2) : String(Math.round(v))) : rs(v));
-  const perClass = (x, cur) => x[cur] / x.n;
-  const gstOf = (price, cur) => (cur === "USD" ? 0 : Math.round((price * DB.plans.gst) / (100 + DB.plans.gst))); // GST inside an Indian price; foreign = export under LUT: 0%
+  const CURS = [["INR", "₹", "Indian rupee"], ["USD", "$", "US dollar"], ["EUR", "€", "Euro"], ["GBP", "£", "British pound"], ["AUD", "A$", "Australian dollar"], ["CAD", "C$", "Canadian dollar"]];
+  const FX = () => DB.plans.fx || { EUR: 0.94, GBP: 0.81, AUD: 1.55, CAD: 1.4 };
+  const sym = (cur) => (CURS.find((c) => c[0] === cur) || CURS[1])[1];
+  const money = (v, cur) => (cur === "INR" ? rs(v) : sym(cur) + (Math.round(v * 100) % 100 ? v.toFixed(2) : String(Math.round(v))));
+  const priceIn = (x, cur) => (cur === "INR" ? x.INR : cur === "USD" ? x.USD : Math.ceil(x.USD * FX()[cur]));
+  const perClass = (x, cur) => priceIn(x, cur) / x.n;
+  const gstOf = (price, cur) => (cur !== "INR" ? 0 : Math.round((price * DB.plans.gst) / (100 + DB.plans.gst))); // GST inside an Indian price; foreign = export under LUT: 0%
   // Razorpay / PayPal fee, taken out of the price (the student pays exactly the price shown)
   const feeOf = (price, cur, method) => {
     const F = DB.plans.fee, pp = method === "PayPal", pct = cur === "INR" ? F.INR : pp ? F.PP : F.USD, fix = pp ? F.PPFIX || 0 : 0, v = (price * pct) / 100 + fix;
-    return cur === "USD" ? Math.round(v * 100) / 100 : Math.round(v);
+    return cur !== "INR" ? Math.round(v * 100) / 100 : Math.round(v);
   };
-  const toInr = (v, cur) => (cur === "USD" ? v * DB.plans.rate : v);
-  const netInr = (v, cur) => (cur === "USD" ? v * DB.plans.rate * (1 - DB.plans.fee.USD / 100) : (v - (v * DB.plans.gst) / (100 + DB.plans.gst)) * (1 - DB.plans.fee.INR / 100)); // what the school keeps from a price
-  const curOf = () => S.cur || (me() && me().cur) || (/^Asia\/(Kolkata|Calcutta)$/.test(tz) ? "INR" : "USD");
+  const toInr = (v, cur) => (cur === "INR" ? v : cur === "USD" ? v * DB.plans.rate : (v / FX()[cur]) * DB.plans.rate);
+  const netInr = (v, cur) => (cur !== "INR" ? toInr(v, cur) * (1 - DB.plans.fee.USD / 100) : (v - (v * DB.plans.gst) / (100 + DB.plans.gst)) * (1 - DB.plans.fee.INR / 100)); // what the school keeps from a price
+  const tzCur = () => (/^Asia\/(Kolkata|Calcutta)$/.test(tz) ? "INR" : /^Europe\/London$/.test(tz) ? "GBP" : /^Europe\//.test(tz) ? "EUR" : /^Australia\//.test(tz) ? "AUD" : /^America\/(Toronto|Vancouver|Edmonton|Winnipeg|Halifax|St_Johns|Regina|Montreal)$/.test(tz) ? "CAD" : "USD");
+  const curOf = () => { const c = S.cur || (me() && me().cur) || tzCur(); return CURS.some((x) => x[0] === c) ? c : "USD"; };
   const wallet = (u) => { const w = (u.wallet = u.wallet || { packs: [], month: null, freeUsed: false }); if (!w.packs) w.packs = []; return w; };
   const livePacks = (u) => wallet(u).packs.filter((p) => p.left > 0 && (!p.exp || p.exp > Date.now()));
   const credits = (u) => livePacks(u).reduce((a, p) => a + p.left, 0);
@@ -426,7 +431,7 @@
       <div class="list">${list.map((t, k) => { const st = stat(t, S.rsubj); return `<button class="card rk" data-a="${admin ? "tadmin" : "tprof"}" data-t="${t.id}"><span class="no ${k < 3 ? "top" : ""}">${k + 1}</span>${av(t)}<span><div class="t">${esc(t.name)}</div><div class="sub">${stars(st.a, 12)} ${st.a ? st.a.toFixed(2) : "New"} · ${st.n} reviews</div><span class="tags" style="margin-top:6px">${t.hariom ? '<span class="badge hariom">Hariom faculty</span>' : ""}${t.video ? `<span class="badge mute">${ic("play", 12, 2.4)} Intro video</span>` : ""}</span></span><span class="sc">${admin ? score(t, S.rsubj) : reliability(t) + "%"}<small>${admin ? "score" : "reliable"}</small></span></button>`; }).join("") || `<div class="empty"><p class="sub">No approved teachers in ${S.rsubj} yet.</p></div>`}</div>`;
   }
   function replays() {
-    if (!me().replays) return `<section class="card" style="display:grid;gap:12px;text-align:center">${octo("", "", "width:150px;margin:0 auto")}<b class="h2">Replays are an add-on</b><p class="sub">Watch any live class again for 7 days: missed classes, or the sequence you want to repeat.</p><button class="btn" data-a="checkout" data-v="replay">Add replays · ${money(DB.plans.replay[curOf()], curOf())} a month</button></section>
+    if (!me().replays) return `<section class="card" style="display:grid;gap:12px;text-align:center">${octo("", "", "width:150px;margin:0 auto")}<b class="h2">Replays are an add-on</b><p class="sub">Watch any live class again for 7 days: missed classes, or the sequence you want to repeat.</p><button class="btn" data-a="checkout" data-v="replay">Add replays · ${money(priceIn(DB.plans.replay, curOf()), curOf())} a month</button></section>
     <p class="sec">Courses</p><div class="list">${COURSES.map((c) => { const t = TT(c.tc); return `<div class="card"><div class="row">${av(t, "lg")}<div class="grow"><b>${c.t}</b><p class="sub">${t.name} · ${c.n}</p></div></div><div class="row" style="margin-top:12px"><div class="meter grow"><i style="width:${c.pct}%"></i></div><span class="sub">${c.pct}%</span></div></div>`; }).join("")}</div>`;
     return `<p class="sub">Missed a class? Every live class is here for 7 days.</p>
     <div class="list">${REPLAYS.map((r, i) => { const t = TT(r.tc); return `<button class="card rp" data-a="replay" data-v="${i}"><span class="th">${t.photo ? `<img src="${t.photo}" alt="">` : ""}<span class="pl">${ic("play", 26, 2)}</span><span class="du">${r.len} min</span></span><span><div class="t">${r.t}</div><div class="sub">${t.name}</div><div class="sub" style="font-size:12px;margin-top:4px">${r.ago === 1 ? "Yesterday" : `${r.ago} days ago`} · ${r.left} days left</div></span></button>`; }).join("")}</div>
@@ -458,20 +463,20 @@
     const cur = curOf(), u = me(), c = credits(u), m = monthOn(u);
     const packs = DB.plans.list.filter((x) => x.kind === "pack"), months = DB.plans.list.filter((x) => x.kind === "month");
     const low = Math.min(...DB.plans.list.map((x) => perClass(x, cur)));
-    const opt = (x) => `<button class="opt ${S.buy === x.id ? "on" : ""}" data-a="pick" data-v="${x.id}"><span><span class="row" style="gap:8px;flex-wrap:wrap"><b style="font-size:18px">${x.name}</b>${perClass(x, cur) === low ? '<span class="badge hariom">Lowest per class</span>' : ""}</span><span class="sub" style="display:block">${x.note}${x.kind === "month" ? ` · ${x.n} classes` : ""}</span><span style="display:block;margin-top:4px"><b style="font-size:20px">${money(x[cur], cur)}</b> <span class="sub">· ${money(perClass(x, cur), cur)} a class</span></span></span><span class="rd"></span></button>`;
+    const opt = (x) => `<button class="opt ${S.buy === x.id ? "on" : ""}" data-a="pick" data-v="${x.id}"><span><span class="row" style="gap:8px;flex-wrap:wrap"><b style="font-size:18px">${x.name}</b>${perClass(x, cur) === low ? '<span class="badge hariom">Lowest per class</span>' : ""}</span><span class="sub" style="display:block">${x.note}${x.kind === "month" ? ` · ${x.n} classes` : ""}</span><span style="display:block;margin-top:4px"><b style="font-size:20px">${money(priceIn(x, cur), cur)}</b> <span class="sub">· ${money(perClass(x, cur), cur)} a class</span></span></span><span class="rd"></span></button>`;
     const sel = plan(S.buy) || packs[0];
     return `<div class="full page"><button class="x" data-a="close" aria-label="Close">${ic("x", 24, 2)}</button><span class="roletag">Test mode · no real money</span><b class="pt">Choose your practice</b>
-      <div class="seg"><button class="${cur === "INR" ? "on" : ""}" data-a="cur" data-v="INR">₹ India</button><button class="${cur === "USD" ? "on" : ""}" data-a="cur" data-v="USD">$ Other countries</button></div>
+      <label class="lbl">Currency<select class="inp" data-cur>${CURS.map(([c, sy, nm]) => `<option value="${c}" ${c === cur ? "selected" : ""}>${sy} ${nm} (${c})</option>`).join("")}</select></label>
       <p class="sub">Three live classes a day, Monday to Saturday: Hatha 8:30 am, Meditation 10:30 am, Hatha 4 pm (India time). ${m ? `Your monthly plan runs until ${fmtDate(m.to)}.` : `You have ${c} session${c === 1 ? "" : "s"}.`}</p>
       <p class="sec">Class packs</p>${packs.map(opt).join("")}
       <p class="sec">Monthly</p><p class="hint" style="margin-top:-6px">26 class days, Monday to Saturday. Sunday classes, when a teacher offers one, are booked with a pack.</p>${months.map(opt).join("")}
       <p class="hint">Cancel up to 4 hours before a class and the session comes back. Prices include all taxes and charges: you pay exactly what you see.</p>
-      <button class="btn" data-a="checkout" data-v="${sel.id}">Continue · ${money(sel[cur], cur)}</button></div>`;
+      <button class="btn" data-a="checkout" data-v="${sel.id}">Continue · ${money(priceIn(sel, cur), cur)}</button></div>`;
   }
   function checkoutView() {
     const cur = curOf(), x = S.item === "replay" ? { name: "Replays add-on (1 month)", INR: DB.plans.replay.INR, USD: DB.plans.replay.USD } : plan(S.item);
     const methods = cur === "INR" ? ["UPI", "Card", "Net banking"] : ["Card", "PayPal"], meth = methods.includes(S.method) ? S.method : methods[0];
-    const price = x[cur], total = price;
+    const price = priceIn(x, cur), total = price;
     if (S.paying === "busy") return `<div class="full page" style="justify-content:center;align-items:center;text-align:center">${octo("breathe", "", "width:200px")}<b class="pt">Processing…</b><p class="sub">Please don't close the app.</p></div>`;
     if (S.paying === "ok") { const r = S.receipt, mm = monthOn(me()); return `<div class="full page" style="text-align:center">${octo("arc bob", "", "width:200px;align-self:center")}<b class="pt">Payment received</b><section class="card" style="display:grid;gap:8px;text-align:left"><div class="row"><span class="grow">${esc(x.name)}</span><b>${money(r.price, r.cur)}</b></div>${r.gst ? `<div class="row sub"><span class="grow">Includes GST</span><span>${money(r.gst, r.cur)}</span></div>` : ""}<div class="row"><span class="grow"><b>Paid</b></span><b>${money(r.amount, r.cur)}</b></div><div class="row sub"><span class="grow">Receipt</span><span>${r.ref}</span></div><div class="row sub"><span class="grow">Paid by</span><span>${r.method}</span></div><div class="row sub"><span class="grow">Your plan</span><span>${mm ? `Monthly until ${fmtDate(mm.to)}` : ""}${mm && credits(me()) ? " + " : ""}${credits(me()) ? `${credits(me())} sessions` : ""}</span></div></section>${S.pendingDone ? `<p><b>Booked:</b> ${esc(S.pendingDone)}</p>` : ""}<p class="hint">${S.receipt && S.receipt.test ? "Test payment: no money moved." : "A receipt is on its way to your email."}</p><button class="btn sage" data-a="close">Done</button></div>`; }
     return `<div class="full page"><button class="x" data-a="close" aria-label="Close">${ic("x", 24, 2)}</button><span class="roletag">${S.payLive && meth !== "PayPal" ? (S.payTest ? "Razorpay test mode · no real money" : "Secure payment by Razorpay") : "Test checkout · no real money"}</span><b class="pt">Pay ${money(total, cur)}</b>
@@ -746,7 +751,7 @@
     const f = S.f, P = DB.plans, inp = (k, v) => `<input class="inp" style="height:40px;padding:0 10px" data-f="${k}" inputmode="decimal" value="${esc(f[k] ?? v)}">`;
     const earn = (x, cur) => `<span class="badge mute">${money(perClass(x, cur), cur)} → ${rs(netInr(perClass(x, cur), cur))}</span>`;
     const mix = all.filter((x) => plan(x.item)), avg = mix.length ? mix.reduce((a, x) => a + netInr(perClass(plan(x.item), x.cur), x.cur), 0) / mix.length : 250;
-    return `<section class="card sage"><p class="sub">Money received (test, $ at ₹${P.rate})</p><b style="font-size:38px;display:block">${rs(sale)}</b><p class="sub">${all.length} payments · ${all.filter((x) => x.cur === "USD").length} from abroad</p></section>
+    return `<section class="card sage"><p class="sub">Money received (test, in ₹; $ at ₹${P.rate})</p><b style="font-size:38px;display:block">${rs(sale)}</b><p class="sub">${all.length} payments · ${all.filter((x) => x.cur && x.cur !== "INR").length} from abroad</p></section>
       <div class="kpis"><div class="kpi"><b>${rs(pay)}</b><span>Teacher earnings</span></div><div class="kpi"><b>${rs(gst)}</b><span>GST inside Indian sales</span></div><div class="kpi"><b>${rs(fees)}</b><span>Razorpay / PayPal fees</span></div><div class="kpi"><b>${rs(sale - gst - fees - pay)}</b><span>Left for Yogenza*</span></div></div>
       <p class="hint">*Before video, hosting and ads. Foreign sales carry no GST once the school's LUT is filed. Teachers are paid per class taught, weekly.</p>
       <p class="sec">Payouts due</p><section class="card menu">${Object.entries(by).map(([tid, v]) => `<div class="qrow">${av(TT(tid))}<span><div class="t">${esc(TT(tid).name)}</div><div class="sub">${rs(v)}</div></span><button class="btn sm sage" style="width:auto;padding:0 16px" data-a="payout" data-t="${tid}">Mark paid</button></div>`).join("") || '<p class="sub" style="padding:14px 0">Nothing due.</p>'}</section>
@@ -761,7 +766,7 @@
         <div class="row" style="gap:8px"><span class="grow" style="font-size:14px">Razorpay fee % (incl. GST on fee)</span><span style="width:84px">${inp("fi", P.fee.INR)}</span><span style="width:84px">${inp("fu", P.fee.USD)}</span></div>
         <div class="row" style="gap:8px"><span class="grow" style="font-size:14px">PayPal % and fixed $</span><span style="width:84px">${inp("fp", P.fee.PP)}</span><span style="width:84px">${inp("fx", P.fee.PPFIX)}</span></div>
         ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}<button class="btn sage sm" data-a="saveprices">Save prices</button><p class="hint">New prices apply to new purchases only.</p></section>
-      <p class="sec">Recent payments</p><section class="card">${all.sort((a, b) => b.at - a.at).slice(0, 12).map((x) => `<div class="rev"><div class="row"><span class="grow">${esc(x.who)} · ${x.item === "replay" ? "Replays" : (plan(x.item) || { name: x.item }).name}</span><b>${money(x.amount, x.cur || "INR")}</b></div><span class="hint">${ago(x.at)} · ${x.ref}${x.cur === "USD" ? " · abroad" : ""}</span></div>`).join("")}</section>`;
+      <p class="sec">Recent payments</p><section class="card">${all.sort((a, b) => b.at - a.at).slice(0, 12).map((x) => `<div class="rev"><div class="row"><span class="grow">${esc(x.who)} · ${x.item === "replay" ? "Replays" : (plan(x.item) || { name: x.item }).name}</span><b>${money(x.amount, x.cur || "INR")}</b></div><span class="hint">${ago(x.at)} · ${x.ref}${x.cur && x.cur !== "INR" ? " · " + x.cur : ""}</span></div>`).join("")}</section>`;
   }
 
   // ===================================================================== ADMIN
@@ -897,6 +902,7 @@
     if (k === "bio") { const c = document.querySelector("[data-count-bio]"); if (c) c.textContent = `${e.target.value.length} / 600 · at least 80`; }
   });
   document.addEventListener("submit", (e) => { if (e.target.matches("[data-chatform]")) { e.preventDefault(); A.say(); render(); } });
+  document.addEventListener("change", (e) => { if (!e.target.matches("[data-cur]")) return; S.cur = e.target.value; const u = me(); if (u) { u.cur = S.cur; save(); } render(); });
   document.addEventListener("change", async (e) => {
     const k = e.target.dataset && e.target.dataset.file; if (!k) return;
     const files = [...e.target.files]; if (!files.length) return;
@@ -919,7 +925,7 @@
 
   // what a successful payment gives the student (test or real)
   function grant(u, item, cur, method, refNo, test) {
-    const w = wallet(u), x = item === "replay" ? { INR: DB.plans.replay.INR, USD: DB.plans.replay.USD } : plan(item), price = x[cur], gst = gstOf(price, cur), fee = feeOf(price, cur, method);
+    const w = wallet(u), x = item === "replay" ? { INR: DB.plans.replay.INR, USD: DB.plans.replay.USD } : plan(item), price = priceIn(x, cur), gst = gstOf(price, cur), fee = feeOf(price, cur, method);
     const r = { id: "s" + Date.now().toString(36), type: "sale", at: Date.now(), uid: u.id, who: short(u.name), item, cur, price, gst, fee, amount: price, inr: toInr(price, cur), ref: refNo, method, test: !!test };
     DB.ledger.push(r); u.cur = cur;
     if (item === "replay") u.replays = true;
