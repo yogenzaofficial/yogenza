@@ -242,9 +242,9 @@
   // ===================================================================== UI state
   const params = new URLSearchParams(location.search);
   // style trials: ?theme=zen | himalaya | marigold | tulsi | dusk (sage = the chosen Clay & Sage). Remembered on this phone.
-  (() => { const SK = ["sage", "zen", "himalaya", "marigold", "tulsi", "dusk"]; let t = params.get("theme"); try { if (t && SK.includes(t)) localStorage.setItem("yz-skin", t); t = localStorage.getItem("yz-skin"); } catch {}
-    if (t && t !== "sage" && SK.includes(t)) document.documentElement.dataset.skin = t;
-    const bg = { zen: "#F6F6F4", himalaya: "#EDF1F2", marigold: "#FAF4E8", tulsi: "#F4F8F2", dusk: "#121518" }[t]; const m = document.querySelector('meta[name="theme-color"]'); if (bg && m) m.content = bg; })();
+  (() => { const ok = (t) => /^(sage|zen|himalaya|marigold|tulsi|dusk|gpt-[a-z]+(-d)?|gemv?-[a-z]+(-d)?)$/.test(t || ""); let t = params.get("theme"); try { if (ok(t)) localStorage.setItem("yz-skin", t); t = localStorage.getItem("yz-skin"); } catch {}
+    if (!ok(t) || t === "sage") return; const h = document.documentElement; h.dataset.skin = t; if (t === "dusk" || t.endsWith("-d")) h.dataset.dark = "";
+    const m = document.querySelector('meta[name="theme-color"]'); const bg = getComputedStyle(h).getPropertyValue("--canvas").trim(); if (m && bg) m.content = bg; })();
   const S = {
     auth: "start", join: params.get("join") === "teacher", js: 0, f: {}, err: "", sheet: null,
     tab: null, layer: null, tid: null, rid: null, day: 0, style: "All", seg: "classes", aseg: "apps", rseg: "open", rsubj: "Hatha",
