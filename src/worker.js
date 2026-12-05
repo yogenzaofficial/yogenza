@@ -78,10 +78,70 @@ async function moderate(request, env) {
   }
 }
 
+// ---------------------------------------------------------------- payments (Razorpay)
+// Secrets: RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET. Test keys (rzp_test_) first.
+// Prices are ALL-INCLUSIVE (owner, 2026-12-05): the student pays exactly this. The SERVER decides the amount,
+// never the browser. Keep in step with the app's seed plans ("Balanced" level).
+const PRICES = {
+  single: { INR: 449, USD: 8 }, p3: { INR: 1199, USD: 21 }, p10: { INR: 3499, USD: 60 },
+  m1: { INR: 5999, USD: 79 }, m2: { INR: 8999, USD: 119 }, m3: { INR: 10999, USD: 149 }, replay: { INR: 299, USD: 4 },
+};
+const payConfigured = (env) => !!(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET);
+const rzpAuth = (env) => "Basic " + btoa(env.RAZORPAY_KEY_ID.trim() + ":" + env.RAZORPAY_KEY_SECRET.trim());
+async function hmacHex(secret, msg) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return [...new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(msg)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+const sameHex = (a, b) => { a = String(a || ""); b = String(b || ""); if (a.length !== b.length || !a.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
+const sameOrigin = (request) => { const o = request.headers.get("origin"); return !o || new URL(o).host === new URL(request.url).host; };
+
+async function payOrder(request, env) {
+  if (!payConfigured(env)) return json({ error: "not_configured" }, 503);
+  if (!sameOrigin(request)) return json({ error: "bad_origin" }, 403);
+  let b; try { b = await request.json(); } catch { return json({ error: "bad_request" }, 400); }
+  const item = String(b && b.item || ""), cur = b && b.cur === "USD" ? "USD" : "INR";
+  if (!PRICES[item]) return json({ error: "bad_item" }, 400);
+  const amount = Math.round(PRICES[item][cur] * 100); // paise / cents
+  const r = await fetch("https://api.razorpay.com/v1/orders", { method: "POST", headers: { authorization: rzpAuth(env), "content-type": "application/json" },
+    body: JSON.stringify({ amount, currency: cur, receipt: "yz_" + crypto.randomUUID().slice(0, 12), notes: { app: "yogenza", item } }) });
+  const o = await r.json().catch(() => ({}));
+  if (!r.ok || !o.id) return json({ error: "razorpay_failed" }, 502);
+  return json({ keyId: env.RAZORPAY_KEY_ID.trim(), orderId: o.id, amount, currency: cur });
+}
+
+// The browser hands back Razorpay's signature; we check it with our secret and read the order from Razorpay itself.
+async function payVerify(request, env) {
+  if (!payConfigured(env)) return json({ error: "not_configured" }, 503);
+  if (!sameOrigin(request)) return json({ error: "bad_origin" }, 403);
+  let b; try { b = await request.json(); } catch { return json({ error: "bad_request" }, 400); }
+  const orderId = String(b && b.orderId || ""), paymentId = String(b && b.paymentId || "");
+  const ok = sameHex(await hmacHex(env.RAZORPAY_KEY_SECRET.trim(), orderId + "|" + paymentId), b && b.signature);
+  if (!ok) return json({ error: "bad_signature" }, 400);
+  const r = await fetch("https://api.razorpay.com/v1/orders/" + encodeURIComponent(orderId), { headers: { authorization: rzpAuth(env) } });
+  const o = await r.json().catch(() => ({}));
+  if (!r.ok || !o.notes || o.notes.app !== "yogenza") return json({ error: "unknown_order" }, 400);
+  return json({ ok: true, item: o.notes.item, currency: o.currency, amount: o.amount / 100, paymentId, test: env.RAZORPAY_KEY_ID.trim().startsWith("rzp_test_") });
+}
+
+// Razorpay sends EVERY payment on the account here, including hariomonlineyogaclasses.com's: only orders marked
+// notes.app = "yogenza" are ours; everything else is acknowledged and ignored. (Storing them comes with the database.)
+async function payWebhook(request, env) {
+  if (!env.RAZORPAY_WEBHOOK_SECRET) return json({ error: "not_configured" }, 503);
+  const raw = await request.text();
+  if (!sameHex(await hmacHex(env.RAZORPAY_WEBHOOK_SECRET.trim(), raw), request.headers.get("x-razorpay-signature"))) return json({ error: "bad_signature" }, 400);
+  let e; try { e = JSON.parse(raw); } catch { return json({ error: "bad_request" }, 400); }
+  const ent = (e.payload && (e.payload.payment || e.payload.order || e.payload.refund) || {}).entity || {};
+  const ours = ent.notes && ent.notes.app === "yogenza";
+  return json({ ok: true, ours: !!ours });
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
-    if (pathname === "/api/status") return json({ video: configured(env) });
+    if (pathname === "/api/status") return json({ video: configured(env), pay: payConfigured(env), payTest: payConfigured(env) && env.RAZORPAY_KEY_ID.trim().startsWith("rzp_test_") });
+    if (pathname === "/api/pay/order") return request.method === "POST" ? payOrder(request, env) : json({ error: "method" }, 405);
+    if (pathname === "/api/pay/verify") return request.method === "POST" ? payVerify(request, env) : json({ error: "method" }, 405);
+    if (pathname === "/api/pay/webhook") return request.method === "POST" ? payWebhook(request, env) : json({ error: "method" }, 405);
     if (pathname === "/api/token") return request.method === "POST" ? token(request, env) : json({ error: "method" }, 405);
     if (pathname === "/api/moderate") return request.method === "POST" ? moderate(request, env) : json({ error: "method" }, 405);
     if (pathname.startsWith("/api/")) return json({ error: "not_found" }, 404);

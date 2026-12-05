@@ -473,11 +473,11 @@
     const methods = cur === "INR" ? ["UPI", "Card", "Net banking"] : ["Card", "PayPal"], meth = methods.includes(S.method) ? S.method : methods[0];
     const price = x[cur], total = price;
     if (S.paying === "busy") return `<div class="full page" style="justify-content:center;align-items:center;text-align:center">${octo("breathe", "", "width:200px")}<b class="pt">Processing…</b><p class="sub">Please don't close the app.</p></div>`;
-    if (S.paying === "ok") { const r = S.receipt, mm = monthOn(me()); return `<div class="full page" style="text-align:center">${octo("arc bob", "", "width:200px;align-self:center")}<b class="pt">Payment received</b><section class="card" style="display:grid;gap:8px;text-align:left"><div class="row"><span class="grow">${esc(x.name)}</span><b>${money(r.price, r.cur)}</b></div>${r.gst ? `<div class="row sub"><span class="grow">Includes GST</span><span>${money(r.gst, r.cur)}</span></div>` : ""}<div class="row"><span class="grow"><b>Paid</b></span><b>${money(r.amount, r.cur)}</b></div><div class="row sub"><span class="grow">Receipt</span><span>${r.ref}</span></div><div class="row sub"><span class="grow">Paid by</span><span>${r.method}</span></div><div class="row sub"><span class="grow">Your plan</span><span>${mm ? `Monthly until ${fmtDate(mm.to)}` : ""}${mm && credits(me()) ? " + " : ""}${credits(me()) ? `${credits(me())} sessions` : ""}</span></div></section>${S.pendingDone ? `<p><b>Booked:</b> ${esc(S.pendingDone)}</p>` : ""}<p class="hint">Test payment: no money moved.</p><button class="btn sage" data-a="close">Done</button></div>`; }
-    return `<div class="full page"><button class="x" data-a="close" aria-label="Close">${ic("x", 24, 2)}</button><span class="roletag">Test checkout · no real money</span><b class="pt">Pay ${money(total, cur)}</b>
+    if (S.paying === "ok") { const r = S.receipt, mm = monthOn(me()); return `<div class="full page" style="text-align:center">${octo("arc bob", "", "width:200px;align-self:center")}<b class="pt">Payment received</b><section class="card" style="display:grid;gap:8px;text-align:left"><div class="row"><span class="grow">${esc(x.name)}</span><b>${money(r.price, r.cur)}</b></div>${r.gst ? `<div class="row sub"><span class="grow">Includes GST</span><span>${money(r.gst, r.cur)}</span></div>` : ""}<div class="row"><span class="grow"><b>Paid</b></span><b>${money(r.amount, r.cur)}</b></div><div class="row sub"><span class="grow">Receipt</span><span>${r.ref}</span></div><div class="row sub"><span class="grow">Paid by</span><span>${r.method}</span></div><div class="row sub"><span class="grow">Your plan</span><span>${mm ? `Monthly until ${fmtDate(mm.to)}` : ""}${mm && credits(me()) ? " + " : ""}${credits(me()) ? `${credits(me())} sessions` : ""}</span></div></section>${S.pendingDone ? `<p><b>Booked:</b> ${esc(S.pendingDone)}</p>` : ""}<p class="hint">${S.receipt && S.receipt.test ? "Test payment: no money moved." : "A receipt is on its way to your email."}</p><button class="btn sage" data-a="close">Done</button></div>`; }
+    return `<div class="full page"><button class="x" data-a="close" aria-label="Close">${ic("x", 24, 2)}</button><span class="roletag">${S.payLive && meth !== "PayPal" ? (S.payTest ? "Razorpay test mode · no real money" : "Secure payment by Razorpay") : "Test checkout · no real money"}</span><b class="pt">Pay ${money(total, cur)}</b>
       <section class="card" style="display:grid;gap:6px"><div class="row"><span class="grow">${esc(x.name)}</span><b>${money(price, cur)}</b></div><p class="hint">${cur === "INR" ? "Includes GST. " : ""}No extra charges.</p></section>
       ${methods.map((mt) => `<button class="opt ${meth === mt ? "on" : ""}" data-a="method" data-v="${mt}"><span>${mt}</span><span class="rd"></span></button>`).join("")}
-      <button class="btn" data-a="pay">Pay ${money(total, cur)} (test)</button><button class="btn ghost sm" data-a="payfail">Test a failed payment</button>${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}</div>`;
+      <button class="btn" data-a="pay">Pay ${money(total, cur)}${S.payLive && !S.payTest && meth !== "PayPal" ? "" : " (test)"}</button><button class="btn ghost sm" data-a="payfail">Test a failed payment</button>${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}</div>`;
   }
 
   // ===================================================================== SETTINGS (every role): S.set picks the page
@@ -917,6 +917,45 @@
   });
   const shrink = (file) => new Promise((res) => { const img = new Image(); img.onload = () => { const s = 256, c = document.createElement("canvas"); c.width = c.height = s; const m = Math.min(img.width, img.height); c.getContext("2d").drawImage(img, (img.width - m) / 2, (img.height - m) / 3, m, m, 0, 0, s, s); res(c.toDataURL("image/jpeg", 0.8)); }; img.onerror = () => res(""); img.src = URL.createObjectURL(file); });
 
+  // what a successful payment gives the student (test or real)
+  function grant(u, item, cur, method, refNo, test) {
+    const w = wallet(u), x = item === "replay" ? { INR: DB.plans.replay.INR, USD: DB.plans.replay.USD } : plan(item), price = x[cur], gst = gstOf(price, cur), fee = feeOf(price, cur, method);
+    const r = { id: "s" + Date.now().toString(36), type: "sale", at: Date.now(), uid: u.id, who: short(u.name), item, cur, price, gst, fee, amount: price, inr: toInr(price, cur), ref: refNo, method, test: !!test };
+    DB.ledger.push(r); u.cur = cur;
+    if (item === "replay") u.replays = true;
+    else if (x.kind === "pack") w.packs.push({ id: "k" + Date.now().toString(36), item, left: x.n, exp: x.days ? Date.now() + x.days * day : 0, per: toInr(price, cur) / x.n });
+    else { const from = Date.now(), cur0 = monthOn(u); w.month = { id: item, perDay: x.perDay, from: cur0 ? cur0.from : from, to: (cur0 ? cur0.to : from) + 30 * day, per: toInr(price, cur) / x.n }; }
+    const pd = S.pending;
+    if (pd && item !== "replay") { const got = takeSession(u, pd.k); if (got) { bookings(u)[pd.k] = { ...got, tid: pd.tid, name: pd.name }; S.pendingDone = pd.name; S.pending = null; } }
+    save(); S.receipt = r; S.paying = "ok";
+  }
+  const rzpLib = () => window.Razorpay ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://checkout.razorpay.com/v1/checkout.js"; sc.onload = res; sc.onerror = () => rej(new Error("lib")); document.head.appendChild(sc); });
+  async function razorpay(u, item, cur, method) {
+    S.paying = "busy"; render();
+    const fail = (m) => { S.paying = ""; S.err = m; render(); };
+    try {
+      const o = await (await fetch("/api/pay/order", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ item, cur }) })).json();
+      if (!o.orderId) return fail("Could not start the payment. Please try again.");
+      await rzpLib();
+      const x = item === "replay" ? { name: "Replays add-on (1 month)" } : plan(item);
+      const rz = new window.Razorpay({
+        key: o.keyId, order_id: o.orderId, amount: o.amount, currency: o.currency, name: "Yogenza", description: x.name,
+        prefill: { name: u.name, email: u.email }, notes: { app: "yogenza", item }, theme: { color: "#4A6356" },
+        method: method === "UPI" ? { upi: true, card: true, netbanking: true, wallet: false } : undefined,
+        handler: async (resp) => {
+          try {
+            const v = await (await fetch("/api/pay/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ orderId: resp.razorpay_order_id, paymentId: resp.razorpay_payment_id, signature: resp.razorpay_signature }) })).json();
+            if (!v.ok || v.item !== item) return fail("We could not confirm this payment. If money was taken, message us on WhatsApp with your receipt.");
+            grant(u, item, cur, method, resp.razorpay_payment_id, v.test); render();
+          } catch { fail("We could not confirm this payment. If money was taken, message us on WhatsApp."); }
+        },
+        modal: { ondismiss: () => { if (S.paying === "busy") { S.paying = ""; render(); } } },
+      });
+      rz.on("payment.failed", (e) => fail("Payment failed: " + ((e && e.error && e.error.description) || "please try again") + ". No money was taken."));
+      rz.open();
+    } catch { fail("Could not open the payment window. Check your internet and try again."); }
+  }
+
   const A = {
     auth: (d) => { S.auth = d.to; S.err = ""; },
     showpw: () => { S.showPw = !S.showPw; },
@@ -969,7 +1008,7 @@
     plans: () => { S.pending = null; S.layer = "plans"; S.err = ""; },
     pick: (d) => { S.buy = d.v; },
     cur: (d) => { S.cur = d.v; const u = me(); if (u) { u.cur = d.v; save(); } },
-    checkout: (d) => { S.item = d.v; S.paying = ""; S.err = ""; S.pendingDone = ""; S.layer = "checkout"; },
+    checkout: (d) => { S.item = d.v; S.paying = ""; S.err = ""; S.pendingDone = ""; S.layer = "checkout"; fetch("/api/status", { cache: "no-store" }).then((r) => r.json()).then((st) => { S.payLive = !!st.pay; S.payTest = !!st.payTest; if (S.layer === "checkout") render(); }).catch(() => {}); },
     method: (d) => { S.method = d.v; },
     saveprices: () => {
       const P = DB.plans, f = S.f, num = (k, cur) => (f[k] === undefined ? cur : Number(String(f[k]).replace(/[^0-9.]/g, "")));
@@ -980,20 +1019,12 @@
     },
     payfail: () => { S.err = "Payment failed (test). No money taken. Try again."; },
     pay: () => {
-      S.paying = "busy"; S.err = ""; const u = me(), item = S.item, cur = curOf();
+      const u = me(), item = S.item, cur = curOf();
       const methods = cur === "INR" ? ["UPI", "Card", "Net banking"] : ["Card", "PayPal"], method = methods.includes(S.method) ? S.method : methods[0];
-      setTimeout(() => {
-        if (S.paying !== "busy" || me() !== u) return;
-        const w = wallet(u), x = item === "replay" ? { INR: DB.plans.replay.INR, USD: DB.plans.replay.USD } : plan(item), price = x[cur], gst = gstOf(price, cur), fee = feeOf(price, cur, method);
-        const r = { id: "s" + Date.now().toString(36), type: "sale", at: Date.now(), uid: u.id, who: short(u.name), item, cur, price, gst, fee, amount: price, inr: toInr(price, cur), ref: ref(), method };
-        DB.ledger.push(r); u.cur = cur;
-        if (item === "replay") u.replays = true;
-        else if (x.kind === "pack") w.packs.push({ id: "k" + Date.now().toString(36), item, left: x.n, exp: x.days ? Date.now() + x.days * day : 0, per: toInr(price, cur) / x.n });
-        else { const from = Date.now(), cur0 = monthOn(u); w.month = { id: item, perDay: x.perDay, from: cur0 ? cur0.from : from, to: (cur0 ? cur0.to : from) + 30 * day, per: toInr(price, cur) / x.n }; }
-        const pd = S.pending;
-        if (pd && item !== "replay") { const got = takeSession(u, pd.k); if (got) { bookings(u)[pd.k] = { ...got, tid: pd.tid, name: pd.name }; S.pendingDone = pd.name; S.pending = null; } }
-        save(); S.receipt = r; S.paying = "ok"; render();
-      }, 1600);
+      S.err = "";
+      if (S.payLive && method !== "PayPal") { razorpay(u, item, cur, method); return; }
+      S.paying = "busy";
+      setTimeout(() => { if (S.paying === "busy" && me() === u) { grant(u, item, cur, method, ref(), true); render(); } }, 1600);
     },
     payout: (d) => { DB.ledger.filter((x) => x.type === "class" && x.tid === d.t && !x.paid).forEach((x) => { x.pay = payFor(x.students); x.paid = true; x.paidAt = Date.now(); }); save(); toast("Marked as paid (test)"); },
     savetiers: () => {
