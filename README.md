@@ -9,7 +9,7 @@ Owned by the brand account (Google yogenza.official@gmail.com, GitHub `yogenzaof
 | Branch | What | Where |
 |---|---|---|
 | `main` | Live site. Today: the coming-soon page (`public/index.html`, `public/logo.webp`) | https://yogenza.com |
-| `prototype` | The app design prototype (sample user, plum design, to be restyled) | Cloudflare Pages preview link for the branch |
+| `main` → `public/app/` | The app prototype (sample data, plum, to be restyled), installable to the home screen, noindex | https://yogenza.com/app/ |
 
 Hosting: a Cloudflare **Worker with static assets** (`wrangler.jsonc` serves `public/`), built by Workers Builds on every push (`npx wrangler deploy`). No build step.
 
