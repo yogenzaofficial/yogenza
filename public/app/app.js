@@ -123,7 +123,7 @@
     ];
     // Owner, 2026-12-05: packs in $ for other countries and Rs for India (Rs 93 = $1 reference). Monthly prices are Claude's
     // proposal (26 class days, Mon-Sat; Sunday classes are booked separately). Admin > Money can change every price.
-    const plans = { share: 200, gst: 18, rate: 93, fee: { INR: 2, USD: 3 }, replay: { INR: 299, USD: 4 }, list: [
+    const plans = { tiers: [[1, 500], [10, 700], [20, 900], [30, 1200]], gst: 18, rate: 93, fee: { INR: 2, USD: 3 }, replay: { INR: 299, USD: 4 }, list: [
       { id: "single", kind: "pack", name: "Single class", n: 1, INR: 399, USD: 5, days: 0, note: "Pay as you practise · never expires" },
       { id: "p3", kind: "pack", name: "3 classes", n: 3, INR: 999, USD: 10, days: 30, note: "Use within 30 days" },
       { id: "p10", kind: "pack", name: "10 classes", n: 10, INR: 3500, USD: 38, days: 45, note: "Use within 45 days" },
@@ -135,13 +135,13 @@
     const ledger = [];
     const names = ["Anna K.", "Mark T.", "Lucía R.", "Tom W.", "Aiko S.", "Ravi P."];
     [["p10", 3500, 1, "INR"], ["single", 5, 1, "USD"], ["m1", 65, 2, "USD"], ["p3", 999, 3, "INR"], ["p10", 38, 4, "USD"], ["single", 399, 5, "INR"], ["m2", 8999, 6, "INR"]].forEach(([item, price, d, cur], i) => { const fee = cur === "USD" ? Math.round(price * plans.fee.USD) / 100 : Math.round((price * plans.fee.INR) / 100); ledger.push({ id: "s" + i, type: "sale", at: now - d * day, who: names[i % 6], item, cur, price, fee, amount: price + fee, inr: cur === "USD" ? price * plans.rate : price, ref: "TEST-" + (48210 + i) }); });
-    ["lakhi", "lakhi", "lakhi", "lakhi", "pramod", "pramod", "pooja", "maya", "maya", "devendra", "arjun"].forEach((tid, i) => ledger.push({ id: "c" + i, type: "session", at: now - ((i % 6) + 1) * day, tid, who: names[i % 6], cls: "Live class", value: 400, pay: 200, paid: i % 6 > 3 }));
-    return { v: 6, plans, ledger, teachers, complaints, reviews, slots, users, students: 1284 };
+    [["lakhi", "Morning Hatha Yoga", 1, 18], ["lakhi", "Morning Hatha Yoga", 2, 22], ["lakhi", "Morning Hatha Yoga", 3, 9], ["pramod", "Meditation", 1, 14], ["pramod", "Meditation", 2, 27], ["devendra", "Evening Hatha Yoga", 1, 11], ["devendra", "Evening Hatha Yoga", 2, 31], ["lakhi", "Morning Hatha Yoga", 8, 16], ["pramod", "Meditation", 9, 12]].forEach(([tid, cls, d, students], i) => ledger.push({ id: "c" + i, type: "class", at: now - d * day, tid, cls, students, paid: d > 7, pay: d > 7 ? 700 : 0 }));
+    return { v: 7, plans, ledger, teachers, complaints, reviews, slots, users, students: 1284 };
   }
-  const DBKEY = "yz-db-v6", SESSKEY = "yz-session-v5";
+  const DBKEY = "yz-db-v7", SESSKEY = "yz-session-v5";
   let DB;
   try { DB = JSON.parse(localStorage.getItem(DBKEY)) || seed(); } catch { DB = seed(); }
-  if (!DB || DB.v !== 6) DB = seed();
+  if (!DB || DB.v !== 7) DB = seed();
   const save = () => { try { localStorage.setItem(DBKEY, JSON.stringify(DB)); } catch {} };
   let session = null;
   try { session = localStorage.getItem(SESSKEY); } catch {}
@@ -183,7 +183,10 @@
   const bookings = (u) => (u.bookings = u.bookings || {});
   const ref = () => "TEST-" + Math.floor(10000 + Math.random() * 89999);
   const sales = () => DB.ledger.filter((x) => x.type === "sale");
-  const sessions = (tid) => DB.ledger.filter((x) => x.type === "session" && (!tid || x.tid === tid));
+  // teacher pay: per class taught, by the number of students who attended
+  const payFor = (n) => { if (!n) return 0; let pay = 0; for (const [min, v] of DB.plans.tiers) if (n >= min) pay = v; return pay; };
+  const tierText = () => DB.plans.tiers.map(([min, v], i, a) => `${a[i + 1] ? `${min}–${a[i + 1][0] - 1}` : `${min}+`} students: ${rs(v)}`).join(" · ");
+  const sessions = (tid) => DB.ledger.filter((x) => x.type === "class" && (!tid || x.tid === tid)).map((x) => ({ ...x, pay: x.paid ? x.pay : payFor(x.students) }));
   const sum = (a, k) => a.reduce((t, x) => t + (x[k] || 0), 0);
 
   // ===================================================================== time
@@ -720,22 +723,27 @@
 
   function tearn() {
     const t = myT(), all = sessions(t.id).sort((a, b) => b.at - a.at), due = sum(all.filter((x) => !x.paid), "pay"), paid = sum(all.filter((x) => x.paid), "pay");
-    return `<section class="card sage"><p class="sub">To be paid</p><b style="font-size:38px;display:block">${rs(due)}</b><p class="sub">You earn ${rs(DB.plans.share)} for every student in your class.</p></section>
-      <div class="kpis"><div class="kpi"><b>${all.length}</b><span>Student sessions</span></div><div class="kpi"><b>${rs(paid)}</b><span>Already paid</span></div></div>
-      <section class="card"><b>History</b>${all.map((x) => `<div class="rev"><div class="row"><span class="grow">${esc(x.who)} · ${esc(x.cls)}</span><b>${rs(x.pay)}</b></div><span class="hint">${ago(x.at)} · ${x.paid ? "paid" : "due"}</span></div>`).join("") || '<p class="sub" style="margin-top:6px">Teach a class with a student to see earnings here.</p>'}</section><p class="proto">Test money</p>`;
+    return `<section class="card sage"><p class="sub">To be paid (weekly)</p><b style="font-size:38px;display:block">${rs(due)}</b><p class="sub">You are paid for every class you teach. More students, more pay.</p></section>
+      <section class="card" style="display:grid;gap:8px"><b>Pay per class</b>${DB.plans.tiers.map(([min, v], i, a) => `<div class="row"><span class="grow">${a[i + 1] ? `${min} to ${a[i + 1][0] - 1}` : `${min} or more`} students</span><b>${rs(v)}</b></div>`).join("")}</section>
+      <div class="kpis"><div class="kpi"><b>${all.length}</b><span>Classes taught</span></div><div class="kpi"><b>${rs(paid)}</b><span>Already paid</span></div></div>
+      <section class="card"><b>History</b>${all.map((x) => `<div class="rev"><div class="row"><span class="grow">${esc(x.cls)} · ${x.students} student${x.students === 1 ? "" : "s"}</span><b>${rs(x.pay)}</b></div><span class="hint">${fmtDate(x.at)} · ${x.paid ? "paid" : "due"}</span></div>`).join("") || '<p class="sub" style="margin-top:6px">Teach a class to see earnings here.</p>'}</section><p class="proto">Test money</p>`;
   }
   function amoney() {
     const all = sales(), sale = sum(all, "inr"), ses = sessions(), pay = sum(ses, "pay"), due = ses.filter((x) => !x.paid);
     const gst = all.filter((x) => x.cur !== "USD").reduce((a, x) => a + (x.inr * DB.plans.gst) / (100 + DB.plans.gst), 0), fees = all.reduce((a, x) => a + toInr(x.fee || 0, x.cur), 0);
     const by = {}; due.forEach((x) => (by[x.tid] = (by[x.tid] || 0) + x.pay));
     const f = S.f, P = DB.plans, inp = (k, v) => `<input class="inp" style="height:40px;padding:0 10px" data-f="${k}" inputmode="decimal" value="${esc(f[k] ?? v)}">`;
-    const earn = (x, cur) => { const net = netInr(perClass(x, cur), cur), us = net - P.share; return `<span class="badge ${us > 0 ? "ok" : "bad"}">${money(perClass(x, cur), cur)} → ${rs(us)}</span>`; };
+    const earn = (x, cur) => `<span class="badge mute">${money(perClass(x, cur), cur)} → ${rs(netInr(perClass(x, cur), cur))}</span>`;
+    const mix = all.filter((x) => plan(x.item)), avg = mix.length ? mix.reduce((a, x) => a + netInr(perClass(plan(x.item), x.cur), x.cur), 0) / mix.length : 250;
     return `<section class="card sage"><p class="sub">Money received (test, $ counted at ₹${P.rate})</p><b style="font-size:38px;display:block">${rs(sale)}</b><p class="sub">${all.length} payments · ${all.filter((x) => x.cur === "USD").length} from abroad</p></section>
       <div class="kpis"><div class="kpi"><b>${rs(pay)}</b><span>Teacher earnings</span></div><div class="kpi"><b>${rs(gst)}</b><span>GST (Indian sales only)</span></div><div class="kpi"><b>${rs(fees)}</b><span>Payment charges, paid by students</span></div><div class="kpi"><b>${rs(sale - gst - pay)}</b><span>Left for Yogenza*</span></div></div>
-      <p class="hint">*Before video, hosting and ads. Foreign sales carry no GST once the school's LUT is filed. Sessions sold but not yet attended still owe their teacher share later.</p>
+      <p class="hint">*Before video, hosting and ads. Foreign sales carry no GST once the school's LUT is filed. Teachers are paid per class taught, weekly.</p>
       <p class="sec">Payouts due</p><section class="card menu">${Object.entries(by).map(([tid, v]) => `<div class="qrow">${av(TT(tid))}<span><div class="t">${esc(TT(tid).name)}</div><div class="sub">${rs(v)}</div></span><button class="btn sm sage" style="width:auto;padding:0 16px" data-a="payout" data-t="${tid}">Mark paid</button></div>`).join("") || '<p class="sub" style="padding:14px 0">Nothing due.</p>'}</section>
-      <p class="sec">What each class leaves us</p><section class="card"><p class="hint">Price per class → what stays after GST and the teacher's ${rs(P.share)}. Red loses money when the student attends.</p>${P.list.map((x) => `<div class="rev"><div class="row" style="flex-wrap:wrap;gap:6px"><b class="grow">${x.name}</b>${earn(x, "INR")}${earn(x, "USD")}</div></div>`).join("")}
-        <div class="boost" style="margin-top:12px"><button data-a="share" data-v="-25" aria-label="Lower teacher share">−</button><span><b>${rs(P.share)}</b><span class="hint" style="display:block">teacher share per student</span></span><button data-a="share" data-v="25" aria-label="Raise teacher share">+</button></div></section>
+      <p class="sec">What one student brings per class</p><section class="card"><p class="hint">Price per class → what stays after GST (India 18%, abroad 0% with the LUT).</p>${P.list.map((x) => `<div class="rev"><div class="row" style="flex-wrap:wrap;gap:6px"><b class="grow">${x.name}</b>${earn(x, "INR")}${earn(x, "USD")}</div></div>`).join("")}</section>
+      <p class="sec">A class with…</p><section class="card"><p class="hint">Using your recent sales mix: about ${rs(avg)} per student per class.</p><div class="row" style="gap:8px;margin-top:8px"><span class="hint" style="width:70px">Students</span><span class="hint grow">Brings in</span><span class="hint grow">Teacher</span><span class="hint grow">School keeps</span></div>${[3, 5, 10, 15, 20, 25, 30].map((n) => { const inn = n * avg, t = payFor(n); return `<div class="row" style="gap:8px;padding:6px 0;border-top:1px solid var(--line)"><b style="width:70px">${n}</b><span class="grow">${rs(inn)}</span><span class="grow">${rs(t)}</span><b class="grow" style="color:${inn - t >= 0 ? "var(--sage)" : "var(--clay)"}">${rs(inn - t)}</b></div>`; }).join("")}</section>
+      <p class="sec">Teacher pay per class</p><section class="card" style="display:grid;gap:10px"><div class="row" style="gap:8px"><span class="grow hint">From this many students</span><span class="hint" style="width:96px">Pay (₹)</span></div>
+        ${P.tiers.map(([min, v], i) => `<div class="row" style="gap:8px"><span class="grow">${i === 0 ? '<b>1</b> <span class="hint">(any class)</span>' : `<span style="display:inline-block;width:84px">${inp("ti-" + i, min)}</span>`}</span><span style="width:96px">${inp("tp-" + i, v)}</span></div>`).join("")}
+        <button class="btn sage sm" data-a="savetiers">Save teacher pay</button></section>
       <p class="sec">Prices</p><section class="card" style="display:grid;gap:10px"><div class="row" style="gap:8px"><span class="grow hint">Plan</span><span class="hint" style="width:84px">₹ India</span><span class="hint" style="width:84px">$ Abroad</span></div>
         ${P.list.map((x) => `<div class="row" style="gap:8px"><span class="grow" style="font-size:14px">${x.name}</span><span style="width:84px">${inp("pi-" + x.id, x.INR)}</span><span style="width:84px">${inp("pu-" + x.id, x.USD)}</span></div>`).join("")}
         <div class="row" style="gap:8px"><span class="grow" style="font-size:14px">Replays add-on (month)</span><span style="width:84px">${inp("pi-replay", P.replay.INR)}</span><span style="width:84px">${inp("pu-replay", P.replay.USD)}</span></div>
@@ -975,8 +983,14 @@
         save(); S.receipt = r; S.paying = "ok"; render();
       }, 1600);
     },
-    payout: (d) => { sessions(d.t).forEach((x) => (x.paid = true)); save(); toast("Marked as paid (test)"); },
-    share: (d) => { DB.plans.share = Math.max(0, Math.min(500, DB.plans.share + Number(d.v))); save(); },
+    payout: (d) => { DB.ledger.filter((x) => x.type === "class" && x.tid === d.t && !x.paid).forEach((x) => { x.pay = payFor(x.students); x.paid = true; x.paidAt = Date.now(); }); save(); toast("Marked as paid (test)"); },
+    savetiers: () => {
+      const f = S.f, P = DB.plans, n = (k, cur) => (f[k] === undefined ? cur : Number(String(f[k]).replace(/[^0-9]/g, "")));
+      const t = P.tiers.map(([min, v], i) => [i === 0 ? 1 : n("ti-" + i, min), n("tp-" + i, v)]);
+      if (t.some(([min, v]) => !(min >= 1) || !(v >= 0))) return (S.err = "Teacher pay: whole numbers only.");
+      if (t.some(([min], i) => i && min <= t[i - 1][0])) return (S.err = "Each step needs more students than the one before.");
+      P.tiers = t; save(); S.f = {}; S.err = ""; toast("Teacher pay saved");
+    },
     tprof: (d) => { S.tid = d.t; S.layer = "tprof"; },
     replay: (d) => { S.replay = Number(d.v); S.layer = "player"; },
     layer: (d) => { S.layer = d.l; if (d.l === "wait") cueStart = performance.now(); if (d.l === "room") { S.joinedAt = Date.now(); S.hand = false; S.panel = ""; keepAwake(true); enterLive("student"); } },
@@ -1002,7 +1016,7 @@
     leave: () => {
       stopCam(); YZLive.leave(); S.cam = false; keepAwake(false); S.layer = "done"; S.streak = 15; S.f = {}; S.err = ""; S.reviewed = false; S.sheet = null;
       const u = me(), b = bookings(u).demo;
-      if (b) { DB.ledger.push({ id: "c" + Date.now().toString(36), type: "session", at: Date.now(), tid: DEMO.tc, uid: u.id, who: short(u.name), cls: DEMO.t, value: sessionValue(u, b), pay: DB.plans.share, paid: false }); delete bookings(u).demo; save(); }
+      if (b) { const d0 = new Date().toDateString(); let c = DB.ledger.find((x) => x.type === "class" && x.tid === DEMO.tc && x.cls === DEMO.t && !x.paid && new Date(x.at).toDateString() === d0); if (!c) DB.ledger.push((c = { id: "c" + Date.now().toString(36), type: "class", at: Date.now(), tid: DEMO.tc, cls: DEMO.t, students: 0, paid: false, pay: 0 })); c.students += 1; delete bookings(u).demo; save(); }
     },
     cam: () => { S.cam = !S.cam; if (!S.cam) stopCam(); if (YZLive.S.state === "on") YZLive.camera(S.cam); },
     hand: () => { S.hand = !S.hand; YZLive.hand(S.hand); if (S.hand) toast("Your teacher can see your raised hand"); },
