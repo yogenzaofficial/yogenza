@@ -1,246 +1,315 @@
-/* Yogenza (by Hariom Yoga Vidya School): design prototype (sample data, nothing is saved).
-   Same design language as the Hariom Student App. Tabs: Courses | Live | HOME | Progress | Me. */
+/* Yogenza app prototype (by Hariom Yoga Vidya School). Sample data, nothing is saved.
+   Live classes first. Tabs: Schedule | Replays | TODAY | Progress | Me.
+   Design: "Nordic Biophilic Clay & Sage". Mascot: the octopus (8 arms = 8 limbs). */
 (() => {
   const $ = (s) => document.querySelector(s);
   const P = {
-    home: "M4 10.5 12 4l8 6.5V20H4z M10 20v-5h4v5",
-    lotus: "M12 4.5c2.8 3.6 2.8 7.8 0 11-2.8-3.2-2.8-7.4 0-11z M12 15.5c-2.3-2.8-5-4.6-7.5-5 .5 3.2 3.2 5 7.5 5z M12 15.5c2.3-2.8 5-4.6 7.5-5-.5 3.2-3.2 5-7.5 5z M3.5 19h17",
-    courses: "M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z M4 21.5V5.5 M9 8h7 M9 12h5",
-    live: "M3 7.5A2.5 2.5 0 0 1 5.5 5h9A2.5 2.5 0 0 1 17 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 3 16.5z M17 10l4-2.5v9L17 14",
-    progress: "M4 20V10 M10 20V4 M16 20v-7 M22 20H2",
+    cal: "M5 5.5h14A1.5 1.5 0 0 1 20.5 7v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7A1.5 1.5 0 0 1 5 5.5z M3.5 10h17 M8 3.5v4 M16 3.5v4",
+    replay: "M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z M10 9v6l5-3z",
+    progress: "M5 20V11 M12 20V4 M19 20v-6",
     me: "M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8z M4.5 20.5c1.2-3.8 4-5.5 7.5-5.5s6.3 1.7 7.5 5.5",
     play: "M8 5.5v13l11-6.5z",
     chev: "M9 6l6 6-6 6",
-    back: "M15 5l-7 7 7 7",
-    check: "M5 12.5l4.5 4.5L19 7.5",
-    lock: "M7 11V8a5 5 0 0 1 10 0v3 M5 11h14v10H5z",
-    help: "M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.7.4-1.2.9-1.2 1.7v.4 M12 17h.01",
-    bell: "M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9 M10 20a2 2 0 0 0 4 0",
-    card: "M5.5 5.5h13A2.5 2.5 0 0 1 21 8v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16V8a2.5 2.5 0 0 1 2.5-2.5z M3 10h18",
-    award: "M12 3a6 6 0 1 1 0 12 6 6 0 0 1 0-12z M8.5 14L7 21l5-3 5 3-1.5-7",
-    chat: "M4 5h16v11H9l-5 4z",
-    mic: "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3",
-    cam: "M3 7.5A2.5 2.5 0 0 1 5.5 5h9A2.5 2.5 0 0 1 17 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 3 16.5z M17 10l4-2.5v9L17 14",
-    phone: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z",
-    out: "M14 4h5v16h-5 M10 8l-4 4 4 4 M6 12h9",
-    globe: "M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z M3 12h18 M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z",
-    clock: "M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z M12 7v5l3 2",
     x: "M6 6l12 12 M18 6L6 18",
+    check: "M5 12.5l4.5 4.5L19 7.5",
+    bell: "M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9 M10 20a2 2 0 0 0 4 0",
+    clock: "M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z M12 7v5l3 2",
+    users: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M2.5 20c.8-3.3 3.3-5 6.5-5s5.7 1.7 6.5 5 M16 4.3a3.5 3.5 0 0 1 0 6.4 M18 15.3c1.7.7 3 2.2 3.5 4.7",
+    mic: "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3 M4 4l16 16",
+    cam: "M3 7.5A2.5 2.5 0 0 1 5.5 5h9A2.5 2.5 0 0 1 17 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 3 16.5z M17 10l4-2.5v9L17 14",
+    hand: "M8 13V5.5a1.5 1.5 0 0 1 3 0V11 M11 10V4.5a1.5 1.5 0 0 1 3 0V11 M14 10.5V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7c-2.5 0-4-1.2-5.3-3L3 15.2a1.5 1.5 0 0 1 2.4-1.8L8 16",
+    chat: "M4 5h16v11H9l-5 4z",
+    phone: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z",
+    card: "M5.5 5.5h13A2.5 2.5 0 0 1 21 8v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16V8a2.5 2.5 0 0 1 2.5-2.5z M3 10h18",
+    globe: "M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z M3 12h18 M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z",
+    help: "M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.7.4-1.2.9-1.2 1.7v.4 M12 17h.01",
+    out: "M14 4h5v16h-5 M10 8l-4 4 4 4 M6 12h9",
+    leaf: "M5 19c0-8 5-13 14-14 0 9-5 14-13 14z M5 19l8-8",
   };
-  const ic = (n, s = 22, w = 1.5) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`;
-  const lotus = (cls) => `<svg class="lotus ${cls || ""}" viewBox="0 0 100 100" fill="none" stroke="#C59B43" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M50 14 C63 32 63 52 50 68 C37 52 37 32 50 14Z"/><path d="M50 68 C42 54 30 44 17 41 C18 57 31 67 50 68Z"/><path d="M50 68 C58 54 70 44 83 41 C82 57 69 67 50 68Z"/><path d="M50 68 C36 64 20 61 5 62 C13 74 31 77 50 68Z"/><path d="M50 68 C64 64 80 61 95 62 C87 74 69 77 50 68Z"/><path d="M22 82 H78 M32 89 H68"/></svg>`;
+  const ic = (n, s = 22, w = 1.7) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+  const octo = (cls = "", c = "", st = "") => `<span class="octo ${cls}" style="${c ? `--c:${c};` : ""}${st}" aria-hidden="true"></span>`;
 
-  // --- sample data -------------------------------------------------------------
+  // ---------- sample data ----------
   const ME = { name: "Elena", full: "Elena Rossi", email: "elena@example.com" };
+  const T = {
+    lakhi: ["Yogi Lakhi Ram", "img/t/lakhi.webp"],
+    pramod: ["Yogi Pramod Sahoo", "img/t/pramod.webp"],
+    pooja: ["Yogini Pooja", "img/t/pooja.webp"],
+    abhishek: ["Yogi Abhishek Negi", "img/t/abhishek.webp"],
+    devendra: ["Yogi Devendra", "img/t/devendra.webp"],
+    barinder: ["Barinder Pal Singh", "img/t/barinder.webp"],
+  };
+  // Sample weekly timetable in India time (IST). days: 0 = Sunday.
+  const SLOTS = [
+    { id: "hatha", h: 6.5, t: "Traditional Hatha Yoga", style: "Hatha", len: 60, lvl: "All levels", tc: "lakhi", days: [1, 2, 3, 4, 5, 6], cap: 30 },
+    { id: "pran", h: 8, t: "Pranayama & Meditation", style: "Pranayama", len: 45, lvl: "All levels", tc: "pramod", days: [1, 2, 3, 4, 5, 6], cap: 40 },
+    { id: "yin", h: 12.5, t: "Yin Yoga & Yoga Nidra", style: "Yin", len: 60, lvl: "Gentle", tc: "pooja", days: [1, 2, 3, 4, 5], cap: 30 },
+    { id: "ash", h: 19, t: "Ashtanga Vinyasa Flow", style: "Ashtanga", len: 60, lvl: "Intermediate", tc: "devendra", days: [1, 2, 3, 4, 5], cap: 25 },
+    { id: "phil", h: 19, t: "Yoga Philosophy Circle", style: "Philosophy", len: 60, lvl: "All levels", tc: "barinder", days: [6], cap: 40 },
+  ];
+  const STYLES = ["All", "Hatha", "Pranayama", "Yin", "Ashtanga", "Philosophy"];
+  const REPLAYS = [
+    { t: "Traditional Hatha Yoga", tc: "lakhi", len: 60, ago: 1, left: 6 },
+    { t: "Pranayama & Meditation", tc: "pramod", len: 45, ago: 1, left: 6 },
+    { t: "Yin Yoga & Yoga Nidra", tc: "pooja", len: 60, ago: 2, left: 5 },
+    { t: "Ashtanga Vinyasa Flow", tc: "devendra", len: 60, ago: 3, left: 4 },
+  ];
   const COURSES = [
-    {
-      id: "ytt200", title: "200 Hour Online YTTC", kind: "Teacher training", pct: 42, hours: "200 hours",
-      resume: { module: "Module 4 · Anatomy of Breath", lesson: "4.3 Breath and the nervous system", min: 18 },
-      modules: [
-        { t: "Foundations of Hatha Yoga", done: 6, n: 6 },
-        { t: "Asana Lab I: standing poses", done: 8, n: 8 },
-        { t: "Yoga Philosophy: the Sutras", done: 5, n: 5 },
-        { t: "Anatomy of Breath", done: 2, n: 5, open: true, lessons: [["4.1 The diaphragm", 1, 14], ["4.2 Rib cage and breathing patterns", 1, 16], ["4.3 Breath and the nervous system", 2, 18], ["4.4 Practice: Nadi Shodhana", 0, 22], ["4.5 Module review", 0, 9]] },
-        { t: "Pranayama practice", done: 0, n: 6 },
-        { t: "Teaching methodology", done: 0, n: 7 },
-        { t: "Alignment and adjustment", done: 0, n: 6 },
-        { t: "Final assessment", done: 0, n: 2 },
-      ],
-    },
-    { id: "pranayama", title: "Pranayama (2 weeks)", kind: "Short course", pct: 100, hours: "2 weeks", certificate: true, modules: [{ t: "Breath foundations", done: 4, n: 4 }, { t: "Daily practice", done: 6, n: 6 }] },
+    { t: "Yoga for Beginners: 30 days", tc: "abhishek", pct: 40, n: "12 of 30 lessons" },
+    { t: "The Breath: a Pranayama course", tc: "pramod", pct: 100, n: "Completed" },
   ];
-  const EXPLORE = [
-    { title: "Traditional Hatha Yoga (2 weeks)", kind: "Short course" },
-    { title: "Yoga Philosophy (2 weeks)", kind: "Short course" },
-    { title: "Meditation (2 weeks)", kind: "Short course" },
-  ];
-  // Live timetable, IST (sample).
-  const LIVE = [
-    { h: 6.5, t: "Traditional Hatha Yoga", len: 75, days: [1, 2, 3, 4, 5, 6] },
-    { h: 8, t: "Pranayama", len: 45, days: [1, 2, 3, 4, 5, 6] },
-    { h: 18, t: "Yin Yoga & Meditation", len: 60, days: [1, 2, 3, 4, 5] },
-    { h: 19.5, t: "Yoga Philosophy Q&A", len: 60, days: [3] },
-  ];
+  const LIMBS = [["Yama", "Ethics with others"], ["Niyama", "Discipline with yourself"], ["Asana", "Posture"], ["Pranayama", "Breath"], ["Pratyahara", "Turning inward"], ["Dharana", "Concentration"], ["Dhyana", "Meditation"], ["Samadhi", "Stillness"]];
 
-  // --- time helpers ------------------------------------------------------------
+  // ---------- time ----------
   const IST = 5.5 * 3600e3;
-  const istNow = () => new Date(Date.now() + IST);
-  const fmtH = (h) => { const H = Math.floor(h), m = Math.round((h - H) * 60); return `${((H + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${H < 12 ? "AM" : "PM"}`; };
-  const localOf = (dayOffset, h) => { const n = istNow(); const d = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + dayOffset) + h * 3600e3 - IST; return new Date(d); };
-  const localStr = (d) => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  function nextLive() {
-    const n = istNow(); const nowH = n.getUTCHours() + n.getUTCMinutes() / 60;
-    for (let off = 0; off < 8; off++) {
-      const dow = (n.getUTCDay() + off) % 7;
-      const slots = LIVE.filter((s) => s.days.includes(dow)).sort((a, b) => a.h - b.h);
-      for (const s of slots) {
-        if (off > 0 || s.h + s.len / 60 > nowH) {
-          const startsIn = (off * 24 + s.h - nowH) * 60;
-          return { ...s, off, startsIn, liveNow: off === 0 && s.h <= nowH };
-        }
-      }
-    }
-    return null;
-  }
-  const inWords = (min) => (min < 60 ? `in ${Math.max(1, Math.round(min))} min` : min < 24 * 60 ? `in ${Math.floor(min / 60)} h ${Math.round(min % 60)} min` : `in ${Math.round(min / 1440)} days`);
+  const istNow = () => new Date(Date.now() + IST); // read with getUTC*
+  const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return "your time zone"; } })();
+  const istLabel = (h) => { const H = Math.floor(h), m = Math.round((h - H) * 60); return `${((H + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${H < 12 ? "am" : "pm"} IST`; };
+  const startOf = (off, h) => { const n = istNow(); return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + off) + h * 3600e3 - IST); };
+  const local = (d) => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const seats = (id, off) => { let x = 0; for (const c of id + off) x = (x * 31 + c.charCodeAt(0)) % 97; return 3 + (x % 14); };
+  const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); const m = Math.floor(s / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m}:${String(s % 60).padStart(2, "0")}`; };
 
-  // --- state ---------------------------------------------------------------------
-  const S = { signedIn: false, step: "start", tab: "home", sub: null, day: 0 };
-  const TABS = [["courses", "Courses", "courses"], ["live", "Live", "live"], ["home", "Home", "lotus"], ["progress", "Progress", "progress"], ["me", "Me", "me"]];
-  const TITLE = { home: "Home", courses: "Courses", live: "Live classes", progress: "Progress", me: "Me" };
+  // The demo class: always starts 4 minutes after the app opens, so the whole join flow can be felt.
+  const DEMO = { ...SLOTS[0], id: "demo", t: "Morning Hatha Flow", at: Date.now() + 4 * 60e3 + 20e3 };
 
-  // --- screens -----------------------------------------------------------------------
-  function home() {
-    const c = COURSES[0]; const nl = nextLive();
+  // ---------- state ----------
+  const S = { signedIn: false, step: "start", tab: "today", layer: null, day: 0, style: "All", booked: new Set(["demo", "pran:1", "yin:2"]), cam: false, hand: false, chat: false, feel: null, streak: 14, joinedAt: 0, replay: null };
+  try { if (localStorage.getItem("yz-in") === "1") S.signedIn = true; } catch {}
+  const TABS = [["schedule", "Schedule", "cal"], ["replays", "Replays", "replay"], ["today", "Today", null], ["progress", "Progress", "progress"], ["me", "Me", "me"]];
+
+  // ---------- Today ----------
+  function today() {
+    const left = DEMO.at - Date.now();
+    const canJoin = left <= 10 * 60e3;
+    const [tn, tp] = T[DEMO.tc];
+    const later = []; const dow0 = istNow().getUTCDay();
+    for (let off = 0; off < 7 && later.length < 3; off++) for (const s of [...SLOTS].sort((a, b) => a.h - b.h)) { const at = startOf(off, s.h); if (s.days.includes((dow0 + off) % 7) && at.getTime() > Date.now() + 15 * 60e3 && later.length < 3) later.push({ s, at, off }); }
+    const wk = ["M", "T", "W", "T", "F", "S", "S"]; const todayIdx = (istNow().getUTCDay() + 6) % 7;
     return `
-    <section class="hero full">${lotus()}<h2 class="lt">Namaste, ${ME.name}</h2><p class="lead">Continue your sadhana.</p></section>
-    <section class="card full">
-      <div class="thumb">${lotus()}<button class="play" data-go="lesson" aria-label="Resume lesson">${ic("play", 26, 2)}</button><span class="tag">${c.resume.min} min · next lesson</span></div>
-      <span class="cap">Continue learning</span>
-      <h3 class="h3">${c.title}</h3>
-      <p class="sub">${c.resume.module}<br>${c.resume.lesson}</p>
-      <div class="row" style="margin:14px 0 16px"><div class="meter" style="flex:1"><i style="width:${c.pct}%"></i></div><span class="pct">${c.pct}%</span></div>
-      <button class="btn" data-go="lesson">${ic("play", 20, 2)}Resume lesson</button>
+    <p class="hello">Namaste, ${ME.name}</p>
+    <section class="card next">
+      <div class="art"><img src="${tp}" alt=""><span class="pill clay">${left <= 0 ? '<span class="dot"></span>Live now' : "Your next class"}</span></div>
+      <div class="body">
+        <div class="t">${DEMO.t}</div>
+        <div class="row" style="gap:8px"><img class="av" style="width:26px;height:26px" src="${tp}" alt=""><span class="sub">Live with ${tn} · ${DEMO.len} min</span></div>
+        <div class="row sub" style="gap:6px">${ic("clock", 18)}<span>${left > 0 ? `Starts in <span class="count" data-count>${mmss(left)}</span>` : "Started, join now"}</span></div>
+        <button class="btn" data-layer="wait" ${canJoin ? "" : "disabled"}>${canJoin ? "Join class" : "Join opens 10 min before"}</button>
+      </div>
     </section>
-    ${nl ? `<section class="live full">${lotus()}
-      <span class="cap">${nl.liveNow ? '<span class="dot"></span>Live now' : `Next live class · ${inWords(nl.startsIn)}`}</span>
-      <div class="cls">${nl.t}</div>
-      <span class="cap" style="text-transform:none;letter-spacing:0">${nl.off === 0 ? "Today" : nl.off === 1 ? "Tomorrow" : "Soon"}, ${fmtH(nl.h)} IST · ${localStr(localOf(nl.off, nl.h))} your time · ${nl.len} min</span>
-      <button class="btn" style="margin-top:8px" data-go="room" ${nl.liveNow || nl.startsIn <= 10 ? "" : "disabled"}>${ic("live", 20, 2)}${nl.liveNow || nl.startsIn <= 10 ? "Join class" : "Join opens 10 min before"}</button>
-    </section>` : ""}
-    <section class="full"><p class="sec">Your courses</p><div class="group" style="margin-top:12px">${COURSES.map((x) => `
-      <button class="item" data-course="${x.id}"><span class="di">${ic(x.certificate ? "award" : "courses")}</span><span><div class="t">${x.title}</div><div class="s">${x.kind} · ${x.pct === 100 ? "Completed" : `${x.pct}% done`}</div></span><span class="pct">${x.pct}%</span></button>`).join("")}</div></section>`;
-  }
-
-  function courses() {
-    return `
-    <div class="full"><h2 class="lt">Courses</h2><p class="lead">Recorded, at your own pace</p></div>
-    <section class="full"><p class="sec">My courses</p><div class="group" style="margin-top:12px">${COURSES.map((x) => `
-      <button class="item" data-course="${x.id}"><span class="di">${ic(x.certificate ? "award" : "courses")}</span><span><div class="t">${x.title}</div><div class="s">${x.kind} · ${x.hours}</div><div class="meter" style="margin-top:8px"><i style="width:${x.pct}%"></i></div></span><span class="pct">${x.pct}%</span></button>`).join("")}</div></section>
-    <section class="full"><p class="sec">Explore more</p><div class="group" style="margin-top:12px">${EXPLORE.map((x) => `
-      <button class="item" data-toast="Opens the course page"><span class="di">${ic("lotus")}</span><span><div class="t">${x.title}</div><div class="s">${x.kind} · recorded with a Hariom teacher</div></span><span class="chev">${ic("chev", 20)}</span></button>`).join("")}</div></section>`;
-  }
-
-  function course(id) {
-    const c = COURSES.find((x) => x.id === id);
-    return `
-    <div class="full"><span class="cap" style="color:var(--gold)">${c.kind}</span><h2 class="lt" style="font-size:2rem">${c.title}</h2></div>
-    <section class="card full">${lotus("mark")}
-      <div class="row"><div class="meter" style="flex:1"><i style="width:${c.pct}%"></i></div><span class="pct">${c.pct}%</span></div>
-      <p class="sub" style="margin-top:8px">${c.modules.reduce((a, m) => a + m.done, 0)} of ${c.modules.reduce((a, m) => a + m.n, 0)} lessons done</p>
-      ${c.certificate ? `<button class="btn" style="margin-top:14px" data-toast="Opens your certificate">${ic("award", 20, 2)}View certificate</button>` : `<button class="btn" style="margin-top:14px" data-go="lesson">${ic("play", 20, 2)}Resume: ${c.resume.lesson.split(" ").slice(0, 4).join(" ")}…</button>`}
+    <section class="card streak">
+      <div class="row"><span class="pill clay">${S.streak}-day streak 🔥</span><span class="grow"></span><span class="sub">This week</span></div>
+      <div class="days">${wk.map((d, i) => `<i class="${i < todayIdx ? "on" : i === todayIdx ? "today" : ""}">${d}</i>`).join("")}</div>
     </section>
-    <section class="full"><p class="sec">Modules</p><div class="group" style="margin-top:12px">${c.modules.map((m, i) => `
-      <div>
-        <div class="item" style="cursor:default"><span class="di" style="${m.done === m.n ? "background:#E5F4EC;color:#1D7A4C" : ""}">${m.done === m.n ? ic("check", 20, 2) : `<b style="font-family:var(--display)">${i + 1}</b>`}</span><span><div class="t">${m.t}</div><div class="s">${m.done} of ${m.n} lessons</div></span>${m.done === m.n ? '<span class="chip ok">Done</span>' : m.open ? '<span class="chip gold">Now</span>' : '<span class="chip">' + (m.n - m.done) + " left</span>"}</div>
-        ${m.lessons ? m.lessons.map(([t, st, min]) => `
-          <button class="item" style="padding-left:28px;min-height:56px" data-go="lesson"><span class="chev" style="justify-self:center;color:${st === 1 ? "#1D7A4C" : st === 2 ? "#9A7A2E" : "#6E5A70"}">${ic(st === 1 ? "check" : "play", 18, 2)}</span><span><div class="t" style="font-weight:${st === 2 ? 700 : 400}">${t}</div><div class="s">${min} min${st === 2 ? " · continue" : ""}</div></span><span></span></button>`).join("") : ""}
-      </div>`).join("")}</div></section>`;
+    <p class="sec">Coming up</p>
+    <div class="list">${later.map(({ s, at, off }) => { const k = `${s.id}:${off}`; const b = S.booked.has(k); return `
+      <div class="card mini"><span class="tm">${local(at)}<small>${off === 0 ? "Today" : off === 1 ? "Tomorrow" : at.toLocaleDateString([], { weekday: "short" })}</small></span><span><div class="t">${s.t}</div><div class="sub">${T[s.tc][0]} · ${s.len} min</div></span><button class="btn book ${b ? "booked" : ""}" data-book="${k}">${b ? ic("check", 18, 2.2) + "Booked" : "Book"}</button></div>`; }).join("")}</div>
+    <section class="card sage row" style="gap:14px">${octo("", "var(--surface)", "width:74px;flex:none")}<div><b>Unlimited live classes</b><p class="sub" style="margin-top:2px">Every class and every replay, until 3 Jan 2027.</p></div></section>`;
   }
 
-  function lesson() {
-    const c = COURSES[0];
+  // ---------- Schedule ----------
+  function schedule() {
+    const n = istNow();
+    const days = [...Array(7)].map((_, i) => { const d = new Date(n.getTime() + i * 864e5); return { i, dow: d.getUTCDay(), date: d.getUTCDate(), name: ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"][d.getUTCDay()] }; });
+    const d = days[S.day];
+    const slots = SLOTS.filter((s) => s.days.includes(d.dow) && (S.style === "All" || s.style === S.style)).sort((a, b) => a.h - b.h);
+    const body = slots.length ? slots.map((s) => {
+      const at = startOf(S.day, s.h); const k = `${s.id}:${S.day}`; const b = S.booked.has(k); const past = at.getTime() + s.len * 60e3 < Date.now(); const live = !past && at <= Date.now(); const st = seats(s.id, S.day); const [tn, tp] = T[s.tc];
+      return `<article class="card cls ${past ? "past" : ""}">
+        <div class="top"><span class="tm">${local(at)}<small>${istLabel(s.h)}</small></span>
+          <div><div class="t">${s.t}</div><div class="meta"><span class="pill soft">${s.lvl}</span><span class="pill line">${s.len} min</span>${live ? '<span class="pill clay"><span class="dot"></span>Live</span>' : ""}</div>
+          <div class="who"><img class="av" src="${tp}" alt="">${tn}</div></div></div>
+        <div class="foot"><span class="row" style="gap:6px">${ic("users", 18)}${past ? "Ended" : `${st} of ${s.cap} spots left`}</span>${past ? "" : `<button class="btn book ${b ? "booked" : ""}" data-book="${k}">${b ? ic("check", 18, 2.2) + "Booked" : "Book"}</button>`}</div>
+      </article>`;
+    }).join("") : `<div class="empty">${octo()}<b>No live classes ${d.dow === 0 ? "on Sundays" : "for this filter"}</b><p class="sub">${d.dow === 0 ? "Rest is part of the practice. Replays are open all day." : "Try another style or day."}</p></div>`;
     return `
-    <section class="player full">${lotus()}<button class="back" data-back aria-label="Back">${ic("back", 22, 2)}</button><button class="play" aria-label="Play">${ic("play", 30, 2)}</button>
-      <div class="scrub"><div class="meter"><i style="width:35%"></i></div><div style="display:flex;justify-content:space-between"><span>6:18</span><span>18:00</span></div></div></section>
-    <div class="full"><span class="cap" style="color:var(--gold)">${c.resume.module}</span><h2 class="lt" style="font-size:1.75rem">${c.resume.lesson}</h2></div>
-    <section class="card full"><h3 class="h4">In this lesson</h3><p class="sub" style="margin-top:6px">How slow, steady breathing settles the nervous system, and how to feel it in your own practice. Keep a mat and a cushion close: the last six minutes are practice.</p><hr><div class="row"><button class="btn ghost">Mark complete</button><button class="btn">Next lesson ${ic("chev", 18, 2)}</button></div></section>`;
+    <div class="week">${days.map((x) => `<button class="wd ${x.i === S.day ? "on" : ""}" data-day="${x.i}">${x.name}<b>${x.date}</b></button>`).join("")}</div>
+    <div class="chips">${STYLES.map((s) => `<button class="chip ${S.style === s ? "on" : ""}" data-style="${s}">${s}</button>`).join("")}</div>
+    <p class="tz">Times in your time zone (${tz}), India time below.</p>
+    <div class="list">${body}</div>
+    <p class="proto">Sample timetable</p>`;
   }
 
-  function live() {
-    const n = istNow(); const days = [...Array(7)].map((_, i) => { const d = new Date(n.getTime() + i * 864e5); return { i, dow: d.getUTCDay(), date: d.getUTCDate(), name: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getUTCDay()] }; });
-    const d = days[S.day]; const slots = LIVE.filter((s) => s.days.includes(d.dow)).sort((a, b) => a.h - b.h);
-    const nowH = n.getUTCHours() + n.getUTCMinutes() / 60;
+  // ---------- Replays ----------
+  function replays() {
     return `
-    <div class="full"><h2 class="lt">Live classes</h2><p class="lead">With a Hariom teacher, in real time</p></div>
-    <div class="days full">${days.map((x) => `<button class="day ${x.i === S.day ? "on" : ""}" data-day="${x.i}">${x.name}<b>${x.date}</b></button>`).join("")}</div>
-    <section class="group full">${slots.length ? slots.map((s) => {
-      const isNow = S.day === 0 && s.h <= nowH && nowH < s.h + s.len / 60; const past = S.day === 0 && nowH >= s.h + s.len / 60;
-      return `<div class="slot" style="${past ? "opacity:.45" : ""}"><span class="tm">${fmtH(s.h)}<small>${localStr(localOf(S.day, s.h))} yours</small></span><span><b>${s.t}</b><div class="sub" style="font-size:.8125rem">${s.len} min · live on video</div></span>${isNow ? `<button class="btn small" data-go="room">Join</button>` : past ? '<span class="chip">Ended</span>' : `<button class="btn small ghost" data-toast="We will remind you 10 minutes before">Remind me</button>`}</div>`;
-    }).join("") : `<div class="slot"><span></span><span class="sub">No live classes this day. Rest is part of the practice.</span><span></span></div>`}</section>
-    <p class="sub full" style="color:var(--beige);font-size:.8125rem">Times are India time (IST), with yours below. Sample timetable for the design.</p>`;
+    <p class="sub">Missed a class? Every live class is here for 7 days.</p>
+    <div class="list">${REPLAYS.map((r, i) => { const [tn, tp] = T[r.tc]; return `
+      <button class="card rp" data-replay="${i}"><span class="th"><img src="${tp}" alt=""><span class="pl">${ic("play", 26, 2)}</span><span class="du">${r.len} min</span></span>
+        <span><div class="t">${r.t}</div><div class="sub">${tn}</div><div class="sub" style="font-size:12px;margin-top:4px">${r.ago === 1 ? "Yesterday" : `${r.ago} days ago`} · ${r.left} days left</div></span></button>`; }).join("")}</div>
+    <p class="sec">Courses</p>
+    <div class="list">${COURSES.map((c) => `
+      <div class="card"><div class="row"><img class="av lg" src="${T[c.tc][1]}" alt=""><div class="grow"><b>${c.t}</b><p class="sub">${T[c.tc][0]} · ${c.n}</p></div></div><div class="row" style="margin-top:12px"><div class="meter grow"><i style="width:${c.pct}%"></i></div><span class="sub">${c.pct}%</span></div></div>`).join("")}</div>`;
   }
 
-  function room() {
-    const nl = nextLive() || LIVE[0];
-    return `
-    <div class="full row" style="justify-content:space-between"><span class="cap" style="color:var(--beige)"><span class="dot"></span>Live · ${nl.t}</span><span class="cap" style="color:var(--beige)">12 joined</span></div>
-    <div class="room full"><div class="tile big"><span class="av">${lotus()}</span>Hariom teacher</div><div class="tile"><span class="av">E</span>You</div><div class="tile"><span class="av">A</span>Anna</div></div>
-    <div class="controls full"><button class="ctl" aria-label="Microphone">${ic("mic", 24)}</button><button class="ctl" aria-label="Camera">${ic("cam", 24)}</button><button class="ctl" aria-label="Chat">${ic("chat", 24)}</button><button class="ctl leave" data-back aria-label="Leave">${ic("phone", 24)}</button></div>`;
-  }
-
+  // ---------- Progress ----------
   function progress() {
-    const r = 60, c = 2 * Math.PI * r, pct = 58;
+    const lit = 3, R = 112, C = 125;
+    const arcs = LIMBS.map((_, i) => { const a0 = (i * 45 - 90 + 3) * Math.PI / 180, a1 = ((i + 1) * 45 - 90 - 3) * Math.PI / 180; const p = (a) => `${C + R * Math.cos(a)} ${C + R * Math.sin(a)}`; return `<path d="M ${p(a0)} A ${R} ${R} 0 0 1 ${p(a1)}" stroke="${i < lit ? "#4A6356" : "#E5DFD7"}" stroke-width="14" fill="none" stroke-linecap="round"/>`; }).join("");
+    const heat = [...Array(28)].map((_, i) => { const v = i > 13 ? 3 : [0, 1, 2, 0, 3, 1, 0, 2, 2, 0, 1, 3, 0, 1][i]; return `<i class="l${v}"></i>`; }).join("");
     return `
-    <div class="full"><h2 class="lt">Progress</h2><p class="lead">Every practice counts</p></div>
-    <section class="card full">${lotus("mark")}<div class="row" style="gap:20px"><div class="ring"><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="${r}" fill="none" stroke="rgba(197,155,67,.2)" stroke-width="10"/><circle cx="70" cy="70" r="${r}" fill="none" stroke="#C59B43" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(c * pct) / 100} ${c}"/></svg><b>${pct}%<small>Overall</small></b></div><div><h3 class="h4">You are over halfway</h3><p class="sub" style="margin-top:4px">Across your courses. Keep a steady rhythm: a lesson a day finishes the training in about six weeks.</p></div></div></section>
-    <div class="stats full"><div class="stat"><b>23.5</b><span>Hours</span></div><div class="stat"><b>31</b><span>Lessons</span></div><div class="stat"><b>9</b><span>Live classes</span></div></div>
-    <section class="full"><p class="sec">By course</p><div class="group" style="margin-top:12px">${COURSES.map((x) => `<div class="item" style="cursor:default"><span class="di">${ic(x.certificate ? "award" : "courses")}</span><span><div class="t">${x.title}</div><div class="meter" style="margin-top:8px"><i style="width:${x.pct}%"></i></div></span><span class="pct">${x.pct}%</span></div>`).join("")}</div></section>
-    <section class="card full"><span class="cap">Certificate ready</span><h3 class="h3" style="margin-top:4px">Pranayama (2 weeks)</h3><p class="sub">Completed. Your certificate is ready to view.</p><button class="btn" style="margin-top:14px" data-toast="Opens your certificate">${ic("award", 20, 2)}View certificate</button></section>`;
+    <section class="card limbs">
+      <div class="wheel"><svg viewBox="0 0 250 250">${arcs}</svg>${octo("breathe")}</div>
+      <b class="h2">3 of 8 limbs lit</b>
+      <p class="sub" style="text-align:center;max-width:290px">Eight arms, the eight limbs of yoga. Each one lights up as your practice grows.</p>
+      <div class="lgrid">${LIMBS.map(([n, d], i) => `<div class="limb ${i < lit ? "on" : ""}"><i>${i < lit ? "✓" : i + 1}</i><span>${n}<small>${d}</small></span></div>`).join("")}</div>
+    </section>
+    <div class="stats"><div class="stat"><b>${S.streak}</b><span>Day streak</span></div><div class="stat"><b>23</b><span>Live classes</span></div><div class="stat"><b>19 h</b><span>Practice</span></div></div>
+    <section class="card"><div class="row"><b class="grow">Last 4 weeks</b><span class="sub">Darker = longer practice</span></div><div class="heat">${heat}</div></section>`;
   }
 
+  // ---------- Me ----------
   function me() {
-    const row = (icn, t, s, attr) => `<button class="item" ${attr}><span class="di">${ic(icn)}</span><span><div class="t">${t}</div><div class="s">${s}</div></span><span class="chev">${ic("chev", 20)}</span></button>`;
+    const row = (icn, t, s, attr = "") => `<button class="item" ${attr}><span class="di">${ic(icn, 20)}</span><span><div class="t">${t}</div><div class="s">${s}</div></span><span class="chev">${ic("chev", 20)}</span></button>`;
+    const nb = S.booked.size;
     return `
-    <section class="card full"><div class="row"><span class="di" style="width:72px;height:72px;border-radius:50%;border:2px solid var(--gold);background:#F7F1F6;font-family:var(--display);font-size:1.8rem;color:var(--card-ink)">E</span><div><h3 class="h3">${ME.full}</h3><p class="sub">${ME.email}</p></div></div></section>
-    <section class="full"><p class="sec">Account</p><div class="group" style="margin-top:12px">
-      ${row("card", "Purchases and receipts", "2 courses", 'data-toast="Opens your receipts"')}
-      ${row("award", "Certificates", "1 ready", 'data-toast="Opens your certificates"')}
-      ${row("bell", "Reminders", "10 min before live classes", 'data-toast="Reminder settings"')}
-    </div></section>
-    <section class="full"><p class="sec">Hariom Yoga Vidya School</p><div class="group" style="margin-top:12px">
-      ${row("chat", "Help from the Yogenza team", "WhatsApp, in English", 'data-toast="Opens WhatsApp"')}
-      ${row("globe", "Come to Rishikesh", "Teacher trainings and retreats at the school", 'data-toast="Opens hariomyogavidyaschool.com"')}
-    </div></section>
-    <p class="full" style="margin:0;text-align:center;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)">Design prototype · sample data</p>
-    <button class="btn ghost full" data-signout style="color:#FFB3AC;border-color:rgba(255,143,134,.5)">${ic("out", 20, 2)}Sign out</button>`;
+    <section class="card row"><span class="av lg" style="display:grid;place-items:center;font-size:22px;font-weight:700;color:var(--sage-deep)">E</span><div><b style="font-size:18px">${ME.full}</b><p class="sub">${ME.email}</p></div></section>
+    <section class="card sage"><p class="sub" style="text-transform:uppercase;letter-spacing:.08em;font-size:12px;font-weight:650">Your plan</p><b style="font-size:20px;display:block;margin-top:4px">Unlimited Monthly</b><p class="sub" style="margin-top:2px">Every live class and replay. Renews 3 Jan 2027.</p><button class="btn light" style="margin-top:14px;height:46px;font-size:15px" data-toast="Plans are managed on yogenza.com">Manage on yogenza.com</button></section>
+    <section class="card menu">
+      ${row("cal", "My bookings", `${nb} upcoming`, 'data-tab="schedule"')}
+      ${row("bell", "Reminders", "24 hours and 15 minutes before", 'data-toast="Reminder settings"')}
+      ${row("globe", "Time zone", tz, 'data-toast="Set automatically from your phone"')}
+    </section>
+    <section class="card menu">
+      ${row("help", "Help", "WhatsApp the Yogenza team, in English", 'data-toast="Opens WhatsApp"')}
+      ${row("leaf", "Come to Rishikesh", "Trainings and retreats at Hariom Yoga Vidya School", 'data-toast="Opens hariomyogavidyaschool.com"')}
+    </section>
+    <button class="btn ghost" data-signout>${ic("out", 20)}Sign out</button>
+    <p class="proto">Design prototype · sample data</p>`;
   }
 
-  // --- welcome / sign in -------------------------------------------------------------
+  // ---------- layers: waiting room, live room, after class, replay ----------
+  function wait() {
+    const [tn, tp] = T[DEMO.tc]; const left = DEMO.at - Date.now();
+    return `<div class="full wait">
+      <button class="x" data-close aria-label="Close">${ic("x", 24, 2)}</button>
+      <div class="breath">${octo("breathe")}<div class="cue" data-cue>Breathe in</div><p class="sub">Settle in. Follow the octopus: in as it grows, out as it softens.</p></div>
+      <p class="starts">${left > 0 ? `Class starts in <b class="count" data-count>${mmss(left)}</b>` : "<b>Your teacher is live</b>"}</p>
+      <section class="card row"><img class="av lg" src="${tp}" alt=""><div><b>${DEMO.t}</b><p class="sub">${tn} · ${DEMO.len} min · ${DEMO.lvl}</p></div></section>
+      <section class="card"><b>Today's focus</b><p class="sub" style="margin-top:4px">Grounding through the feet and a long, easy breath. Gentle, steady, no rush.</p>
+        <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px"><span class="pill soft">Mat</span><span class="pill soft">Block or books</span><span class="pill soft">Strap or scarf</span><span class="pill soft">Water</span></div></section>
+      <section class="card" style="padding:6px 18px">
+        <div class="check"><span><b>Camera</b><div class="sub">Off by default. If on, only your teacher sees you.</div></span><button class="tog ${S.cam ? "on" : ""}" data-cam aria-label="Camera"></button></div>
+        <div class="check"><span><b>Microphone</b><div class="sub">Everyone is muted. Use raise hand to ask.</div></span><button class="tog" disabled aria-label="Microphone (muted)"></button></div>
+      </section>
+      <button class="btn" data-layer="room">Enter class</button>
+      <p class="proto">Demo: the class is open now</p>
+    </div>`;
+  }
+  function room() {
+    const [tn, tp] = T[DEMO.tc];
+    return `<div class="full room">
+      <div class="stage"><img src="${tp}" alt="${tn} teaching">
+        <button class="x" data-leave aria-label="Leave">${ic("x", 24, 2)}</button>
+        <div class="top"><span class="pill clay"><span class="dot"></span>Live</span><span data-elapsed>0:00</span><span class="row" style="gap:6px">${ic("users", 18)}18</span></div>
+        ${S.hand ? '<div class="hand">✋ Your hand is raised</div>' : ""}
+        <div class="name"><b>${tn}</b><span>${DEMO.t}</span></div>
+        <div class="self ${S.cam ? "cam" : ""}">${S.cam ? '<video autoplay playsinline muted data-self></video>' : "Camera off<br>only you see this"}</div>
+        ${S.chat ? `<div class="chat"><div class="grab"></div><b>Class chat</b>
+          <p class="msg"><b>${tn.split(" ").pop()}:</b> Welcome everyone. Find a comfortable seat.</p>
+          <p class="msg"><b>Anna:</b> Good evening from Berlin 🙏</p>
+          <p class="msg"><b>Mark:</b> Morning from Toronto!</p>
+          <button class="btn sage" style="height:46px;font-size:15px" data-chat>Close chat</button></div>` : ""}
+      </div>
+      <div class="ctrls">
+        <button class="ctl" disabled aria-label="Muted">${ic("mic", 24)}<small>Muted</small></button>
+        <button class="ctl ${S.cam ? "on" : ""}" data-cam aria-label="Camera">${ic("cam", 24)}<small>Camera</small></button>
+        <button class="ctl ${S.hand ? "on" : ""}" data-hand aria-label="Raise hand">${ic("hand", 24)}<small>Hand</small></button>
+        <button class="ctl ${S.chat ? "on" : ""}" data-chat aria-label="Chat">${ic("chat", 24)}<small>Chat</small></button>
+        <button class="ctl leave" data-leave aria-label="Leave class">${ic("phone", 24)}<small>Leave</small></button>
+      </div>
+    </div>`;
+  }
+  function done() {
+    return `<div class="full done">
+      <div style="display:grid;gap:14px">${octo("arc bob")}<h2>Beautiful practice, ${ME.name}</h2><span class="pill clay" style="justify-self:center">${S.streak}-day streak 🔥</span></div>
+      <div style="display:grid;gap:12px"><b>How did it feel?</b><div class="feel">${["Calm", "Good", "Tough"].map((f) => `<button class="chip ${S.feel === f ? "on" : ""}" data-feel="${f}">${f}</button>`).join("")}</div>
+      <p class="sub">The replay is in Replays for 7 days.</p></div>
+      <button class="btn sage" data-close>Done</button>
+    </div>`;
+  }
+  function player() {
+    const r = REPLAYS[S.replay]; const [tn, tp] = T[r.tc];
+    return `<div class="full player"><button class="x" data-close aria-label="Close">${ic("x", 24, 2)}</button>
+      <div class="vid"><img src="${tp}" alt=""><div class="pl"><span>${ic("play", 30, 2)}</span></div></div>
+      <div class="info"><b style="font-size:20px">${r.t}</b><p class="sub">${tn} · recorded live ${r.ago === 1 ? "yesterday" : `${r.ago} days ago`}</p><div class="meter"><i style="width:22%"></i></div><p class="sub">Available for ${r.left} more days</p></div></div>`;
+  }
+
+  // ---------- welcome ----------
   function welcome() {
-    const box = S.step === "start" ? `<button class="btn" data-step="email">Sign in</button><p style="margin:0;text-align:center;font-size:13px;color:var(--beige)">New here? Your account is made when you buy a course.</p><p style="margin:0;text-align:center;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)">Design prototype · sample data</p>`
-      : S.step === "email" ? `<label style="display:grid;gap:6px;font-weight:700;font-size:14px">Your email<input class="inp" type="email" value="${ME.email}" autocomplete="email"></label><button class="btn" data-step="code">Email me a code</button>`
-      : `<p style="margin:0">We sent a 6-digit code to <b>${ME.email}</b>.</p><input class="inp code" inputmode="numeric" maxlength="6" placeholder="······" aria-label="Code"><button class="btn" data-step="in">Sign in</button><p style="margin:0;text-align:center;font-size:13px;color:var(--beige)">Prototype: any code works.</p>`;
-    return `<div class="welcome">${lotus()}<div class="wt"><img class="logo" src="logo-gold.png" alt="Yogenza: authentic yoga for the new generation"><p>Recorded courses and live classes with the teachers of Hariom Yoga Vidya School, Rishikesh.</p></div><div class="wb">${box}</div></div>`;
+    const box = S.step === "start" ? `<button class="btn" data-step="email">Sign in</button><p class="note">New here? Book your first class free on yogenza.com.</p><p class="proto">Design prototype · sample data</p>`
+      : S.step === "email" ? `<label class="lbl">Your email<input class="inp" type="email" value="${ME.email}" autocomplete="email"></label><button class="btn" data-step="code">Email me a code</button>`
+      : `<p>We sent a 6-digit code to <b>${ME.email}</b>.</p><input class="inp code" inputmode="numeric" maxlength="6" placeholder="······" aria-label="Code"><button class="btn" data-step="in">Sign in</button><p class="note">Prototype: any code works.</p>`;
+    return `<div class="welcome"><div class="wt"><div class="logo" role="img" aria-label="Yogenza: Authentic Yoga for New Generation"></div><p>Live yoga classes with the teachers of Hariom Yoga Vidya School, Rishikesh.</p></div><div class="wb">${box}</div></div>`;
   }
 
-  // --- render ------------------------------------------------------------------------
+  // ---------- render ----------
+  const TITLE = { today: "Today", schedule: "Schedule", replays: "Replays", progress: "Progress", me: "Me" };
+  const BARICON = { today: ["bell", "Reminders are on for your booked classes"], schedule: ["cal", "Adds booked classes to your calendar"], replays: null, progress: null, me: null };
+  let stream = null;
   function render() {
     const app = $("#app");
-    if (!S.signedIn) { app.innerHTML = welcome() + proto(); return; }
-    const sub = S.sub;
-    const body = sub === "lesson" ? lesson() : sub === "room" ? room() : sub && sub.startsWith("course:") ? course(sub.slice(7)) : { home, courses, live, progress, me }[S.tab]();
-    const title = sub === "lesson" ? "Lesson" : sub === "room" ? "Live class" : sub ? "Course" : TITLE[S.tab];
-    const hideBar = sub === "lesson";
+    if (!S.signedIn) { app.innerHTML = welcome(); return; }
+    const bi = BARICON[S.tab];
     app.innerHTML = `
-      ${hideBar ? "" : `<header class="bar solid-on-scroll">${sub ? `<button class="ib" data-back aria-label="Back">${ic("back", 24, 2)}</button>` : `<span class="brandname">Yogenza<small>by Hariom</small></span>`}<h1>${title}</h1><button class="ib end" data-toast="Help: WhatsApp the team" aria-label="Help">${ic("help", 24)}</button></header>`}
-      <main id="main"><div class="screen">${body}</div></main>
-      ${sub === "room" ? "" : `<nav class="tabs">${TABS.map(([k, l, i]) => `<button class="tab ${k === "home" ? "center" : ""} ${S.tab === k && !sub ? "on" : ""}" data-tab="${k}"><span class="pi">${ic(i, k === "home" ? 28 : 24)}</span><span>${l}</span></button>`).join("")}</nav>`}
-      ${proto()}`;
-    const m = $("#main"); const bar = $(".bar");
-    if (m && bar) m.addEventListener("scroll", () => bar.classList.toggle("solid", m.scrollTop > 24), { passive: true });
+      <header class="bar"><h1>${TITLE[S.tab]}</h1>${bi ? `<button class="ib" data-toast="${bi[1]}" aria-label="${bi[0]}">${ic(bi[0], 24)}${S.tab === "today" ? '<span class="pip"></span>' : ""}</button>` : ""}</header>
+      <main id="main"><div class="screen">${{ today, schedule, replays, progress, me }[S.tab]()}</div></main>
+      <nav class="tabs">${TABS.map(([k, l, i]) => `<button class="tab ${k === "today" ? "center" : ""} ${S.tab === k ? "on" : ""}" data-tab="${k}"><span class="pi">${i ? ic(i, 24) : octo()}</span><span>${l}</span></button>`).join("")}</nav>
+      ${S.layer ? { wait, room, done, player }[S.layer]() : ""}`;
+    if (S.layer === "room" && S.cam) attachCam();
   }
-  const proto = () => "";
+  async function attachCam() {
+    const v = document.querySelector("[data-self]"); if (!v) return;
+    try { if (!stream) stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false }); v.srcObject = stream; }
+    catch { S.cam = false; toast("Camera not available: allow it in Settings"); render(); }
+  }
+  function stopCam() { if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; } }
+  let wake = null;
+  async function keepAwake(on) { try { if (on && "wakeLock" in navigator) wake = await navigator.wakeLock.request("screen"); else if (wake) { await wake.release(); wake = null; } } catch {} }
+
+  // live tickers: countdowns, breathing cue, elapsed time
+  setInterval(() => {
+    const left = DEMO.at - Date.now();
+    document.querySelectorAll("[data-count]").forEach((el) => (el.textContent = mmss(left)));
+    const el = document.querySelector("[data-elapsed]"); if (el && S.joinedAt) el.textContent = mmss(Date.now() - S.joinedAt);
+    const cue = document.querySelector("[data-cue]"); if (cue) cue.textContent = (Math.floor(((performance.now() - cueStart) / 4000)) % 2) ? "Breathe out" : "Breathe in";
+  }, 250);
+  let cueStart = 0;
+
   let toastT;
   function toast(msg) {
-    let t = $(".toastx"); if (!t) { t = document.createElement("div"); t.className = "toastx"; t.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));background:#FBF8F3;color:#2A162B;padding:12px 18px;border-radius:8px;font-weight:700;font-size:14px;z-index:70;box-shadow:0 4px 12px rgba(0,0,0,.3);max-width:calc(100% - 32px)"; document.body.appendChild(t); }
+    let t = document.querySelector(".toast"); if (!t) { t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
     t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 2200);
   }
 
   document.addEventListener("click", (e) => {
-    const el = e.target.closest("[data-tab],[data-go],[data-back],[data-course],[data-step],[data-day],[data-toast],[data-signout]");
-    if (!el || el.disabled) return;
-    if (el.dataset.step) { if (el.dataset.step === "in") { S.signedIn = true; S.tab = "home"; } else S.step = el.dataset.step; }
-    else if (el.dataset.tab) { S.tab = el.dataset.tab; S.sub = null; }
-    else if (el.dataset.go) { if (el.dataset.go === "lesson") S.prev = S.sub && S.sub.startsWith("course:") ? S.sub : null; S.sub = el.dataset.go; }
-    else if (el.dataset.course) S.sub = "course:" + el.dataset.course;
-    else if (el.hasAttribute("data-back")) S.sub = S.sub === "lesson" && S.prev ? S.prev : null;
-    else if (el.dataset.day) S.day = Number(el.dataset.day);
-    else if (el.hasAttribute("data-signout")) { S.signedIn = false; S.step = "start"; S.sub = null; }
-    else if (el.dataset.toast) { toast(el.dataset.toast); return; }
+    const el = e.target.closest("button"); if (!el || el.disabled) return;
+    const d = el.dataset;
+    if (d.step) { if (d.step === "in") { S.signedIn = true; try { localStorage.setItem("yz-in", "1"); } catch {} } else S.step = d.step; }
+    else if (d.tab) { S.tab = d.tab; S.layer = null; const m = $("#main"); if (m) m.scrollTop = 0; }
+    else if (d.layer) {
+      S.layer = d.layer;
+      if (d.layer === "wait") cueStart = performance.now();
+      if (d.layer === "room") { S.joinedAt = Date.now(); S.hand = false; S.chat = false; keepAwake(true); }
+    }
+    else if ("leave" in d) { stopCam(); S.cam = false; keepAwake(false); S.layer = "done"; S.streak = 15; S.feel = null; }
+    else if ("close" in d) { S.layer = null; }
+    else if ("cam" in d) { S.cam = !S.cam; if (!S.cam) stopCam(); }
+    else if ("hand" in d) { S.hand = !S.hand; if (S.hand) toast("Your teacher can see your raised hand"); }
+    else if ("chat" in d) { S.chat = !S.chat; }
+    else if (d.feel) { S.feel = d.feel; }
+    else if (d.book) { const k = d.book; if (S.booked.has(k)) { S.booked.delete(k); toast("Booking cancelled"); } else { S.booked.add(k); toast("Booked. We'll remind you 15 min before"); } }
+    else if (d.day) { S.day = Number(d.day); }
+    else if (d.style) { S.style = d.style; }
+    else if (d.replay) { S.replay = Number(d.replay); S.layer = "player"; }
+    else if ("signout" in d) { S.signedIn = false; S.step = "start"; S.tab = "today"; try { localStorage.removeItem("yz-in"); } catch {} }
+    else if (d.toast) { toast(d.toast); return; }
+    else return;
+    const m = $("#main"); const y = m ? m.scrollTop : 0;
     render();
-    const m = $("#main"); if (m) m.scrollTop = 0;
+    const m2 = $("#main"); if (m2 && !d.tab) m2.scrollTop = y;
   });
+
   render();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
