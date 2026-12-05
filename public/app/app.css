@@ -1,16 +1,16 @@
-/* Yogenza app prototype: "Nordic Biophilic Clay & Sage" (owner's choice, 2026-12-05). */
-:root {
-  --canvas: #F3EFEA;      /* warm travertine stone */
-  --surface: #FAF8F5;     /* soft chalk cream */
-  --sage: #4A6356;        /* muted eucalyptus sage */
-  --sage-deep: #3D5347;
-  --sage-soft: #DFE6E1;
-  --clay: #B86B4B;        /* terracotta clay: streaks, badges */
-  --clay-btn: #A65A3B;    /* darker clay so white button text passes contrast */
-  --clay-soft: #F3E1D8;
-  --ink: #262926;         /* deep moss charcoal */
-  --muted: #6B706B;       /* muted slate sage */
-  --line: #E5DFD7;
+/* Yogenza app. Light: "Deodar & Turmeric", dark: "Ganga Mist & Brass" (owner, 2026-12-05; both from Gemini). Earlier look "Clay & Sage" = ?theme=sage. */
+:root { /* LIGHT = "Deodar & Turmeric" (owner, 2026-12-05). Variable names kept from the first design. */
+  --canvas: #F5F5F0;      /* unbleached khadi */
+  --surface: #FFFFFF;
+  --sage: #2F523E;        /* primary: Himalayan deodar cedar */
+  --sage-deep: #1C3627;
+  --sage-soft: #E4EFE8;
+  --clay: #C98A1C;        /* accent: turmeric */
+  --clay-btn: #965F0A;    /* buttons: white text passes 5.3:1 */
+  --clay-soft: #FBF2DF;
+  --ink: #1B241E;
+  --muted: #59665D;
+  --line: #E0E2DA;
   --night: #1B1E1C;       /* live room */
   --r: 20px;
   --shadow: 0 1px 2px rgba(38, 41, 38, .04), 0 6px 18px rgba(38, 41, 38, .06);
@@ -512,7 +512,15 @@ a.item { color: inherit; text-decoration: none; }
 a.btn { text-decoration: none; }
 .addon .grow > .badge { justify-self: start; }
 
-/* ================= style trials (owner, 2026-12-05): open /app/?theme=<name>, ?theme=sage to go back ================= */
+/* ================= DARK = "Ganga Mist & Brass" (data-mode set by the Appearance setting; system follows the phone) */
+html[data-mode="dark"] {
+  --canvas: #121717; --surface: #1B2121; --sage: #528C8F; --sage-deep: #D5ECEE; --sage-soft: #1E2D2F;
+  --clay: #D1A45B; --clay-btn: #9C6C26; --clay-soft: #2B2114; --ink: #EAEFEF; --muted: #839799; --line: #293435;
+  --shadow: 0 1px 0 rgba(255, 255, 255, .03), 0 8px 24px rgba(0, 0, 0, .35); color-scheme: dark;
+}
+html[data-skin="sage"] { --canvas: #F3EFEA; --surface: #FAF8F5; --sage: #4A6356; --sage-deep: #3D5347; --sage-soft: #DFE6E1; --clay: #B86B4B; --clay-btn: #A65A3B; --clay-soft: #F3E1D8; --ink: #262926; --muted: #6B706B; --line: #E5DFD7; }
+
+/* ================= style trials (owner, 2026-12-05): open /app/?theme=<name>, ?theme=default to go back ================= */
 html[data-skin="zen"] { /* Swiss-Japanese Zen: ink, white, burnt saffron (brand direction 1) */
   --canvas: #F6F6F4; --surface: #FFFFFF; --sage: #141414; --sage-deep: #000000; --sage-soft: #ECECEA;
   --clay: #D96B27; --clay-btn: #B9531A; --clay-soft: #FBE5D6; --ink: #141414; --muted: #6E6E6E; --line: #E3E3E0;
@@ -575,3 +583,5 @@ html[data-skin="gemv-earth"] { --canvas: #FDF9F3; --surface: #FFFFFF; --sage: #4
 html[data-skin="gemv-earth-d"] { --canvas: #120D0A; --surface: #201712; --sage: #A18063; --sage-deep: #FDF5EE; --sage-soft: #382619; --clay: #FF533D; --clay-btn: #CC2310; --clay-soft: #4A130D; --ink: #FAF6F2; --muted: #A89584; --line: #3D2D24; --shadow: 0 1px 0 rgba(255,255,255,.03), 0 8px 24px rgba(0,0,0,.35); }
 html[data-skin="gemv-prana"] { --canvas: #F0F6F3; --surface: #FFFFFF; --sage: #055C41; --sage-deep: #002B1D; --sage-soft: #D3ECE0; --clay: #E04C1B; --clay-btn: #B22D04; --clay-soft: #FEE8E1; --ink: #0A1C16; --muted: #436357; --line: #CEE4DB; }
 html[data-skin="gemv-prana-d"] { --canvas: #06110D; --surface: #0E1F1A; --sage: #12A176; --sage-deep: #DBFCEF; --sage-soft: #083325; --clay: #FF6633; --clay-btn: #D63908; --clay-soft: #42180A; --ink: #EBFDF7; --muted: #709E8E; --line: #1C382F; --shadow: 0 1px 0 rgba(255,255,255,.03), 0 8px 24px rgba(0,0,0,.35); }
+html[data-dark] .opt.on .rd, html[data-dark] .pcard.on .tick { border-color: var(--sage); }
+html[data-dark] .pcard.on .tick { background: var(--sage); }

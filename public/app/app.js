@@ -242,9 +242,22 @@
   // ===================================================================== UI state
   const params = new URLSearchParams(location.search);
   // style trials: ?theme=zen | himalaya | marigold | tulsi | dusk (sage = the chosen Clay & Sage). Remembered on this phone.
-  (() => { const ok = (t) => /^(sage|zen|himalaya|marigold|tulsi|dusk|gpt-[a-z]+(-d)?|gemv?-[a-z]+(-d)?)$/.test(t || ""); let t = params.get("theme"); try { if (ok(t)) localStorage.setItem("yz-skin", t); t = localStorage.getItem("yz-skin"); } catch {}
-    if (!ok(t) || t === "sage") return; const h = document.documentElement; h.dataset.skin = t; if (t === "dusk" || t.endsWith("-d")) h.dataset.dark = "";
-    const m = document.querySelector('meta[name="theme-color"]'); const bg = getComputedStyle(h).getPropertyValue("--canvas").trim(); if (m && bg) m.content = bg; })();
+  // Look: Light ("Deodar & Turmeric") / Dark ("Ganga Mist & Brass") / System (follows the phone), saved on this phone.
+  // Style trials (?theme=gpt-jade etc.) override it until ?theme=default.
+  const SKIN_OK = (t) => /^(sage|zen|himalaya|marigold|tulsi|dusk|gpt-[a-z]+(-d)?|gemv?-[a-z]+(-d)?)$/.test(t || "");
+  const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+  const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
+  const darkMQ = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
+  function applyLook() {
+    const h = document.documentElement, skin = lsGet("yz-skin"), ap = lsGet("yz-appearance") || "system";
+    delete h.dataset.skin; delete h.dataset.mode; delete h.dataset.dark;
+    if (SKIN_OK(skin)) { h.dataset.skin = skin; if (skin === "dusk" || skin.endsWith("-d")) h.dataset.dark = ""; }
+    else if (ap === "dark" || (ap === "system" && darkMQ && darkMQ.matches)) { h.dataset.mode = "dark"; h.dataset.dark = ""; }
+    const m = document.querySelector('meta[name="theme-color"]'), bg = getComputedStyle(h).getPropertyValue("--canvas").trim(); if (m && bg) m.content = bg;
+  }
+  { const t = params.get("theme"); if (t === "default" || t === "off") lsSet("yz-skin", null); else if (SKIN_OK(t)) lsSet("yz-skin", t); }
+  applyLook();
+  if (darkMQ) (darkMQ.addEventListener ? darkMQ.addEventListener("change", applyLook) : darkMQ.addListener(applyLook));
   const S = {
     auth: "start", join: params.get("join") === "teacher", js: 0, f: {}, err: "", sheet: null,
     tab: null, layer: null, tid: null, rid: null, day: 0, style: "All", seg: "classes", aseg: "apps", rseg: "open", rsubj: "Hatha",
@@ -478,7 +491,7 @@
     ${u.parent ? `<p class="sub">Parent: ${esc(u.parent.name)} gets a copy of bookings and receipts.</p>` : ""}
     <section class="card"><b>Receipts</b>${sales().filter((x) => x.uid === u.id).sort((a, b) => b.at - a.at).map((x) => `<div class="rev"><div class="row"><span class="grow">${x.item === "replay" ? "Replays add-on" : (plan(x.item) || { name: x.item }).name}</span><b>${money(x.amount, x.cur || "INR")}</b></div><span class="hint">${fmtDate(x.at)} · ${x.ref} · test payment</span></div>`).join("") || '<p class="sub" style="margin-top:6px">Nothing bought yet.</p>'}</section>
     <section class="card menu">${srow("me", "Edit profile", u.parent ? "Name and parent's details" : "Your name", "profile")}${row("cal", "My bookings", `${Object.keys(bookings(u)).length} booked`, 'data-a="tab" data-v="schedule"')}${srow("star", "My reviews and reports", `${mine} reviews · ${reps} reports`, "myrev")}</section>
-    <section class="card menu">${srow("bell", "Notifications", notifySum(u), "notify")}${srow("globe", "Time zone", myTz(), "tz")}${srow("shield", "Account and password", u.provider === "google" ? "Google sign-in" : "Email and password", "account")}</section>
+    <section class="card menu">${srow("bell", "Notifications", notifySum(u), "notify")}${srow("eye", "Appearance", ({ system: "System", light: "Light", dark: "Dark" })[lsGet("yz-appearance") || "system"], "appearance")}${srow("globe", "Time zone", myTz(), "tz")}${srow("shield", "Account and password", u.provider === "google" ? "Google sign-in" : "Email and password", "account")}</section>
     <section class="card menu">${lrow("help", "Help on WhatsApp", `${HELP_WA} · in English`, WA_LINK)}${lrow("leaf", "Come to Rishikesh", "Trainings and retreats at Hariom Yoga Vidya School", "https://hariomyogavidyaschool.com/")}${srow("file", "Terms and privacy", "", "legal")}${row("play", "Replay the app tour", "", 'data-a="retour"')}</section>
     <button class="btn ghost" data-a="signout">${ic("out", 20)}Sign out</button><p class="proto">Test version · sample data</p>`;
   }
@@ -537,7 +550,7 @@
   const lrow = (icn, t, s, href) => `<a class="item" href="${href}" target="_blank" rel="noopener"><span class="di">${ic(icn, 20)}</span><span><div class="t">${t}</div><div class="s">${s}</div></span><span class="chev">${ic("chev", 20)}</span></a>`;
   const srow = (icn, t, s, page) => row(icn, t, s, `data-a="set" data-v="${page}"`);
   const togRow = (k, t, s) => { const on = prefs(me())[k]; return `<div class="check"><span><b>${t}</b><div class="sub">${s}</div></span><button class="tog ${on ? "on" : ""}" data-a="pref" data-k="${k}" aria-label="${esc(t)}" aria-pressed="${on}"></button></div>`; };
-  const SET_TITLES = { details: "Personal details", notify: "Notifications", tz: "Time zone", account: "Account and password", away: "Take a break", rules: "Teaching guidelines", myrev: "My reviews and reports", profile: "Edit profile", legal: "Terms and privacy", users: "All users" };
+  const SET_TITLES = { appearance: "Appearance", details: "Personal details", notify: "Notifications", tz: "Time zone", account: "Account and password", away: "Take a break", rules: "Teaching guidelines", myrev: "My reviews and reports", profile: "Edit profile", legal: "Terms and privacy", users: "All users" };
   const err1 = () => (S.err ? `<p class="err" role="alert">${esc(S.err)}</p>` : "");
   function setView() {
     const u = me(), t = u.tid ? TT(u.tid) : null, f = S.f, k = S.set;
@@ -562,6 +575,11 @@
       ${u.role === "admin" ? `<p class="sec">Admin</p><section class="card" style="padding:6px 18px">${togRow("nbook", "New teacher applications", "As soon as someone applies")}${togRow("nrep", "New reports", "When a student reports a class")}</section>` : ""}
       <p class="sec">How</p><section class="card" style="padding:6px 18px">${togRow("push", "Phone notifications", "On this phone, once the app is on your home screen")}${togRow("email", "Email", esc(u.email))}${u.role === "student" ? togRow("news", "News and offers", "New teachers, workshops, retreats in Rishikesh. Rarely.") : ""}</section>
       <p class="hint">Saved on this phone in the test version. Real notifications come with the live build.</p>`;
+    if (k === "appearance") { const ap = lsGet("yz-appearance") || "system", skin = lsGet("yz-skin");
+      const o = (v, t, d) => `<button class="opt ${ap === v ? "on" : ""}" data-a="setappear" data-v="${v}"><span><b>${t}</b><span class="sub" style="display:block">${d}</span></span><span class="rd"></span></button>`;
+      body = `${o("system", "System", "Follows your phone: light by day, dark at night if your phone does")}${o("light", "Light", "Deodar & Turmeric: cedar green, turmeric, khadi white")}${o("dark", "Dark", "Ganga Mist & Brass: river slate and brass, easy on the eyes")}
+        ${SKIN_OK(skin) ? `<div class="nudge"><span class="grow"><b>A trial style is on</b><span>${esc(skin)}. Your choice above shows once you go back to the standard look.</span></span><button class="chip on" data-a="clearskin">Standard look</button></div>` : ""}
+        <p class="hint">Saved on this phone.</p>`; }
     if (k === "tz") { const cur = (u.prefs && u.prefs.tz) || ""; body = `<p class="sub">Class times show in this time zone. India time is always shown too.</p>
       <button class="opt ${!cur ? "on" : ""}" data-a="settz" data-v=""><span><b>Automatic</b><span class="sub" style="display:block">From this phone: ${esc(tz)}</span></span><span class="rd"></span></button>
       ${TZS.filter((z) => z !== tz).map((z) => `<button class="opt ${cur === z ? "on" : ""}" data-a="settz" data-v="${z}"><span>${z.replace(/_/g, " ").replace("/", " · ")}</span><span class="rd"></span></button>`).join("")}`; }
@@ -772,7 +790,7 @@
     const cb = (c) => ({ verified: '<span class="badge ok">Verified</span>', review: '<span class="badge warn">Checking</span>', rejected: '<span class="badge bad">Rejected</span>' }[c.status]);
     return `<section class="card row">${av(t, "lg")}<div class="grow"><b style="font-size:18px">${esc(t.name)}</b><p class="sub">${esc(me().email)}</p><div style="margin-top:6px">${statusBadge(t)}${t.away ? ' <span class="badge warn">On a break</span>' : ""}</div></div></section>
       ${t.status === "approved" ? `<button class="btn ghost" data-a="tprof" data-t="${t.id}">${ic("eye", 20)}See my public profile</button>` : ""}
-      <section class="card menu">${srow("me", "Personal details", [t.city, t.langs].filter(Boolean).join(" · ") || "Name, photo, city, languages, subjects", "details")}${srow("bell", "Notifications", notifySum(me()), "notify")}${srow("globe", "Time zone", myTz(), "tz")}${t.status === "approved" ? srow("leaf", "Take a break", t.away ? "On: your classes are hidden" : "Pause your classes for a while", "away") : ""}${srow("shield", "Account and password", me().provider === "google" ? "Google sign-in" : "Email and password", "account")}</section>
+      <section class="card menu">${srow("me", "Personal details", [t.city, t.langs].filter(Boolean).join(" · ") || "Name, photo, city, languages, subjects", "details")}${srow("bell", "Notifications", notifySum(me()), "notify")}${srow("eye", "Appearance", ({ system: "System", light: "Light", dark: "Dark" })[lsGet("yz-appearance") || "system"], "appearance")}${srow("globe", "Time zone", myTz(), "tz")}${t.status === "approved" ? srow("leaf", "Take a break", t.away ? "On: your classes are hidden" : "Pause your classes for a while", "away") : ""}${srow("shield", "Account and password", me().provider === "google" ? "Google sign-in" : "Email and password", "account")}</section>
       <section class="card form"><b>Bio</b><textarea class="inp area" data-f="bio" maxlength="600">${esc(bio)}</textarea><button class="btn sage sm" data-a="savebio">Save bio</button></section>
       ${videoEdit(t.video, t.id, "video2")}
       <section class="card"><div class="row"><b class="grow">Subjects</b><button class="link" data-a="set" data-v="details">Edit</button></div><div class="tags" style="margin-top:8px">${t.subjects.map((s) => `<span class="pill soft">${s}</span>`).join("")}</div></section>
@@ -870,7 +888,7 @@
     const u = me();
     return `<section class="card row"><span class="av lg ini">YA</span><div><b style="font-size:18px">${esc(u.name)}</b><p class="sub">${esc(u.email)} · ${u.title || "Admin"}</p></div></section>
       <p class="sec">Team</p><section class="card menu">${DB.users.filter((x) => x.role === "admin").map((x) => `<div class="qrow"><span class="av ini">${ini(x.name)}</span><span><div class="t">${esc(x.name)}</div><div class="sub">${esc(x.email)}</div></span><span class="badge hariom">${x.title || "Admin"}</span></div>`).join("")}<button class="qrow" data-a="sheet" data-v="invite"><span class="av ini">${ic("plus", 20)}</span><span><div class="t">Invite a team member</div><div class="sub">Admin, Support or Reviewer</div></span><span></span></button></section>
-      <section class="card menu">${srow("users", "All users", `${DB.users.length} accounts · search, reset password, close`, "users")}${srow("bell", "Notifications", "Applications and reports", "notify")}${srow("shield", "Account and password", "", "account")}${row("play", "Replay the app tour", "", 'data-a="retour"')}${row("trash", "Reset demo data", "Back to the starting sample data", 'data-a="reset"')}</section>
+      <section class="card menu">${srow("users", "All users", `${DB.users.length} accounts · search, reset password, close`, "users")}${srow("bell", "Notifications", "Applications and reports", "notify")}${srow("eye", "Appearance", ({ system: "System", light: "Light", dark: "Dark" })[lsGet("yz-appearance") || "system"], "appearance")}${srow("shield", "Account and password", "", "account")}${row("play", "Replay the app tour", "", 'data-a="retour"')}${row("trash", "Reset demo data", "Back to the starting sample data", 'data-a="reset"')}</section>
       <button class="btn ghost" data-a="signout">${ic("out", 20)}Sign out</button>`;
   }
 
@@ -1159,6 +1177,8 @@
     demoreplays: () => { me().replays = true; save(); toast("Replays add-on turned on"); },
     // settings
     set: (d) => { S.set = d.v; S.layer = "set"; S.f = {}; S.err = ""; },
+    setappear: (d) => { lsSet("yz-appearance", d.v); applyLook(); },
+    clearskin: () => { lsSet("yz-skin", null); applyLook(); toast("Back to the standard look"); },
     pref: (d) => { const p = prefs(me()); p[d.k] = !p[d.k]; save(); },
     settz: (d) => { prefs(me()).tz = d.v; save(); toast(d.v ? `Times now in ${d.v}` : "Times follow this phone again"); },
     dsubj: (d) => { const cur = S.f.subjects || myT().subjects; S.f.subjects = cur.includes(d.s) ? cur.filter((x) => x !== d.s) : [...cur, d.s]; },
