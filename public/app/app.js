@@ -1,6 +1,11 @@
-/* Yogenza app prototype (by Hariom Yoga Vidya School). Sample data, nothing is saved.
-   Live classes first. Tabs: Schedule | Replays | TODAY | Progress | Me.
-   Design: "Nordic Biophilic Clay & Sage". Mascot: the octopus (8 arms = 8 limbs). */
+/* Yogenza app prototype (by Hariom Yoga Vidya School). SAMPLE DATA ONLY.
+   Three kinds of user, each with their own app:
+     student  Schedule | Replays | TODAY | Progress | Me
+     teacher  Home | Classes | Reviews | Profile      (joins only through ?join=teacher, never from the login screen)
+     admin    Overview | Teachers | Reports | Team    (accounts are created by the owner, never self-registered)
+   Everything is kept in this browser (localStorage) so the flows can be tried end to end on one phone:
+   a teacher applies, the admin approves, a student reviews or reports, the ranking moves.
+   The real build must enforce every role on the server; nothing here is security. */
 (() => {
   const $ = (s) => document.querySelector(s);
   const P = {
@@ -8,10 +13,18 @@
     replay: "M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z M10 9v6l5-3z",
     progress: "M5 20V11 M12 20V4 M19 20v-6",
     me: "M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8z M4.5 20.5c1.2-3.8 4-5.5 7.5-5.5s6.3 1.7 7.5 5.5",
+    home: "M4 10.5 12 4l8 6.5V20H4z M10 20v-5h4v5",
+    star: "M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z",
+    flag: "M5 21V4 M5 4h11l-2 4 2 4H5",
+    shield: "M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z M8.5 12l2.5 2.5 4.5-5",
+    inbox: "M4 13l2.5-8h11L20 13v6H4z M4 13h5l1 2h4l1-2h5",
+    team: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M2.5 20c.8-3.3 3.3-5 6.5-5s5.7 1.7 6.5 5 M16 4.3a3.5 3.5 0 0 1 0 6.4 M18 15.3c1.7.7 3 2.2 3.5 4.7",
     play: "M8 5.5v13l11-6.5z",
     chev: "M9 6l6 6-6 6",
+    back: "M15 5l-7 7 7 7",
     x: "M6 6l12 12 M18 6L6 18",
     check: "M5 12.5l4.5 4.5L19 7.5",
+    plus: "M12 5v14 M5 12h14",
     bell: "M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9 M10 20a2 2 0 0 0 4 0",
     clock: "M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z M12 7v5l3 2",
     users: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M2.5 20c.8-3.3 3.3-5 6.5-5s5.7 1.7 6.5 5 M16 4.3a3.5 3.5 0 0 1 0 6.4 M18 15.3c1.7.7 3 2.2 3.5 4.7",
@@ -20,294 +33,629 @@
     hand: "M8 13V5.5a1.5 1.5 0 0 1 3 0V11 M11 10V4.5a1.5 1.5 0 0 1 3 0V11 M14 10.5V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7c-2.5 0-4-1.2-5.3-3L3 15.2a1.5 1.5 0 0 1 2.4-1.8L8 16",
     chat: "M4 5h16v11H9l-5 4z",
     phone: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z",
-    card: "M5.5 5.5h13A2.5 2.5 0 0 1 21 8v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16V8a2.5 2.5 0 0 1 2.5-2.5z M3 10h18",
     globe: "M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z M3 12h18 M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z",
     help: "M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.7.4-1.2.9-1.2 1.7v.4 M12 17h.01",
     out: "M14 4h5v16h-5 M10 8l-4 4 4 4 M6 12h9",
     leaf: "M5 19c0-8 5-13 14-14 0 9-5 14-13 14z M5 19l8-8",
+    file: "M6 3h8l4 4v14H6z M14 3v4h4",
+    upload: "M12 16V4 M7 9l5-5 5 5 M5 20h14",
+    trash: "M5 7h14 M10 11v6 M14 11v6 M7 7l1 13h8l1-13 M9 7V4h6v3",
+    eye: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z",
+    rank: "M8 21h8 M12 17v4 M7 4h10v5a5 5 0 0 1-10 0z M7 6H4v1a3 3 0 0 0 3 3 M17 6h3v1a3 3 0 0 1-3 3",
   };
   const ic = (n, s = 22, w = 1.7) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+  const star = (on, s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" class="${on ? "" : "off"}" fill="currentColor" aria-hidden="true"><path d="${P.star}"/></svg>`;
+  const stars = (v, s = 14) => `<span class="stars" aria-label="${v.toFixed(1)} out of 5">${[1, 2, 3, 4, 5].map((i) => star(v >= i - 0.25, s)).join("")}</span>`;
   const octo = (cls = "", c = "", st = "") => `<span class="octo ${cls}" style="${c ? `--c:${c};` : ""}${st}" aria-hidden="true"></span>`;
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const ini = (n) => n.split(" ").filter((w) => !/^(yogi|yogini)$/i.test(w)).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+  const av = (t, cls = "", st = "") => t.photo ? `<img class="av ${cls}" src="${t.photo}" alt="" style="${st}">` : `<span class="av ini ${cls}" style="${st}">${ini(t.name)}</span>`;
+  const short = (n) => { const p = n.trim().split(/\s+/); return p[0] + (p[1] ? " " + p[1][0] + "." : ""); };
+  const day = 864e5;
+  const fmtDate = (ts) => new Date(ts).toLocaleDateString([], { day: "numeric", month: "short" });
+  const ago = (ts) => { const d = Math.round((Date.now() - ts) / day); return d <= 0 ? "Today" : d === 1 ? "Yesterday" : `${d} days ago`; };
 
-  // ---------- sample data ----------
-  const ME = { name: "Elena", full: "Elena Rossi", email: "elena@example.com" };
-  const T = {
-    lakhi: ["Yogi Lakhi Ram", "img/t/lakhi.webp"],
-    pramod: ["Yogi Pramod Sahoo", "img/t/pramod.webp"],
-    pooja: ["Yogini Pooja", "img/t/pooja.webp"],
-    abhishek: ["Yogi Abhishek Negi", "img/t/abhishek.webp"],
-    devendra: ["Yogi Devendra", "img/t/devendra.webp"],
-    barinder: ["Barinder Pal Singh", "img/t/barinder.webp"],
-  };
-  // Sample weekly timetable in India time (IST). days: 0 = Sunday.
-  const SLOTS = [
-    { id: "hatha", h: 6.5, t: "Traditional Hatha Yoga", style: "Hatha", len: 60, lvl: "All levels", tc: "lakhi", days: [1, 2, 3, 4, 5, 6], cap: 30 },
-    { id: "pran", h: 8, t: "Pranayama & Meditation", style: "Pranayama", len: 45, lvl: "All levels", tc: "pramod", days: [1, 2, 3, 4, 5, 6], cap: 40 },
-    { id: "yin", h: 12.5, t: "Yin Yoga & Yoga Nidra", style: "Yin", len: 60, lvl: "Gentle", tc: "pooja", days: [1, 2, 3, 4, 5], cap: 30 },
-    { id: "ash", h: 19, t: "Ashtanga Vinyasa Flow", style: "Ashtanga", len: 60, lvl: "Intermediate", tc: "devendra", days: [1, 2, 3, 4, 5], cap: 25 },
-    { id: "phil", h: 19, t: "Yoga Philosophy Circle", style: "Philosophy", len: 60, lvl: "All levels", tc: "barinder", days: [6], cap: 40 },
-  ];
-  const STYLES = ["All", "Hatha", "Pranayama", "Yin", "Ashtanga", "Philosophy"];
-  const REPLAYS = [
-    { t: "Traditional Hatha Yoga", tc: "lakhi", len: 60, ago: 1, left: 6 },
-    { t: "Pranayama & Meditation", tc: "pramod", len: 45, ago: 1, left: 6 },
-    { t: "Yin Yoga & Yoga Nidra", tc: "pooja", len: 60, ago: 2, left: 5 },
-    { t: "Ashtanga Vinyasa Flow", tc: "devendra", len: 60, ago: 3, left: 4 },
-  ];
-  const COURSES = [
-    { t: "Yoga for Beginners: 30 days", tc: "abhishek", pct: 40, n: "12 of 30 lessons" },
-    { t: "The Breath: a Pranayama course", tc: "pramod", pct: 100, n: "Completed" },
-  ];
-  const LIMBS = [["Yama", "Ethics with others"], ["Niyama", "Discipline with yourself"], ["Asana", "Posture"], ["Pranayama", "Breath"], ["Pratyahara", "Turning inward"], ["Dharana", "Concentration"], ["Dhyana", "Meditation"], ["Samadhi", "Stillness"]];
+  // ===================================================================== sample database
+  const SUBJECTS = ["Hatha", "Ashtanga", "Yin", "Pranayama", "Meditation", "Philosophy"];
+  const PW = "yoga1234";
+  function seed() {
+    const now = Date.now();
+    const T = (id, name, photo, hariom, city, years, stats, classes, bio, extra = {}) => ({
+      id, name, photo, hariom, city, years, stats, classes, bio, subjects: Object.keys(stats), status: "approved", boost: 0, suspended: false,
+      langs: "English, Hindi", certs: [{ name: "200 Hour YTTC certificate.pdf", size: 412000, status: "verified" }, { name: "Yoga Alliance E-RYT.pdf", size: 230000, status: "verified" }], applied: now - 400 * day, ...extra,
+    });
+    const teachers = {
+      lakhi: T("lakhi", "Yogi Lakhi Ram", "img/t/lakhi.webp", true, "Rishikesh, India", 15, { Hatha: [142, 4.92], Ashtanga: [38, 4.85] }, 410, "Traditional Hatha in the Rishikesh way: steady, precise, with the breath leading every posture."),
+      pramod: T("pramod", "Yogi Pramod Sahoo", "img/t/pramod.webp", true, "Rishikesh, India", 20, { Pranayama: [168, 4.95], Meditation: [97, 4.93], Philosophy: [60, 4.9] }, 520, "Founder and Head Teacher of Hariom Yoga Vidya School. Breath first, then everything else."),
+      pooja: T("pooja", "Yogini Pooja", "img/t/pooja.webp", true, "Rishikesh, India", 9, { Yin: [121, 4.88], Meditation: [44, 4.8] }, 300, "Slow, quiet practice: Yin, Yoga Nidra and the art of resting well."),
+      devendra: T("devendra", "Yogi Devendra", "img/t/devendra.webp", true, "Rishikesh, India", 11, { Ashtanga: [96, 4.84], Hatha: [40, 4.78] }, 260, "Ashtanga Vinyasa with clear counting and honest modifications for every body."),
+      abhishek: T("abhishek", "Yogi Abhishek Negi", "img/t/abhishek.webp", true, "Rishikesh, India", 8, { Hatha: [70, 4.8], Ashtanga: [30, 4.75] }, 180, "Strong foundations for beginners: alignment you can feel, at your own pace."),
+      barinder: T("barinder", "Barinder Pal Singh", "img/t/barinder.webp", true, "Rishikesh, India", 12, { Philosophy: [55, 4.9], Meditation: [20, 4.85] }, 120, "The Yoga Sutras and the Gita, made practical for modern life."),
+      maya: T("maya", "Maya Fernandes", "", false, "Lisbon, Portugal", 7, { Yin: [64, 4.93], Meditation: [30, 4.9] }, 140, "Yin and meditation teacher trained in Rishikesh. Gentle evenings for European time zones.", { langs: "English, Portuguese", applied: now - 120 * day }),
+      arjun: T("arjun", "Arjun Mehta", "", false, "Bengaluru, India", 6, { Ashtanga: [48, 4.7], Hatha: [22, 4.6] }, 110, "Dynamic Ashtanga for early risers.", { applied: now - 90 * day }),
+      sofia: T("sofia", "Sofia Lind", "", false, "Stockholm, Sweden", 5, { Meditation: [36, 4.86], Pranayama: [12, 4.7] }, 70, "Calm, guided meditation and breathwork for busy minds.", { langs: "English, Swedish", applied: now - 60 * day }),
+      daniel: T("daniel", "Daniel Okoro", "", false, "Lagos, Nigeria", 4, { Hatha: [0, 0], Meditation: [0, 0] }, 0, "Hatha and meditation teacher. I trained in Rishikesh in 2022 and have taught online for two years, mostly to students in West Africa and the UK.", { status: "pending", langs: "English, Yoruba", applied: now - 1 * day, certs: [{ name: "200hr-YTTC-Rishikesh-2022.pdf", size: 518000, status: "review" }, { name: "First-aid-certificate.pdf", size: 190000, status: "review" }], video: "https://youtu.be/example" }),
+      priya: T("priya", "Priya Nair", "", false, "Kochi, India", 3, { Yin: [0, 0], Pranayama: [0, 0] }, 0, "Yin and pranayama for stress and sleep.", { status: "pending", langs: "English, Malayalam", applied: now - 3 * day, certs: [{ name: "RYT-200.pdf", size: 350000, status: "review" }] }),
+    };
+    const c = (tid, type, note, ageDays, status, cls) => ({ id: "c" + Math.random().toString(36).slice(2, 8), tid, type, note, at: now - ageDays * day, status, cls, by: ["Anna K.", "Mark T.", "Lucía R.", "Tom W.", "Aiko S."][Math.floor(Math.random() * 5)] });
+    const complaints = [
+      c("arjun", "Poor connection", "Video froze four times, could not follow the sequence.", 0.2, "open", "Ashtanga Vinyasa Flow"),
+      c("devendra", "Teacher late", "Class started 10 minutes late.", 1, "open", "Ashtanga Vinyasa Flow"),
+      c("arjun", "Poor connection", "Sound kept cutting out.", 6, "upheld", "Ashtanga Vinyasa Flow"),
+      c("arjun", "Poor connection", "Frozen video for most of the class.", 12, "upheld", "Hatha Basics"),
+      c("arjun", "Teacher late", "Started 15 minutes late without notice.", 20, "upheld", "Ashtanga Vinyasa Flow"),
+      c("arjun", "Audio problem", "Music louder than the teacher.", 30, "upheld", "Hatha Basics"),
+      c("devendra", "Poor connection", "Some lag.", 15, "upheld", "Ashtanga Vinyasa Flow"),
+      c("devendra", "Audio problem", "Mic was off for 5 minutes.", 40, "upheld", "Hatha Yoga"),
+      c("lakhi", "Poor connection", "My internet, not the teacher's. Sorry!", 9, "dismissed", "Traditional Hatha Yoga"),
+      c("lakhi", "Poor connection", "Short freeze at the start.", 25, "upheld", "Traditional Hatha Yoga"),
+      c("pooja", "Audio problem", "Low volume.", 18, "upheld", "Yin Yoga & Yoga Nidra"),
+      c("maya", "Poor connection", "A few freezes near the end.", 22, "upheld", "Evening Yin"),
+    ];
+    const r = (tid, subj, stars, text, by, ageDays, tags = []) => ({ tid, subj, stars, text, by, at: now - ageDays * day, tags });
+    const reviews = [
+      r("lakhi", "Hatha", 5, "Clear, calm and so precise. I finally understand my down dog.", "Elena R.", 2, ["Clear instructions", "Great corrections"]),
+      r("lakhi", "Hatha", 5, "Feels like being in Rishikesh. Every morning before work.", "Mark T.", 5, ["Good energy"]),
+      r("pramod", "Pranayama", 5, "The breath work changed my sleep. Deeply authentic.", "Aiko S.", 3, ["Clear instructions"]),
+      r("pooja", "Yin", 5, "The Yoga Nidra at the end is pure magic.", "Lucía R.", 4, ["Calming"]),
+      r("devendra", "Ashtanga", 4, "Strong class, clear counting. Started a bit late once.", "Tom W.", 6, ["Good energy"]),
+      r("maya", "Yin", 5, "Perfect time for Europe, lovely gentle voice.", "Anna K.", 2, ["Calming", "Clear instructions"]),
+      r("arjun", "Ashtanga", 3, "Great sequence but the connection keeps dropping.", "Mark T.", 6, ["Connection issues"]),
+      r("sofia", "Meditation", 5, "My favourite 30 minutes of the week.", "Elena R.", 8, ["Calming"]),
+    ];
+    const S = (id, h, t, subj, len, lvl, tc, days, cap) => ({ id, h, t, subj, len, lvl, tc, days, cap });
+    const slots = [
+      S("hatha", 6.5, "Traditional Hatha Yoga", "Hatha", 60, "All levels", "lakhi", [1, 2, 3, 4, 5, 6], 30),
+      S("pran", 8, "Pranayama & Meditation", "Pranayama", 45, "All levels", "pramod", [1, 2, 3, 4, 5, 6], 40),
+      S("yin", 12.5, "Yin Yoga & Yoga Nidra", "Yin", 60, "Gentle", "pooja", [1, 2, 3, 4, 5], 30),
+      S("ash", 19, "Ashtanga Vinyasa Flow", "Ashtanga", 60, "Intermediate", "devendra", [1, 2, 3, 4, 5], 25),
+      S("phil", 19, "Yoga Philosophy Circle", "Philosophy", 60, "All levels", "barinder", [6], 40),
+      S("myin", 22.5, "Evening Yin", "Yin", 60, "Gentle", "maya", [1, 3, 5], 30),
+      S("smed", 23.5, "Guided Meditation", "Meditation", 30, "All levels", "sofia", [2, 4], 50),
+      S("aash", 5.5, "Sunrise Ashtanga", "Ashtanga", 60, "Intermediate", "arjun", [2, 4, 6], 25),
+    ];
+    const users = [
+      { id: "u-elena", role: "student", name: "Elena Rossi", email: "elena@example.com", google: "elena.rossi@gmail.com", pass: PW, toured: false },
+      { id: "u-maya", role: "teacher", name: "Maya Fernandes", email: "maya@example.com", pass: PW, tid: "maya", toured: false },
+      { id: "u-daniel", role: "teacher", name: "Daniel Okoro", email: "daniel@example.com", pass: PW, tid: "daniel", toured: false },
+      { id: "u-admin", role: "admin", name: "Yogenza Admin", email: "admin@yogenza.com", pass: PW, toured: false, title: "Owner" },
+    ];
+    return { v: 3, teachers, complaints, reviews, slots, users, students: 1284 };
+  }
+  const DBKEY = "yz-db-v3", SESSKEY = "yz-session-v3";
+  let DB;
+  try { DB = JSON.parse(localStorage.getItem(DBKEY)) || seed(); } catch { DB = seed(); }
+  if (!DB || DB.v !== 3) DB = seed();
+  const save = () => { try { localStorage.setItem(DBKEY, JSON.stringify(DB)); } catch {} };
+  let session = null;
+  try { session = localStorage.getItem(SESSKEY); } catch {}
+  const me = () => DB.users.find((u) => u.id === session) || null;
+  const setSession = (id) => { session = id; try { id ? localStorage.setItem(SESSKEY, id) : localStorage.removeItem(SESSKEY); } catch {} };
 
-  // ---------- time ----------
+  // ===================================================================== ranking
+  // Score out of ~100 per subject:
+  //   Bayesian rating (pulls teachers with few reviews towards 4.6) x 20
+  //   minus upheld reports per 100 classes x 4 (max 20; open or dismissed reports never count)
+  //   plus 8 for Hariom faculty (the school's own teachers rank higher by default)
+  //   plus the admin's manual boost (-10 to +10).
+  const PRIOR = 4.6, WEIGHT = 10;
+  const stat = (t, s) => { const [n, a] = t.stats[s] || [0, 0]; return { n, a }; };
+  const upheld = (t) => DB.complaints.filter((c) => c.tid === t.id && c.status === "upheld").length;
+  const per100 = (t) => (t.classes ? (upheld(t) / t.classes) * 100 : 0);
+  const reliability = (t) => Math.max(0, 100 - per100(t)).toFixed(1).replace(/\.0$/, "");
+  const score = (t, s) => { const { n, a } = stat(t, s); const bayes = (PRIOR * WEIGHT + a * n) / (WEIGHT + n); return Math.round((bayes * 20 - Math.min(20, per100(t) * 4) + (t.hariom ? 8 : 0) + (t.boost || 0)) * 10) / 10; };
+  const overall = (t) => { let n = 0, sum = 0; for (const s of t.subjects) { const x = stat(t, s); n += x.n; sum += x.a * x.n; } return { n, a: n ? sum / n : 0 }; };
+  const live = (t) => t.status === "approved" && !t.suspended;
+  const ranking = (s) => Object.values(DB.teachers).filter((t) => live(t) && t.subjects.includes(s)).sort((a, b) => score(b, s) - score(a, s));
+  const rankOf = (t, s) => ranking(s).findIndex((x) => x.id === t.id) + 1;
+  const bestRank = (t) => t.subjects.map((s) => ({ s, r: rankOf(t, s), of: ranking(s).length })).filter((x) => x.r).sort((a, b) => a.r - b.r)[0];
+  const TT = (id) => DB.teachers[id];
+
+  // ===================================================================== time
   const IST = 5.5 * 3600e3;
-  const istNow = () => new Date(Date.now() + IST); // read with getUTC*
+  const istNow = () => new Date(Date.now() + IST);
   const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return "your time zone"; } })();
   const istLabel = (h) => { const H = Math.floor(h), m = Math.round((h - H) * 60); return `${((H + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${H < 12 ? "am" : "pm"} IST`; };
   const startOf = (off, h) => { const n = istNow(); return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + off) + h * 3600e3 - IST); };
   const local = (d) => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   const seats = (id, off) => { let x = 0; for (const c of id + off) x = (x * 31 + c.charCodeAt(0)) % 97; return 3 + (x % 14); };
   const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); const m = Math.floor(s / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m}:${String(s % 60).padStart(2, "0")}`; };
+  const DEMO = { id: "demo", t: "Morning Hatha Flow", subj: "Hatha", len: 60, lvl: "All levels", tc: "lakhi", at: Date.now() + 4 * 60e3 + 20e3 };
+  const REPLAYS = [{ t: "Traditional Hatha Yoga", tc: "lakhi", len: 60, ago: 1, left: 6 }, { t: "Pranayama & Meditation", tc: "pramod", len: 45, ago: 1, left: 6 }, { t: "Yin Yoga & Yoga Nidra", tc: "pooja", len: 60, ago: 2, left: 5 }, { t: "Evening Yin", tc: "maya", len: 60, ago: 3, left: 4 }];
+  const COURSES = [{ t: "Yoga for Beginners: 30 days", tc: "abhishek", pct: 40, n: "12 of 30 lessons" }, { t: "The Breath: a Pranayama course", tc: "pramod", pct: 100, n: "Completed" }];
+  const LIMBS = [["Yama", "Ethics with others"], ["Niyama", "Discipline with yourself"], ["Asana", "Posture"], ["Pranayama", "Breath"], ["Pratyahara", "Turning inward"], ["Dharana", "Concentration"], ["Dhyana", "Meditation"], ["Samadhi", "Stillness"]];
+  const REPORT_TYPES = ["Poor connection", "Audio problem", "Video frozen", "Teacher late or absent", "Inappropriate behaviour", "Something else"];
+  const REVIEW_TAGS = ["Clear instructions", "Great corrections", "Good energy", "Calming", "Connection issues"];
 
-  // The demo class: always starts 4 minutes after the app opens, so the whole join flow can be felt.
-  const DEMO = { ...SLOTS[0], id: "demo", t: "Morning Hatha Flow", at: Date.now() + 4 * 60e3 + 20e3 };
+  // ===================================================================== UI state
+  const params = new URLSearchParams(location.search);
+  const S = {
+    auth: "start", join: params.get("join") === "teacher", js: 0, f: {}, err: "", sheet: null,
+    tab: null, layer: null, tid: null, rid: null, day: 0, style: "All", seg: "classes", aseg: "apps", rseg: "open", rsubj: "Hatha",
+    booked: new Set(["demo", "pran:1", "yin:2"]), cam: false, hand: false, chat: false, feel: null, streak: 14, joinedAt: 0, replay: null, tourI: 0, blobs: {},
+  };
+  const TABSETS = {
+    student: [["schedule", "Schedule", "cal"], ["replays", "Replays", "replay"], ["today", "Today", null], ["progress", "Progress", "progress"], ["me", "Me", "me"]],
+    teacher: [["thome", "Home", "home"], ["tclasses", "Classes", "cal"], ["treviews", "Reviews", "star"], ["tprofile", "Profile", "me"]],
+    admin: [["aover", "Overview", "home"], ["ateachers", "Teachers", "users"], ["areports", "Reports", "flag"], ["ateam", "Team", "team"]],
+  };
+  const HOME = { student: "today", teacher: "thome", admin: "aover" };
+  const TITLES = { today: "Today", schedule: "Schedule", replays: "Replays", progress: "Progress", me: "Me", thome: "Home", tclasses: "My classes", treviews: "Reviews", tprofile: "Profile", aover: "Overview", ateachers: "Teachers", areports: "Reports", ateam: "Team" };
+  const TOURS = {
+    student: [
+      [null, "Welcome to Yogenza", "Live yoga with real teachers from Rishikesh. Here is a 20 second tour."],
+      ["today", "Today", "Your next live class lives here. The Join button opens 10 minutes before class."],
+      ["schedule", "Schedule and teachers", "Book classes in your own time zone. Switch to Teachers to see every teacher and their ranking in each subject."],
+      ["replays", "Replays", "Missed a class? Every live class stays here for 7 days."],
+      ["progress", "Eight arms, eight limbs", "Your octopus lights up an arm for each limb of yoga as your practice grows."],
+      ["me", "You", "Your plan, bookings, reminders and help. After each class you can review your teacher, and report a problem any time."],
+    ],
+    teacher: [
+      [null, "Welcome, teacher", "This is your teaching space on Yogenza. A quick look around."],
+      ["thome", "Home", "Your application status, your next class and how students rate you."],
+      ["tclasses", "Classes", "Schedule live classes once you are approved. Students book them straight away."],
+      ["treviews", "Reviews and reports", "Students review every class and can report a problem. Our team checks every report before it counts."],
+      ["tprofile", "Profile", "Your public profile, bio and certificates. Keep it current: it decides who books you."],
+    ],
+    admin: [
+      [null, "Admin", "You see everything. A quick tour of your tools."],
+      ["aover", "Overview", "What needs you today: new teacher applications and open reports."],
+      ["ateachers", "Teachers", "Check applications and certificates, approve teachers, and see the ranking for every subject."],
+      ["areports", "Reports", "Students' complaints. Uphold them (counts against the teacher) or dismiss them (for example, the student's own internet)."],
+      ["ateam", "Team", "Your team's access, and demo tools."],
+    ],
+  };
 
-  // ---------- state ----------
-  const S = { signedIn: false, step: "start", tab: "today", layer: null, day: 0, style: "All", booked: new Set(["demo", "pran:1", "yin:2"]), cam: false, hand: false, chat: false, feel: null, streak: 14, joinedAt: 0, replay: null };
-  try { if (localStorage.getItem("yz-in") === "1") S.signedIn = true; } catch {}
-  const TABS = [["schedule", "Schedule", "cal"], ["replays", "Replays", "replay"], ["today", "Today", null], ["progress", "Progress", "progress"], ["me", "Me", "me"]];
+  // ===================================================================== AUTH (login screen has NO teacher sign-up)
+  function auth() {
+    const f = S.f, err = S.err ? `<p class="err" role="alert">${esc(S.err)}</p>` : "";
+    const back = (to) => `<button class="back" data-a="auth" data-to="${to}" aria-label="Back">${ic("back", 24, 2)}</button>`;
+    const pw = (key, label, ac) => `<label class="lbl">${label}<span class="pw"><input class="inp" data-f="${key}" type="${S.showPw ? "text" : "password"}" value="${esc(f[key] || "")}" autocomplete="${ac}"><button type="button" data-a="showpw">${S.showPw ? "Hide" : "Show"}</button></span></label>`;
+    const google = `<button class="gbtn" data-a="google"><span class="g">G</span>Continue with Google</button>`;
+    if (S.auth === "start") return `<div class="welcome"><div class="wt"><div class="logo" role="img" aria-label="Yogenza: Authentic Yoga for New Generation"></div><p>Live yoga classes with the teachers of Hariom Yoga Vidya School, Rishikesh.</p></div>
+      <div class="wb">${google}<button class="btn ghost" data-a="auth" data-to="login">Sign in with email</button>
+        <p class="note">New here? <button class="link" data-a="auth" data-to="signup">Create an account</button></p>
+        <div class="demo"><span class="hint">PROTOTYPE · try each kind of user (password ${PW})</span><div class="row"><button class="chip" data-a="demo" data-u="u-elena">Student</button><button class="chip" data-a="demo" data-u="u-maya">Teacher</button><button class="chip" data-a="demo" data-u="u-daniel">New teacher</button><button class="chip" data-a="demo" data-u="u-admin">Admin</button></div>
+        <div class="row"><a class="link" href="?join=teacher">Teacher sign-up link (as from an ad)</a><button class="link" data-a="reset">Reset demo</button></div></div></div></div>`;
+    if (S.auth === "login") return `<div class="auth">${back("start")}<h2>Welcome back</h2>
+      <div class="form"><label class="lbl">Email<input class="inp" data-f="email" type="email" inputmode="email" autocomplete="email" value="${esc(f.email || "")}"></label>${pw("pass", "Password", "current-password")}
+      ${err}<button class="btn" data-a="login">Sign in</button><button class="link" style="justify-self:center" data-a="auth" data-to="forgot">Forgot password?</button></div>
+      <div class="or">or</div>${google}<p class="note">New here? <button class="link" data-a="auth" data-to="signup">Create an account</button></p></div>`;
+    if (S.auth === "signup") return `<div class="auth">${back("start")}<h2>Create your account</h2><p class="sub">Free to join. Your first live class is on us.</p>
+      ${google}<div class="or">or with email</div>
+      <div class="form"><label class="lbl">Your name<input class="inp" data-f="name" autocomplete="name" value="${esc(f.name || "")}"></label>
+      <label class="lbl">Email<input class="inp" data-f="email" type="email" inputmode="email" autocomplete="email" value="${esc(f.email || "")}"></label>
+      ${pw("pass", "Password", "new-password")}<span class="hint" style="margin-top:-8px">At least 8 characters, with a letter and a number.</span>
+      <button class="checkrow ${f.agree ? "on" : ""}" data-a="tick" data-k="agree"><span class="box">${f.agree ? ic("check", 16, 3) : ""}</span><span>I agree to the Terms and the Privacy Policy.</span></button>
+      ${err}<button class="btn" data-a="signup">Create account</button></div>
+      <p class="note">Already have an account? <button class="link" data-a="auth" data-to="login">Sign in</button></p></div>`;
+    if (S.auth === "verify") return `<div class="auth">${back("signup")}<h2>Check your email</h2><p class="sub">We sent a 6-digit code to <b>${esc(f.email)}</b>. It keeps fake sign-ups out.</p>
+      <div class="form"><input class="inp code" data-f="code" inputmode="numeric" maxlength="6" placeholder="······" aria-label="6-digit code" value="${esc(f.code || "")}">${err}<button class="btn" data-a="verify">Verify and continue</button>
+      <button class="link" style="justify-self:center" data-a="toast" data-m="New code sent">Send a new code</button><p class="hint" style="text-align:center">Prototype: any 6 digits work.</p></div></div>`;
+    if (S.auth === "forgot") return `<div class="auth">${back("login")}<h2>Reset your password</h2><p class="sub">We will email you a link to choose a new one.</p>
+      <div class="form"><label class="lbl">Email<input class="inp" data-f="email" type="email" inputmode="email" value="${esc(f.email || "")}"></label>${err}<button class="btn" data-a="forgot">Send reset link</button></div></div>`;
+    if (S.auth === "gnew") return `<div class="auth">${back("start")}<h2>New Google account</h2><p class="sub">In the real app Google's own window opens here. For the prototype, type a name and Gmail address.</p>
+      <div class="form"><label class="lbl">Name<input class="inp" data-f="name" value="${esc(f.name || "")}"></label><label class="lbl">Gmail<input class="inp" data-f="email" type="email" value="${esc(f.email || "")}"></label>${err}<button class="btn" data-a="gnew">Continue</button></div></div>`;
+    return "";
+  }
+  const googleSheet = () => `<div class="scrim" data-a="closesheet"><div class="sheet" data-stop><div class="grab"></div><b style="font-size:18px">Choose an account</b><p class="sub">to continue to Yogenza${S.join ? " as a teacher" : ""}</p>
+    ${S.join ? "" : `<button class="qrow" data-a="gpick" data-u="u-elena"><span class="av ini">ER</span><span><div class="t">Elena Rossi</div><div class="sub">elena.rossi@gmail.com</div></span><span></span></button>`}
+    <button class="qrow" data-a="gother"><span class="av ini">${ic("plus", 20)}</span><span><div class="t">Use another account</div></span><span></span></button><p class="hint">Prototype stand-in for Google's sign-in window.</p></div></div>`;
 
-  // ---------- Today ----------
+  function newUser(role, name, email, pass, provider) {
+    const id = "u-" + Math.random().toString(36).slice(2, 9);
+    const u = { id, role, name, email: email.toLowerCase(), pass: pass || null, provider, toured: false, created: Date.now() };
+    if (role === "teacher") { const tid = "t" + id.slice(2); DB.teachers[tid] = { id: tid, name, photo: "", hariom: false, city: "", years: "", stats: {}, subjects: [], classes: 0, bio: "", status: "draft", boost: 0, suspended: false, langs: "", certs: [], applied: 0, step: 1 }; u.tid = tid; }
+    DB.users.push(u); save(); return u;
+  }
+  const validEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e || "");
+  const validPw = (p) => (p || "").length >= 8 && /[a-z]/i.test(p) && /\d/.test(p);
+  function signIn(u) {
+    setSession(u.id); S.f = {}; S.err = ""; S.sheet = null; S.layer = null; S.tab = HOME[u.role]; S.tourI = 0;
+    if (u.role === "teacher") { const t = TT(u.tid); if (t && t.status === "draft") { S.join = true; S.js = t.step || 1; } }
+    if (u.role !== "teacher" && S.join) { S.join = false; history.replaceState(null, "", location.pathname); }
+  }
+
+  // ===================================================================== TEACHER APPLICATION (?join=teacher)
+  const JSTEPS = ["Account", "About you", "Teaching", "Certificates", "Profile", "Review"];
+  function join() {
+    const u = me(); const t = u && u.tid ? TT(u.tid) : null; const f = S.f; const err = S.err ? `<p class="err" role="alert">${esc(S.err)}</p>` : "";
+    const head = (i, title, sub) => `<div class="steps">${JSTEPS.map((_, k) => `<i class="${k <= i ? "on" : ""}"></i>`).join("")}</div><span class="roletag">Step ${i + 1} of 6 · ${JSTEPS[i]}</span><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ""}`;
+    const nav = (i) => `${err}<div class="acts">${i > 1 ? `<button class="btn ghost" data-a="jback">Back</button>` : "<span></span>"}<button class="btn" data-a="jnext">${i === 5 ? "Submit application" : "Continue"}</button></div>`;
+    const field = (k, label, ph = "", type = "text") => `<label class="lbl">${label}<input class="inp" data-f="${k}" type="${type}" placeholder="${ph}" value="${esc(f[k] ?? (t && t[k]) ?? "")}"></label>`;
+    if (!u || !t) return `<div class="auth"><div class="steps">${JSTEPS.map((_, k) => `<i class="${k === 0 ? "on" : ""}"></i>`).join("")}</div><span class="roletag">Teach on Yogenza</span><h2>Apply to teach live classes</h2>
+      <p class="sub">Teach students around the world from wherever you are. Every teacher is checked by the Hariom Yoga Vidya School team: your certificates, a short demo class, and then your profile goes live.</p>
+      <button class="gbtn" data-a="google"><span class="g">G</span>Continue with Google</button><div class="or">or with email</div>
+      <div class="form">${field("name", "Full name")}${field("email", "Email", "", "email")}<label class="lbl">Password<span class="pw"><input class="inp" data-f="pass" type="${S.showPw ? "text" : "password"}" value="${esc(f.pass || "")}" autocomplete="new-password"><button type="button" data-a="showpw">${S.showPw ? "Hide" : "Show"}</button></span></label><span class="hint" style="margin-top:-8px">At least 8 characters, with a letter and a number.</span>
+      ${err}<button class="btn" data-a="jcreate">Start my application</button></div><p class="note">Already applied? <button class="link" data-a="jlogin">Sign in</button></p></div>`;
+    const i = S.js;
+    let body = "";
+    if (i === 1) body = head(1, "About you", "As it should appear to students and on your certificate.") + `<div class="form">${field("name", "Full name")}${field("city", "City and country", "Lisbon, Portugal")}${field("phone", "WhatsApp number", "+351 …", "tel")}${field("langs", "Languages you teach in", "English, Portuguese")}</div>`;
+    if (i === 2) { const sel = f.subjects || t.subjects || []; body = head(2, "What you teach", "Pick every subject you are qualified to teach. You are ranked separately in each one.") + `<div class="form"><div class="subjects">${SUBJECTS.map((s) => `<button class="chip ${sel.includes(s) ? "on" : ""}" data-a="subj" data-s="${s}">${s}</button>`).join("")}</div>
+      <label class="lbl">Years of teaching<select class="inp" data-f="years">${["", "Less than 1", "1-2", "3-5", "6-10", "More than 10"].map((y) => `<option ${String(f.years ?? t.years) === y ? "selected" : ""}>${y}</option>`).join("")}</select></label>${field("ya", "Yoga Alliance ID (if you have one)", "Optional")}</div>`; }
+    if (i === 3) { const certs = f.certs || t.certs || []; body = head(3, "Your certificates", "Upload your teacher training certificates as PDF or photos. We check each one with the school that issued it.") + `<div class="drop">${ic("upload", 28)}<b>Tap to add certificates</b><span>PDF, JPG or PNG · up to 10 MB each</span><input type="file" data-file="certs" accept=".pdf,image/*" multiple aria-label="Add certificates"></div>
+      <div class="files">${certs.map((c, k) => `<div class="file"><span class="fi">${/\.pdf$/i.test(c.name) ? "PDF" : "IMG"}</span><span><div class="nm">${esc(c.name)}</div><div class="hint">${Math.max(1, Math.round(c.size / 1024))} KB</div></span><button class="ib" data-a="rmcert" data-k="${k}" aria-label="Remove">${ic("trash", 20)}</button></div>`).join("")}</div>`; }
+    if (i === 4) { const ph = f.photo ?? t.photo; const bio = f.bio ?? t.bio ?? ""; body = head(4, "Your profile", "This is what students see before they book you.") + `<div class="form"><div class="row" style="gap:16px">${ph ? `<img class="av lg" src="${ph}" alt="">` : `<span class="av lg ini">${ini(f.name || t.name)}</span>`}<div class="drop" style="flex:1;padding:14px"><b>${ph ? "Change photo" : "Add a photo"}</b><span>Face clearly visible</span><input type="file" data-file="photo" accept="image/*" aria-label="Profile photo"></div></div>
+      <label class="lbl">Short bio<textarea class="inp area" data-f="bio" maxlength="600" placeholder="Your training, your style, who your classes are for.">${esc(bio)}</textarea><span class="hint" data-count-bio>${bio.length} / 600 · at least 80</span></label>${field("video", "Intro video link (optional)", "YouTube or Google Drive link", "url")}</div>`; }
+    if (i === 5) { const ag = f.ag || {}; const A = [["net", "I will teach from a quiet place with a stable internet connection, camera on."], ["time", "I will start on time and cancel at least 24 hours ahead."], ["rev", "Students can review my classes and report problems, and this affects my ranking."], ["true", "Everything in my application is true. False certificates mean removal."]];
+      body = head(5, "Check and submit", "") + `<section class="card"><div class="row">${av(t, "lg")}<div><b>${esc(t.name)}</b><p class="sub">${esc(t.city)} · ${esc(t.langs)}</p></div></div><div class="tags" style="margin-top:12px">${t.subjects.map((s) => `<span class="pill soft">${s}</span>`).join("")}</div><p class="sub" style="margin-top:10px">${t.certs.length} certificate${t.certs.length === 1 ? "" : "s"} · ${esc(t.years)} years teaching</p></section>
+      <div class="form">${A.map(([k, txt]) => `<button class="checkrow ${ag[k] ? "on" : ""}" data-a="agree" data-k="${k}"><span class="box">${ag[k] ? ic("check", 16, 3) : ""}</span><span>${txt}</span></button>`).join("")}</div>`; }
+    if (i === 6) return `<div class="auth" style="justify-content:space-between;text-align:center"><div style="display:grid;gap:14px;margin-top:8vh">${octo("arc bob", "", "width:220px;margin:0 auto")}<h2>Application received</h2><p class="sub">Thank you, ${esc(t.name.split(" ")[0])}. Our team checks your certificates and will email you within 3 working days to book a short demo class.</p></div><button class="btn sage" data-a="jdone">Go to my teacher dashboard</button></div>`;
+    return `<div class="auth">${body}${nav(i)}</div>`;
+  }
+  function jcommit() {
+    const u = me(); const t = TT(u.tid); const f = S.f; const i = S.js;
+    if (i === 1) { if (!(f.name ?? t.name)?.trim() || !(f.city ?? t.city)?.trim() || !(f.phone ?? t.phone)?.trim() || !(f.langs ?? t.langs)?.trim()) return "Please fill in every field."; Object.assign(t, { name: (f.name ?? t.name).trim(), city: (f.city ?? t.city).trim(), phone: (f.phone ?? t.phone).trim(), langs: (f.langs ?? t.langs).trim() }); u.name = t.name; }
+    if (i === 2) { const sel = f.subjects || t.subjects; if (!sel.length) return "Pick at least one subject."; if (!(f.years ?? t.years)) return "Tell us how long you have been teaching."; t.subjects = sel; t.stats = Object.fromEntries(sel.map((s) => [s, t.stats[s] || [0, 0]])); t.years = f.years ?? t.years; t.ya = f.ya ?? t.ya ?? ""; }
+    if (i === 3) { const c = f.certs || t.certs; if (!c.length) return "Add at least one certificate."; t.certs = c.map((x) => ({ name: x.name, size: x.size, status: "review" })); }
+    if (i === 4) { const bio = (f.bio ?? t.bio ?? "").trim(); if (bio.length < 80) return `Your bio needs at least 80 characters (now ${bio.length}).`; t.bio = bio; t.photo = f.photo ?? t.photo; t.video = f.video ?? t.video ?? ""; }
+    if (i === 5) { const ag = f.ag || {}; if (!["net", "time", "rev", "true"].every((k) => ag[k])) return "Please tick all four to submit."; t.status = "pending"; t.applied = Date.now(); }
+    t.step = i + 1; save(); return "";
+  }
+
+  // ===================================================================== STUDENT
+  const tlink = (tid, inner) => `<button class="row" style="gap:8px;text-align:left" data-a="tprof" data-t="${tid}">${inner}</button>`;
   function today() {
-    const left = DEMO.at - Date.now();
-    const canJoin = left <= 10 * 60e3;
-    const [tn, tp] = T[DEMO.tc];
+    const left = DEMO.at - Date.now(), canJoin = left <= 10 * 60e3, t = TT(DEMO.tc);
     const later = []; const dow0 = istNow().getUTCDay();
-    for (let off = 0; off < 7 && later.length < 3; off++) for (const s of [...SLOTS].sort((a, b) => a.h - b.h)) { const at = startOf(off, s.h); if (s.days.includes((dow0 + off) % 7) && at.getTime() > Date.now() + 15 * 60e3 && later.length < 3) later.push({ s, at, off }); }
-    const wk = ["M", "T", "W", "T", "F", "S", "S"]; const todayIdx = (istNow().getUTCDay() + 6) % 7;
-    return `
-    <p class="hello">Namaste, ${ME.name}</p>
-    <section class="card next">
-      <div class="art"><img src="${tp}" alt=""><span class="pill clay">${left <= 0 ? '<span class="dot"></span>Live now' : "Your next class"}</span></div>
-      <div class="body">
-        <div class="t">${DEMO.t}</div>
-        <div class="row" style="gap:8px"><img class="av" style="width:26px;height:26px" src="${tp}" alt=""><span class="sub">Live with ${tn} · ${DEMO.len} min</span></div>
+    for (let off = 0; off < 7 && later.length < 3; off++) for (const s of [...DB.slots].sort((a, b) => a.h - b.h)) { const at = startOf(off, s.h); if (live(TT(s.tc)) && s.days.includes((dow0 + off) % 7) && at.getTime() > Date.now() + 15 * 60e3 && later.length < 3) later.push({ s, at, off }); }
+    const wk = ["M", "T", "W", "T", "F", "S", "S"], todayIdx = (istNow().getUTCDay() + 6) % 7;
+    return `<p class="hello">Namaste, ${esc(me().name.split(" ")[0])}</p>
+    <section class="card next"><div class="art"><img src="${t.photo}" alt=""><span class="pill clay">${left <= 0 ? '<span class="dot"></span>Live now' : "Your next class"}</span></div>
+      <div class="body"><div class="t">${DEMO.t}</div>${tlink(t.id, `${av(t, "", "width:26px;height:26px")}<span class="sub">Live with <u>${t.name}</u> · ${DEMO.len} min</span>`)}
         <div class="row sub" style="gap:6px">${ic("clock", 18)}<span>${left > 0 ? `Starts in <span class="count" data-count>${mmss(left)}</span>` : "Started, join now"}</span></div>
-        <button class="btn" data-layer="wait" ${canJoin ? "" : "disabled"}>${canJoin ? "Join class" : "Join opens 10 min before"}</button>
-      </div>
-    </section>
-    <section class="card streak">
-      <div class="row"><span class="pill clay">${S.streak}-day streak 🔥</span><span class="grow"></span><span class="sub">This week</span></div>
-      <div class="days">${wk.map((d, i) => `<i class="${i < todayIdx ? "on" : i === todayIdx ? "today" : ""}">${d}</i>`).join("")}</div>
-    </section>
+        <button class="btn" data-a="layer" data-l="wait" ${canJoin ? "" : "disabled"}>${canJoin ? "Join class" : "Join opens 10 min before"}</button></div></section>
+    <section class="card streak"><div class="row"><span class="pill clay">${S.streak}-day streak 🔥</span><span class="grow"></span><span class="sub">This week</span></div><div class="days">${wk.map((d, i) => `<i class="${i < todayIdx ? "on" : i === todayIdx ? "today" : ""}">${d}</i>`).join("")}</div></section>
     <p class="sec">Coming up</p>
-    <div class="list">${later.map(({ s, at, off }) => { const k = `${s.id}:${off}`; const b = S.booked.has(k); return `
-      <div class="card mini"><span class="tm">${local(at)}<small>${off === 0 ? "Today" : off === 1 ? "Tomorrow" : at.toLocaleDateString([], { weekday: "short" })}</small></span><span><div class="t">${s.t}</div><div class="sub">${T[s.tc][0]} · ${s.len} min</div></span><button class="btn book ${b ? "booked" : ""}" data-book="${k}">${b ? ic("check", 18, 2.2) + "Booked" : "Book"}</button></div>`; }).join("")}</div>
+    <div class="list">${later.map(({ s, at, off }) => { const k = `${s.id}:${off}`, b = S.booked.has(k); return `<div class="card mini"><span class="tm">${local(at)}<small>${off === 0 ? "Today" : off === 1 ? "Tomorrow" : at.toLocaleDateString([], { weekday: "short" })}</small></span><span><div class="t">${s.t}</div><div class="sub">${TT(s.tc).name} · ${s.len} min</div></span><button class="btn book ${b ? "booked" : ""}" data-a="book" data-k="${k}">${b ? ic("check", 18, 2.2) + "Booked" : "Book"}</button></div>`; }).join("")}</div>
     <section class="card sage row" style="gap:14px">${octo("", "var(--surface)", "width:74px;flex:none")}<div><b>Unlimited live classes</b><p class="sub" style="margin-top:2px">Every class and every replay, until 3 Jan 2027.</p></div></section>`;
   }
-
-  // ---------- Schedule ----------
   function schedule() {
+    const seg = `<div class="seg"><button class="${S.seg === "classes" ? "on" : ""}" data-a="seg" data-v="classes">Classes</button><button class="${S.seg === "teachers" ? "on" : ""}" data-a="seg" data-v="teachers">Teachers</button></div>`;
+    if (S.seg === "teachers") return seg + teachersRank(false);
     const n = istNow();
-    const days = [...Array(7)].map((_, i) => { const d = new Date(n.getTime() + i * 864e5); return { i, dow: d.getUTCDay(), date: d.getUTCDate(), name: ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"][d.getUTCDay()] }; });
+    const days = [...Array(7)].map((_, i) => { const d = new Date(n.getTime() + i * day); return { i, dow: d.getUTCDay(), date: d.getUTCDate(), name: ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"][d.getUTCDay()] }; });
     const d = days[S.day];
-    const slots = SLOTS.filter((s) => s.days.includes(d.dow) && (S.style === "All" || s.style === S.style)).sort((a, b) => a.h - b.h);
+    const slots = DB.slots.filter((s) => live(TT(s.tc)) && s.days.includes(d.dow) && (S.style === "All" || s.subj === S.style)).sort((a, b) => a.h - b.h);
     const body = slots.length ? slots.map((s) => {
-      const at = startOf(S.day, s.h); const k = `${s.id}:${S.day}`; const b = S.booked.has(k); const past = at.getTime() + s.len * 60e3 < Date.now(); const live = !past && at <= Date.now(); const st = seats(s.id, S.day); const [tn, tp] = T[s.tc];
-      return `<article class="card cls ${past ? "past" : ""}">
-        <div class="top"><span class="tm">${local(at)}<small>${istLabel(s.h)}</small></span>
-          <div><div class="t">${s.t}</div><div class="meta"><span class="pill soft">${s.lvl}</span><span class="pill line">${s.len} min</span>${live ? '<span class="pill clay"><span class="dot"></span>Live</span>' : ""}</div>
-          <div class="who"><img class="av" src="${tp}" alt="">${tn}</div></div></div>
-        <div class="foot"><span class="row" style="gap:6px">${ic("users", 18)}${past ? "Ended" : `${st} of ${s.cap} spots left`}</span>${past ? "" : `<button class="btn book ${b ? "booked" : ""}" data-book="${k}">${b ? ic("check", 18, 2.2) + "Booked" : "Book"}</button>`}</div>
-      </article>`;
+      const t = TT(s.tc), at = startOf(S.day, s.h), k = `${s.id}:${S.day}`, b = S.booked.has(k), past = at.getTime() + s.len * 60e3 < Date.now(), on = !past && at <= Date.now(), br = rankOf(t, s.subj);
+      return `<article class="card cls ${past ? "past" : ""}"><div class="top"><span class="tm">${local(at)}<small>${istLabel(s.h)}</small></span>
+        <div><div class="t">${esc(s.t)}</div><div class="meta"><span class="pill soft">${s.lvl}</span><span class="pill line">${s.len} min</span>${on ? '<span class="pill clay"><span class="dot"></span>Live</span>' : ""}</div>
+        <div class="who">${tlink(t.id, `${av(t)}<span>${esc(t.name)}${t.hariom ? " · Hariom" : ""}<br><small>${stars(overall(t).a, 12)} #${br} in ${s.subj}</small></span>`)}</div></div></div>
+        <div class="foot"><span class="row" style="gap:6px">${ic("users", 18)}${past ? "Ended" : `${seats(s.id, S.day)} of ${s.cap} spots left`}</span>${past ? "" : `<button class="btn book ${b ? "booked" : ""}" data-a="book" data-k="${k}">${b ? ic("check", 18, 2.2) + "Booked" : "Book"}</button>`}</div></article>`;
     }).join("") : `<div class="empty">${octo()}<b>No live classes ${d.dow === 0 ? "on Sundays" : "for this filter"}</b><p class="sub">${d.dow === 0 ? "Rest is part of the practice. Replays are open all day." : "Try another style or day."}</p></div>`;
-    return `
-    <div class="week">${days.map((x) => `<button class="wd ${x.i === S.day ? "on" : ""}" data-day="${x.i}">${x.name}<b>${x.date}</b></button>`).join("")}</div>
-    <div class="chips">${STYLES.map((s) => `<button class="chip ${S.style === s ? "on" : ""}" data-style="${s}">${s}</button>`).join("")}</div>
-    <p class="tz">Times in your time zone (${tz}), India time below.</p>
-    <div class="list">${body}</div>
-    <p class="proto">Sample timetable</p>`;
+    return `${seg}<div class="week">${days.map((x) => `<button class="wd ${x.i === S.day ? "on" : ""}" data-a="day" data-v="${x.i}">${x.name}<b>${x.date}</b></button>`).join("")}</div>
+      <div class="chips">${["All", ...SUBJECTS].map((s) => `<button class="chip ${S.style === s ? "on" : ""}" data-a="style" data-v="${s}">${s}</button>`).join("")}</div>
+      <p class="tz">Times in your time zone (${tz}), India time below.</p><div class="list">${body}</div><p class="proto">Sample timetable</p>`;
   }
-
-  // ---------- Replays ----------
+  function teachersRank(admin) {
+    const list = ranking(S.rsubj);
+    return `<div class="chips">${SUBJECTS.map((s) => `<button class="chip ${S.rsubj === s ? "on" : ""}" data-a="rsubj" data-v="${s}">${s}</button>`).join("")}</div>
+      <p class="tz">Ranked by student reviews and reliability. Hariom Yoga Vidya School faculty are marked.</p>
+      <div class="list">${list.map((t, k) => { const st = stat(t, S.rsubj); return `<button class="card rk" data-a="${admin ? "tadmin" : "tprof"}" data-t="${t.id}"><span class="no ${k < 3 ? "top" : ""}">${k + 1}</span>${av(t)}<span><div class="t">${esc(t.name)}</div><div class="sub">${stars(st.a, 12)} ${st.a ? st.a.toFixed(2) : "New"} · ${st.n} reviews</div>${t.hariom ? '<span class="badge hariom" style="margin-top:6px">Hariom faculty</span>' : ""}</span><span class="sc">${admin ? score(t, S.rsubj) : reliability(t) + "%"}<small>${admin ? "score" : "reliable"}</small></span></button>`; }).join("") || `<div class="empty"><p class="sub">No approved teachers in ${S.rsubj} yet.</p></div>`}</div>`;
+  }
   function replays() {
-    return `
-    <p class="sub">Missed a class? Every live class is here for 7 days.</p>
-    <div class="list">${REPLAYS.map((r, i) => { const [tn, tp] = T[r.tc]; return `
-      <button class="card rp" data-replay="${i}"><span class="th"><img src="${tp}" alt=""><span class="pl">${ic("play", 26, 2)}</span><span class="du">${r.len} min</span></span>
-        <span><div class="t">${r.t}</div><div class="sub">${tn}</div><div class="sub" style="font-size:12px;margin-top:4px">${r.ago === 1 ? "Yesterday" : `${r.ago} days ago`} · ${r.left} days left</div></span></button>`; }).join("")}</div>
-    <p class="sec">Courses</p>
-    <div class="list">${COURSES.map((c) => `
-      <div class="card"><div class="row"><img class="av lg" src="${T[c.tc][1]}" alt=""><div class="grow"><b>${c.t}</b><p class="sub">${T[c.tc][0]} · ${c.n}</p></div></div><div class="row" style="margin-top:12px"><div class="meter grow"><i style="width:${c.pct}%"></i></div><span class="sub">${c.pct}%</span></div></div>`).join("")}</div>`;
+    return `<p class="sub">Missed a class? Every live class is here for 7 days.</p>
+    <div class="list">${REPLAYS.map((r, i) => { const t = TT(r.tc); return `<button class="card rp" data-a="replay" data-v="${i}"><span class="th">${t.photo ? `<img src="${t.photo}" alt="">` : ""}<span class="pl">${ic("play", 26, 2)}</span><span class="du">${r.len} min</span></span><span><div class="t">${r.t}</div><div class="sub">${t.name}</div><div class="sub" style="font-size:12px;margin-top:4px">${r.ago === 1 ? "Yesterday" : `${r.ago} days ago`} · ${r.left} days left</div></span></button>`; }).join("")}</div>
+    <p class="sec">Courses</p><div class="list">${COURSES.map((c) => { const t = TT(c.tc); return `<div class="card"><div class="row">${av(t, "lg")}<div class="grow"><b>${c.t}</b><p class="sub">${t.name} · ${c.n}</p></div></div><div class="row" style="margin-top:12px"><div class="meter grow"><i style="width:${c.pct}%"></i></div><span class="sub">${c.pct}%</span></div></div>`; }).join("")}</div>`;
   }
-
-  // ---------- Progress ----------
   function progress() {
     const lit = 3, R = 112, C = 125;
-    const arcs = LIMBS.map((_, i) => { const a0 = (i * 45 - 90 + 3) * Math.PI / 180, a1 = ((i + 1) * 45 - 90 - 3) * Math.PI / 180; const p = (a) => `${C + R * Math.cos(a)} ${C + R * Math.sin(a)}`; return `<path d="M ${p(a0)} A ${R} ${R} 0 0 1 ${p(a1)}" stroke="${i < lit ? "#4A6356" : "#E5DFD7"}" stroke-width="14" fill="none" stroke-linecap="round"/>`; }).join("");
-    const heat = [...Array(28)].map((_, i) => { const v = i > 13 ? 3 : [0, 1, 2, 0, 3, 1, 0, 2, 2, 0, 1, 3, 0, 1][i]; return `<i class="l${v}"></i>`; }).join("");
-    return `
-    <section class="card limbs">
-      <div class="wheel"><svg viewBox="0 0 250 250">${arcs}</svg>${octo("breathe")}</div>
-      <b class="h2">3 of 8 limbs lit</b>
-      <p class="sub" style="text-align:center;max-width:290px">Eight arms, the eight limbs of yoga. Each one lights up as your practice grows.</p>
-      <div class="lgrid">${LIMBS.map(([n, d], i) => `<div class="limb ${i < lit ? "on" : ""}"><i>${i < lit ? "✓" : i + 1}</i><span>${n}<small>${d}</small></span></div>`).join("")}</div>
-    </section>
+    const arcs = LIMBS.map((_, i) => { const a0 = ((i * 45 - 90 + 3) * Math.PI) / 180, a1 = (((i + 1) * 45 - 90 - 3) * Math.PI) / 180, p = (a) => `${C + R * Math.cos(a)} ${C + R * Math.sin(a)}`; return `<path d="M ${p(a0)} A ${R} ${R} 0 0 1 ${p(a1)}" stroke="${i < lit ? "#4A6356" : "#E5DFD7"}" stroke-width="14" fill="none" stroke-linecap="round"/>`; }).join("");
+    const heat = [...Array(28)].map((_, i) => `<i class="l${i > 13 ? 3 : [0, 1, 2, 0, 3, 1, 0, 2, 2, 0, 1, 3, 0, 1][i]}"></i>`).join("");
+    return `<section class="card limbs"><div class="wheel"><svg viewBox="0 0 250 250">${arcs}</svg>${octo("breathe")}</div><b class="h2">3 of 8 limbs lit</b><p class="sub" style="text-align:center;max-width:290px">Eight arms, the eight limbs of yoga. Each one lights up as your practice grows.</p>
+      <div class="lgrid">${LIMBS.map(([n, d], i) => `<div class="limb ${i < lit ? "on" : ""}"><i>${i < lit ? "✓" : i + 1}</i><span>${n}<small>${d}</small></span></div>`).join("")}</div></section>
     <div class="stats"><div class="stat"><b>${S.streak}</b><span>Day streak</span></div><div class="stat"><b>23</b><span>Live classes</span></div><div class="stat"><b>19 h</b><span>Practice</span></div></div>
     <section class="card"><div class="row"><b class="grow">Last 4 weeks</b><span class="sub">Darker = longer practice</span></div><div class="heat">${heat}</div></section>`;
   }
-
-  // ---------- Me ----------
-  function me() {
-    const row = (icn, t, s, attr = "") => `<button class="item" ${attr}><span class="di">${ic(icn, 20)}</span><span><div class="t">${t}</div><div class="s">${s}</div></span><span class="chev">${ic("chev", 20)}</span></button>`;
-    const nb = S.booked.size;
-    return `
-    <section class="card row"><span class="av lg" style="display:grid;place-items:center;font-size:22px;font-weight:700;color:var(--sage-deep)">E</span><div><b style="font-size:18px">${ME.full}</b><p class="sub">${ME.email}</p></div></section>
-    <section class="card sage"><p class="sub" style="text-transform:uppercase;letter-spacing:.08em;font-size:12px;font-weight:650">Your plan</p><b style="font-size:20px;display:block;margin-top:4px">Unlimited Monthly</b><p class="sub" style="margin-top:2px">Every live class and replay. Renews 3 Jan 2027.</p><button class="btn light" style="margin-top:14px;height:46px;font-size:15px" data-toast="Plans are managed on yogenza.com">Manage on yogenza.com</button></section>
-    <section class="card menu">
-      ${row("cal", "My bookings", `${nb} upcoming`, 'data-tab="schedule"')}
-      ${row("bell", "Reminders", "24 hours and 15 minutes before", 'data-toast="Reminder settings"')}
-      ${row("globe", "Time zone", tz, 'data-toast="Set automatically from your phone"')}
-    </section>
-    <section class="card menu">
-      ${row("help", "Help", "WhatsApp the Yogenza team, in English", 'data-toast="Opens WhatsApp"')}
-      ${row("leaf", "Come to Rishikesh", "Trainings and retreats at Hariom Yoga Vidya School", 'data-toast="Opens hariomyogavidyaschool.com"')}
-    </section>
-    <button class="btn ghost" data-signout>${ic("out", 20)}Sign out</button>
-    <p class="proto">Design prototype · sample data</p>`;
+  const row = (icn, t, s, attr = "") => `<button class="item" ${attr}><span class="di">${ic(icn, 20)}</span><span><div class="t">${t}</div><div class="s">${s}</div></span><span class="chev">${ic("chev", 20)}</span></button>`;
+  function meS() {
+    const u = me(); const mine = DB.reviews.filter((r) => r.uid === u.id).length; const reps = DB.complaints.filter((c) => c.uid === u.id).length;
+    return `<section class="card row"><span class="av lg ini">${ini(u.name)}</span><div><b style="font-size:18px">${esc(u.name)}</b><p class="sub">${esc(u.email)}${u.provider === "google" ? " · Google" : ""}</p></div></section>
+    <section class="card sage"><p class="sub" style="text-transform:uppercase;letter-spacing:.08em;font-size:12px;font-weight:650">Your plan</p><b style="font-size:20px;display:block;margin-top:4px">Unlimited Monthly</b><p class="sub" style="margin-top:2px">Every live class and replay. Renews 3 Jan 2027.</p><button class="btn light" style="margin-top:14px;height:46px;font-size:15px" data-a="toast" data-m="Plans are managed on yogenza.com">Manage on yogenza.com</button></section>
+    <section class="card menu">${row("cal", "My bookings", `${S.booked.size} upcoming`, 'data-a="tab" data-v="schedule"')}${row("star", "My reviews and reports", `${mine} reviews · ${reps} reports`, 'data-a="toast" data-m="Your reviews and reports, with what the team decided"')}${row("bell", "Reminders", "24 hours and 15 minutes before", 'data-a="toast" data-m="Reminder settings"')}${row("globe", "Time zone", tz, 'data-a="toast" data-m="Set automatically from your phone"')}</section>
+    <section class="card menu">${row("help", "Help", "WhatsApp the Yogenza team, in English", 'data-a="toast" data-m="Opens WhatsApp"')}${row("leaf", "Come to Rishikesh", "Trainings and retreats at Hariom Yoga Vidya School", 'data-a="toast" data-m="Opens hariomyogavidyaschool.com"')}${row("play", "Replay the app tour", "", 'data-a="retour"')}</section>
+    <button class="btn ghost" data-a="signout">${ic("out", 20)}Sign out</button><p class="proto">Design prototype · sample data</p>`;
+  }
+  // public teacher profile (students, and admin preview)
+  function tprof() {
+    const t = TT(S.tid), o = overall(t), revs = DB.reviews.filter((r) => r.tid === t.id).sort((a, b) => b.at - a.at), up = DB.slots.filter((s) => s.tc === t.id);
+    return `<div class="full page tprof"><button class="x" data-a="close" aria-label="Close">${ic("x", 24, 2)}</button>
+      <div class="hero">${av(t)}<b class="pt">${esc(t.name)}</b><span class="sub">${esc(t.city)} · teaches in ${esc(t.langs)}</span><div class="tags" style="justify-content:center">${t.hariom ? '<span class="badge hariom">Hariom faculty</span>' : ""}<span class="badge ok">${ic("shield", 14, 2)} Certificates verified</span></div></div>
+      <div class="kv"><div><b>${o.a ? o.a.toFixed(2) : "New"}</b><span>${o.n} reviews</span></div><div><b>${t.classes}</b><span>classes taught</span></div><div><b>${reliability(t)}%</b><span>reliable</span></div></div>
+      <section class="card"><b>Ranking</b><div class="list" style="margin-top:10px">${t.subjects.map((s) => { const r = rankOf(t, s); return `<div class="row"><span class="grow">${s}</span><span class="sub">${stars(stat(t, s).a, 12)}</span><span class="badge ${r === 1 ? "hariom" : "mute"}">#${r} of ${ranking(s).length}</span></div>`; }).join("")}</div></section>
+      <section class="card"><b>About</b><p class="sub" style="margin-top:6px">${esc(t.bio)}</p><p class="sub" style="margin-top:8px">${esc(String(t.years))} years teaching</p></section>
+      ${up.length ? `<section class="card"><b>Live classes</b>${up.map((s) => `<div class="row" style="margin-top:10px"><span class="grow">${esc(s.t)}</span><span class="sub">${local(startOf(0, s.h))} · ${s.days.length} days a week</span></div>`).join("")}</section>` : ""}
+      <section class="card"><b>Student reviews</b>${revs.length ? revs.map((r) => `<div class="rev"><div class="row">${stars(r.stars)}<span class="sub grow">${esc(r.by)} · ${r.subj}</span><span class="hint">${ago(r.at)}</span></div>${r.text ? `<p>${esc(r.text)}</p>` : ""}${r.tags?.length ? `<div class="tags">${r.tags.map((g) => `<span class="badge mute">${g}</span>`).join("")}</div>` : ""}</div>`).join("") : '<p class="sub" style="margin-top:6px">No reviews yet.</p>'}</section>
+      <p class="proto">Sample reviews</p></div>`;
   }
 
-  // ---------- layers: waiting room, live room, after class, replay ----------
+  // class flow: waiting room → live room (report) → after class (review)
   function wait() {
-    const [tn, tp] = T[DEMO.tc]; const left = DEMO.at - Date.now();
-    return `<div class="full wait">
-      <button class="x" data-close aria-label="Close">${ic("x", 24, 2)}</button>
+    const t = TT(DEMO.tc), left = DEMO.at - Date.now();
+    return `<div class="full wait"><button class="x" data-a="close" aria-label="Close">${ic("x", 24, 2)}</button>
       <div class="breath">${octo("breathe")}<div class="cue" data-cue>Breathe in</div><p class="sub">Settle in. Follow the octopus: in as it grows, out as it softens.</p></div>
       <p class="starts">${left > 0 ? `Class starts in <b class="count" data-count>${mmss(left)}</b>` : "<b>Your teacher is live</b>"}</p>
-      <section class="card row"><img class="av lg" src="${tp}" alt=""><div><b>${DEMO.t}</b><p class="sub">${tn} · ${DEMO.len} min · ${DEMO.lvl}</p></div></section>
-      <section class="card"><b>Today's focus</b><p class="sub" style="margin-top:4px">Grounding through the feet and a long, easy breath. Gentle, steady, no rush.</p>
-        <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px"><span class="pill soft">Mat</span><span class="pill soft">Block or books</span><span class="pill soft">Strap or scarf</span><span class="pill soft">Water</span></div></section>
-      <section class="card" style="padding:6px 18px">
-        <div class="check"><span><b>Camera</b><div class="sub">Off by default. If on, only your teacher sees you.</div></span><button class="tog ${S.cam ? "on" : ""}" data-cam aria-label="Camera"></button></div>
-        <div class="check"><span><b>Microphone</b><div class="sub">Everyone is muted. Use raise hand to ask.</div></span><button class="tog" disabled aria-label="Microphone (muted)"></button></div>
-      </section>
-      <button class="btn" data-layer="room">Enter class</button>
-      <p class="proto">Demo: the class is open now</p>
-    </div>`;
+      <section class="card row">${av(t, "lg")}<div><b>${DEMO.t}</b><p class="sub">${t.name} · ${DEMO.len} min · ${DEMO.lvl}</p></div></section>
+      <section class="card"><b>Today's focus</b><p class="sub" style="margin-top:4px">Grounding through the feet and a long, easy breath. Gentle, steady, no rush.</p><div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px"><span class="pill soft">Mat</span><span class="pill soft">Block or books</span><span class="pill soft">Strap or scarf</span><span class="pill soft">Water</span></div></section>
+      <section class="card" style="padding:6px 18px"><div class="check"><span><b>Camera</b><div class="sub">Off by default. If on, only your teacher sees you.</div></span><button class="tog ${S.cam ? "on" : ""}" data-a="cam" aria-label="Camera"></button></div><div class="check"><span><b>Microphone</b><div class="sub">Everyone is muted. Use raise hand to ask.</div></span><button class="tog" disabled aria-label="Microphone (muted)"></button></div></section>
+      <button class="btn" data-a="layer" data-l="room">Enter class</button><p class="proto">Demo: the class is open now</p></div>`;
   }
   function room() {
-    const [tn, tp] = T[DEMO.tc];
-    return `<div class="full room">
-      <div class="stage"><img src="${tp}" alt="${tn} teaching">
-        <button class="x" data-leave aria-label="Leave">${ic("x", 24, 2)}</button>
-        <div class="top"><span class="pill clay"><span class="dot"></span>Live</span><span data-elapsed>0:00</span><span class="row" style="gap:6px">${ic("users", 18)}18</span></div>
-        ${S.hand ? '<div class="hand">✋ Your hand is raised</div>' : ""}
-        <div class="name"><b>${tn}</b><span>${DEMO.t}</span></div>
-        <div class="self ${S.cam ? "cam" : ""}">${S.cam ? '<video autoplay playsinline muted data-self></video>' : "Camera off<br>only you see this"}</div>
-        ${S.chat ? `<div class="chat"><div class="grab"></div><b>Class chat</b>
-          <p class="msg"><b>${tn.split(" ").pop()}:</b> Welcome everyone. Find a comfortable seat.</p>
-          <p class="msg"><b>Anna:</b> Good evening from Berlin 🙏</p>
-          <p class="msg"><b>Mark:</b> Morning from Toronto!</p>
-          <button class="btn sage" style="height:46px;font-size:15px" data-chat>Close chat</button></div>` : ""}
-      </div>
-      <div class="ctrls">
-        <button class="ctl" disabled aria-label="Muted">${ic("mic", 24)}<small>Muted</small></button>
-        <button class="ctl ${S.cam ? "on" : ""}" data-cam aria-label="Camera">${ic("cam", 24)}<small>Camera</small></button>
-        <button class="ctl ${S.hand ? "on" : ""}" data-hand aria-label="Raise hand">${ic("hand", 24)}<small>Hand</small></button>
-        <button class="ctl ${S.chat ? "on" : ""}" data-chat aria-label="Chat">${ic("chat", 24)}<small>Chat</small></button>
-        <button class="ctl leave" data-leave aria-label="Leave class">${ic("phone", 24)}<small>Leave</small></button>
-      </div>
-    </div>`;
+    const t = TT(DEMO.tc);
+    return `<div class="full room"><div class="stage"><img src="${t.photo}" alt="${t.name} teaching"><button class="x" data-a="leave" aria-label="Leave">${ic("x", 24, 2)}</button>
+      <div class="top"><span class="pill clay"><span class="dot"></span>Live</span><span data-elapsed>0:00</span><span class="row" style="gap:6px">${ic("users", 18)}18</span></div>
+      ${S.hand ? '<div class="hand">✋ Your hand is raised</div>' : ""}<div class="name"><b>${t.name}</b><span>${DEMO.t}</span></div>
+      <div class="self ${S.cam ? "cam" : ""}">${S.cam ? '<video autoplay playsinline muted data-self></video>' : "Camera off<br>only you see this"}</div>
+      ${S.chat ? `<div class="chat"><div class="grab"></div><b>Class chat</b><p class="msg"><b>${t.name.replace(/^Yogi(ni)? /, "")}:</b> Welcome everyone. Find a comfortable seat.</p><p class="msg"><b>Anna:</b> Good evening from Berlin 🙏</p><p class="msg"><b>Mark:</b> Morning from Toronto!</p><button class="btn sage" style="height:46px;font-size:15px" data-a="chat">Close chat</button></div>` : ""}</div>
+      <div class="ctrls"><button class="ctl" disabled aria-label="Muted">${ic("mic", 22)}<small>Muted</small></button><button class="ctl ${S.cam ? "on" : ""}" data-a="cam" aria-label="Camera">${ic("cam", 22)}<small>Camera</small></button><button class="ctl ${S.hand ? "on" : ""}" data-a="hand" aria-label="Raise hand">${ic("hand", 22)}<small>Hand</small></button><button class="ctl ${S.chat ? "on" : ""}" data-a="chat" aria-label="Chat">${ic("chat", 22)}<small>Chat</small></button><button class="ctl" data-a="sheet" data-v="report" aria-label="Report a problem">${ic("flag", 22)}<small>Report</small></button><button class="ctl leave" data-a="leave" aria-label="Leave class">${ic("phone", 22)}<small>Leave</small></button></div></div>`;
   }
+  const reportSheet = () => { const f = S.f; return `<div class="scrim" data-a="closesheet"><div class="sheet" data-stop><div class="grab"></div><b style="font-size:19px">Report a problem</b><p class="sub">About ${TT(DEMO.tc).name}'s class. Our team reads every report; it only counts against the teacher if we confirm it.</p>
+    ${REPORT_TYPES.map((r) => `<button class="opt ${f.rtype === r ? "on" : ""}" data-a="rtype" data-v="${r}"><span>${r}</span><span class="rd"></span></button>`).join("")}
+    <textarea class="inp area" data-f="rnote" style="min-height:80px" placeholder="What happened? (optional)">${esc(f.rnote || "")}</textarea>${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}<button class="btn" data-a="sendreport">Send report</button></div></div>`; };
   function done() {
-    return `<div class="full done">
-      <div style="display:grid;gap:14px">${octo("arc bob")}<h2>Beautiful practice, ${ME.name}</h2><span class="pill clay" style="justify-self:center">${S.streak}-day streak 🔥</span></div>
-      <div style="display:grid;gap:12px"><b>How did it feel?</b><div class="feel">${["Calm", "Good", "Tough"].map((f) => `<button class="chip ${S.feel === f ? "on" : ""}" data-feel="${f}">${f}</button>`).join("")}</div>
-      <p class="sub">The replay is in Replays for 7 days.</p></div>
-      <button class="btn sage" data-close>Done</button>
-    </div>`;
+    const t = TT(DEMO.tc), f = S.f;
+    return `<div class="full done"><div style="display:grid;gap:12px">${octo("arc bob", "", "width:170px")}<h2>Beautiful practice, ${esc(me().name.split(" ")[0])}</h2><span class="pill clay" style="justify-self:center">${S.streak}-day streak 🔥</span></div>
+      ${S.reviewed ? `<div class="card"><b>Thank you for your review</b><p class="sub" style="margin-top:4px">It helps other students find the right teacher, and helps ${t.name.replace(/^Yogi(ni)? /, "")} teach better.</p></div>` : `<section class="card" style="display:grid;gap:12px;text-align:center"><div class="row" style="justify-content:center">${av(t)}<b>Rate ${t.name}</b></div>
+        <div class="rate">${[1, 2, 3, 4, 5].map((i) => `<button class="${(f.stars || 0) >= i ? "on" : ""}" data-a="stars" data-v="${i}" aria-label="${i} stars">${star(true, 34)}</button>`).join("")}</div>
+        <div class="tags" style="justify-content:center">${REVIEW_TAGS.map((g) => `<button class="chip ${(f.tags || []).includes(g) ? "on" : ""}" data-a="rtag" data-v="${g}" style="height:32px;font-size:13px">${g}</button>`).join("")}</div>
+        <textarea class="inp area" data-f="rtext" style="min-height:70px" placeholder="Anything to add? (optional)">${esc(f.rtext || "")}</textarea>${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}<button class="btn" data-a="sendreview">Send review</button></section>`}
+      <p class="sub">The replay is in Replays for 7 days. Something wrong? <button class="link" data-a="sheet" data-v="report">Report a problem</button></p>
+      <button class="btn sage" data-a="close">Done</button></div>`;
   }
   function player() {
-    const r = REPLAYS[S.replay]; const [tn, tp] = T[r.tc];
-    return `<div class="full player"><button class="x" data-close aria-label="Close">${ic("x", 24, 2)}</button>
-      <div class="vid"><img src="${tp}" alt=""><div class="pl"><span>${ic("play", 30, 2)}</span></div></div>
-      <div class="info"><b style="font-size:20px">${r.t}</b><p class="sub">${tn} · recorded live ${r.ago === 1 ? "yesterday" : `${r.ago} days ago`}</p><div class="meter"><i style="width:22%"></i></div><p class="sub">Available for ${r.left} more days</p></div></div>`;
+    const r = REPLAYS[S.replay], t = TT(r.tc);
+    return `<div class="full player"><button class="x" data-a="close" aria-label="Close">${ic("x", 24, 2)}</button><div class="vid">${t.photo ? `<img src="${t.photo}" alt="">` : ""}<div class="pl"><span>${ic("play", 30, 2)}</span></div></div><div class="info"><b style="font-size:20px">${r.t}</b><p class="sub">${t.name} · recorded live ${r.ago === 1 ? "yesterday" : `${r.ago} days ago`}</p><div class="meter"><i style="width:22%"></i></div><p class="sub">Available for ${r.left} more days</p></div></div>`;
   }
 
-  // ---------- welcome ----------
-  function welcome() {
-    const box = S.step === "start" ? `<button class="btn" data-step="email">Sign in</button><p class="note">New here? Book your first class free on yogenza.com.</p><p class="proto">Design prototype · sample data</p>`
-      : S.step === "email" ? `<label class="lbl">Your email<input class="inp" type="email" value="${ME.email}" autocomplete="email"></label><button class="btn" data-step="code">Email me a code</button>`
-      : `<p>We sent a 6-digit code to <b>${ME.email}</b>.</p><input class="inp code" inputmode="numeric" maxlength="6" placeholder="······" aria-label="Code"><button class="btn" data-step="in">Sign in</button><p class="note">Prototype: any code works.</p>`;
-    return `<div class="welcome"><div class="wt"><div class="logo" role="img" aria-label="Yogenza: Authentic Yoga for New Generation"></div><p>Live yoga classes with the teachers of Hariom Yoga Vidya School, Rishikesh.</p></div><div class="wb">${box}</div></div>`;
+  // ===================================================================== TEACHER DASHBOARD
+  const myT = () => TT(me().tid);
+  const statusBadge = (t) => ({ approved: '<span class="badge ok">Approved</span>', pending: '<span class="badge warn">Under review</span>', changes: '<span class="badge warn">Changes requested</span>', rejected: '<span class="badge bad">Not approved</span>', draft: '<span class="badge mute">Not submitted</span>' }[t.status] + (t.suspended ? ' <span class="badge bad">Paused</span>' : ""));
+  function thome() {
+    const t = myT();
+    if (t.status !== "approved") {
+      const stepsL = [["Application sent", true], ["Certificates checked", t.certs.every((c) => c.status === "verified")], ["Short demo class with our team", false], ["Profile goes live", false]];
+      return `<p class="hello">Namaste, ${esc(t.name.split(" ")[0])}</p><section class="card" style="display:grid;gap:12px">${octo("breathe", "", "width:140px;margin:0 auto")}<div class="row"><b class="grow" style="font-size:19px">Your application</b>${statusBadge(t)}</div>
+        ${t.status === "changes" ? `<div class="card" style="background:var(--clay-soft);box-shadow:none"><b>Message from the team</b><p class="sub" style="margin-top:4px">${esc(t.note || "Please update your application.")}</p></div><button class="btn" data-a="tab" data-v="tprofile">Update my profile</button>` : t.status === "rejected" ? `<p class="sub">${esc(t.note || "We could not approve your application this time.")}</p>` : `<p class="sub">Submitted ${fmtDate(t.applied)}. We usually reply within 3 working days.</p>`}
+        <div class="list">${stepsL.map(([s, ok], k) => `<div class="row"><span class="badge ${ok ? "ok" : "mute"}" style="width:26px;justify-content:center;padding:0">${ok ? "✓" : k + 1}</span><span>${s}</span></div>`).join("")}</div></section>
+        <section class="card"><b>While you wait</b><p class="sub" style="margin-top:4px">Polish your bio and add every certificate you have: complete profiles are reviewed first.</p></section><p class="proto">Prototype: approve this teacher from the Admin account</p>`;
+    }
+    const o = overall(t), br = bestRank(t), mine = DB.slots.filter((s) => s.tc === t.id), open = DB.complaints.filter((c) => c.tid === t.id && c.status === "open").length;
+    return `<p class="hello">Namaste, ${esc(t.name.split(" ")[0])}</p>
+      <section class="card sage"><p class="sub">Your next class</p>${mine[0] ? `<b style="font-size:21px;display:block;margin:2px 0 8px">${esc(mine[0].t)}</b><p class="sub">${local(startOf(0, mine[0].h))} your time · ${seats(mine[0].id, 0)} students booked</p><button class="btn light" style="margin-top:14px" data-a="toast" data-m="Opens your teaching room: camera, students, music, chat">Open teaching room</button>` : `<b style="font-size:20px;display:block;margin-top:4px">No classes yet</b><button class="btn light" style="margin-top:14px" data-a="tab" data-v="tclasses">Schedule a class</button>`}</section>
+      <div class="kpis"><div class="kpi"><b>${o.a ? o.a.toFixed(2) : "New"}</b><span>${stars(o.a, 12)} ${o.n} reviews</span></div><div class="kpi"><b>${br ? "#" + br.r : "–"}</b><span>${br ? `in ${br.s} (of ${br.of})` : "Not ranked yet"}</span></div><div class="kpi"><b>${t.classes}</b><span>Classes taught</span></div><div class="kpi ${open ? "alert" : ""}"><b>${open}</b><span>Open reports</span></div></div>
+      <section class="card"><b>How ranking works</b><p class="sub" style="margin-top:4px">Student ratings (more reviews = more weight), minus reports our team has confirmed. Keep your internet stable and start on time.</p></section>`;
+  }
+  function tclasses() {
+    const t = myT(); if (t.status !== "approved") return `<div class="empty">${octo()}<b>Classes open after approval</b><p class="sub">Once our team approves you, you can schedule live classes here.</p></div>`;
+    const mine = DB.slots.filter((s) => s.tc === t.id), D = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+    return `<button class="btn" data-a="sheet" data-v="newclass">${ic("plus", 20, 2)}Schedule a class</button>
+      <div class="list">${mine.map((s) => `<article class="card cls"><div class="top"><span class="tm">${local(startOf(0, s.h))}<small>${istLabel(s.h)}</small></span><div><div class="t">${esc(s.t)}</div><div class="meta"><span class="pill soft">${s.subj}</span><span class="pill line">${s.len} min</span><span class="pill line">${s.cap} spots</span></div><p class="sub" style="margin-top:8px">${s.days.map((d) => D[d]).join(" · ")}</p></div></div></article>`).join("") || `<div class="empty"><p class="sub">No classes yet. Schedule your first one.</p></div>`}</div>`;
+  }
+  const newClassSheet = () => { const t = myT(), f = S.f, D = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"], days = f.days || [];
+    return `<div class="scrim" data-a="closesheet"><div class="sheet" data-stop><div class="grab"></div><b style="font-size:19px">Schedule a live class</b>
+      <label class="lbl">Class name<input class="inp" data-f="ctitle" value="${esc(f.ctitle || "")}" placeholder="Evening Yin"></label>
+      <label class="lbl">Subject<select class="inp" data-f="csubj">${t.subjects.map((s) => `<option ${f.csubj === s ? "selected" : ""}>${s}</option>`).join("")}</select></label>
+      <span class="lbl">Days</span><div class="subjects">${D.map((d, k) => `<button class="chip ${days.includes(k) ? "on" : ""}" data-a="cday" data-v="${k}">${d}</button>`).join("")}</div>
+      <div class="acts"><label class="lbl">Start (India time)<select class="inp" data-f="ch">${[5, 5.5, 6, 6.5, 7, 8, 9, 12, 12.5, 17, 18, 19, 20, 21, 22, 22.5, 23].map((h) => `<option value="${h}" ${String(f.ch) === String(h) ? "selected" : ""}>${istLabel(h).replace(" IST", "")}</option>`).join("")}</select></label><label class="lbl">Length<select class="inp" data-f="clen">${[30, 45, 60, 75, 90].map((m) => `<option value="${m}" ${String(f.clen || 60) === String(m) ? "selected" : ""}>${m} min</option>`).join("")}</select></label></div>
+      ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}<button class="btn" data-a="addclass">Publish class</button></div></div>`; };
+  function treviews() {
+    const t = myT(), revs = DB.reviews.filter((r) => r.tid === t.id).sort((a, b) => b.at - a.at), comps = DB.complaints.filter((c) => c.tid === t.id).sort((a, b) => b.at - a.at);
+    const sb = (c) => ({ open: '<span class="badge warn">Being checked</span>', upheld: '<span class="badge bad">Confirmed</span>', dismissed: '<span class="badge ok">Dismissed</span>' }[c.status]);
+    return `${t.status === "approved" ? `<section class="card"><b>Your ranking</b><div class="list" style="margin-top:10px">${t.subjects.map((s) => { const st = stat(t, s); return `<div class="row"><span class="grow">${s}</span><span class="sub">${st.a ? st.a.toFixed(2) : "–"} · ${st.n}</span><span class="badge ${rankOf(t, s) === 1 ? "hariom" : "mute"}">#${rankOf(t, s)} of ${ranking(s).length}</span></div>`; }).join("")}</div></section>` : ""}
+      <section class="card"><b>Reports about your classes</b><p class="hint" style="margin-top:2px">Only reports our team confirms lower your ranking.</p>${comps.length ? comps.map((c) => `<div class="rev"><div class="row"><b class="grow">${c.type}</b>${sb(c)}</div><p class="sub">${esc(c.cls)} · ${ago(c.at)}</p>${c.note ? `<p>${esc(c.note)}</p>` : ""}${c.status === "open" ? `<button class="link" style="justify-self:start" data-a="toast" data-m="Your side was sent to the Yogenza team">Add your side</button>` : ""}</div>`).join("") : '<p class="sub" style="margin-top:6px">No reports. Keep it up.</p>'}</section>
+      <section class="card"><b>Student reviews</b>${revs.length ? revs.map((r) => `<div class="rev"><div class="row">${stars(r.stars)}<span class="sub grow">${esc(r.by)} · ${r.subj}</span><span class="hint">${ago(r.at)}</span></div>${r.text ? `<p>${esc(r.text)}</p>` : ""}</div>`).join("") : '<p class="sub" style="margin-top:6px">No reviews yet.</p>'}</section>`;
+  }
+  function tprofile() {
+    const t = myT(), f = S.f, bio = f.bio ?? t.bio;
+    const cb = (c) => ({ verified: '<span class="badge ok">Verified</span>', review: '<span class="badge warn">Checking</span>', rejected: '<span class="badge bad">Rejected</span>' }[c.status]);
+    return `<section class="card row">${av(t, "lg")}<div class="grow"><b style="font-size:18px">${esc(t.name)}</b><p class="sub">${esc(me().email)}</p><div style="margin-top:6px">${statusBadge(t)}</div></div></section>
+      <section class="card form"><b>Bio</b><textarea class="inp area" data-f="bio" maxlength="600">${esc(bio)}</textarea><button class="btn sage sm" data-a="savebio">Save bio</button></section>
+      <section class="card"><b>Subjects</b><div class="tags" style="margin-top:8px">${t.subjects.map((s) => `<span class="pill soft">${s}</span>`).join("")}</div></section>
+      <section class="card" style="display:grid;gap:10px"><b>Certificates</b><div class="files">${t.certs.map((c) => `<div class="file"><span class="fi">${/\.pdf$/i.test(c.name) ? "PDF" : "IMG"}</span><span class="nm">${esc(c.name)}</span>${cb(c)}</div>`).join("")}</div><div class="drop">${ic("upload", 24)}<b>Add a certificate</b><input type="file" data-file="morecert" accept=".pdf,image/*" aria-label="Add certificate"></div></section>
+      ${t.status === "approved" ? `<button class="btn ghost" data-a="tprof" data-t="${t.id}">${ic("eye", 20)}See my public profile</button>` : ""}
+      ${t.status === "changes" ? `<button class="btn" data-a="resubmit">Send for review again</button>` : ""}
+      <button class="btn ghost" data-a="signout">${ic("out", 20)}Sign out</button>`;
   }
 
-  // ---------- render ----------
-  const TITLE = { today: "Today", schedule: "Schedule", replays: "Replays", progress: "Progress", me: "Me" };
-  const BARICON = { today: ["bell", "Reminders are on for your booked classes"], schedule: ["cal", "Adds booked classes to your calendar"], replays: null, progress: null, me: null };
-  let stream = null;
+  // ===================================================================== ADMIN
+  const apps = () => Object.values(DB.teachers).filter((t) => t.status === "pending" || t.status === "changes").sort((a, b) => b.applied - a.applied);
+  const openReps = () => DB.complaints.filter((c) => c.status === "open").sort((a, b) => b.at - a.at);
+  function aover() {
+    const all = Object.values(DB.teachers), appr = all.filter(live), studs = DB.students + DB.users.filter((u) => u.role === "student").length - 1;
+    const rated = appr.map(overall).filter((o) => o.n), avg = rated.reduce((a, o) => a + o.a * o.n, 0) / Math.max(1, rated.reduce((a, o) => a + o.n, 0));
+    return `<p class="hello">Namaste. Here is Yogenza today.</p>
+      <div class="kpis"><button class="kpi ${apps().length ? "alert" : ""}" data-a="atab" data-v="apps"><b>${apps().length}</b><span>Applications waiting</span></button><button class="kpi ${openReps().length ? "alert" : ""}" data-a="tab" data-v="areports"><b>${openReps().length}</b><span>Open reports</span></button><div class="kpi"><b>${studs.toLocaleString()}</b><span>Students</span></div><div class="kpi"><b>${appr.length}</b><span>Live teachers</span></div><div class="kpi"><b>${DB.slots.reduce((a, s) => a + s.days.length, 0)}</b><span>Classes this week</span></div><div class="kpi"><b>${avg.toFixed(2)}</b><span>Average rating</span></div></div>
+      <p class="sec">Needs you</p><section class="card menu">${apps().map((t) => `<button class="qrow" data-a="app" data-t="${t.id}">${av(t)}<span><div class="t">${esc(t.name)}</div><div class="sub">Teacher application · ${ago(t.applied)}</div></span>${statusBadge(t)}</button>`).join("")}${openReps().map((c) => `<button class="qrow" data-a="report" data-r="${c.id}">${av(TT(c.tid))}<span><div class="t">${c.type}</div><div class="sub">${esc(TT(c.tid).name)} · ${ago(c.at)}</div></span><span class="badge warn">Report</span></button>`).join("") || '<p class="sub" style="padding:14px 0">All clear.</p>'}</section>`;
+  }
+  function ateachers() {
+    const seg = `<div class="seg"><button class="${S.aseg === "apps" ? "on" : ""}" data-a="aseg" data-v="apps">Applications${apps().length ? `<span class="n">${apps().length}</span>` : ""}</button><button class="${S.aseg === "all" ? "on" : ""}" data-a="aseg" data-v="all">All</button><button class="${S.aseg === "rank" ? "on" : ""}" data-a="aseg" data-v="rank">Ranking</button></div>`;
+    if (S.aseg === "rank") return seg + teachersRank(true);
+    if (S.aseg === "all") return seg + `<section class="card menu">${Object.values(DB.teachers).filter((t) => t.status !== "draft").sort((a, b) => a.name.localeCompare(b.name)).map((t) => { const o = overall(t); return `<button class="qrow" data-a="tadmin" data-t="${t.id}">${av(t)}<span><div class="t">${esc(t.name)}${t.hariom ? " · Hariom" : ""}</div><div class="sub">${o.a ? o.a.toFixed(2) : "–"} ★ · ${upheld(t)} confirmed reports</div></span>${statusBadge(t)}</button>`; }).join("")}</section>`;
+    return seg + (apps().length ? `<section class="card menu">${apps().map((t) => `<button class="qrow" data-a="app" data-t="${t.id}">${av(t)}<span><div class="t">${esc(t.name)}</div><div class="sub">${t.subjects.join(", ")} · ${t.certs.length} certificates · ${ago(t.applied)}</div></span>${statusBadge(t)}</button>`).join("")}</section>` : `<div class="empty">${octo()}<b>No applications waiting</b><p class="sub">New teachers apply through the teacher sign-up link in your ads.</p></div>`);
+  }
+  function appView() {
+    const t = TT(S.tid), f = S.f, allOk = t.certs.every((c) => c.status === "verified");
+    return `<div class="full page"><button class="x" data-a="close" aria-label="Close">${ic("x", 24, 2)}</button><span class="roletag">Teacher application</span>
+      <section class="card row">${av(t, "lg")}<div class="grow"><b style="font-size:19px">${esc(t.name)}</b><p class="sub">${esc(t.city)} · ${esc(t.langs)}</p><div style="margin-top:6px">${statusBadge(t)}</div></div></section>
+      <section class="card"><div class="kv"><div><b>${esc(String(t.years || "–"))}</b><span>years</span></div><div><b>${t.subjects.length}</b><span>subjects</span></div><div><b>${fmtDate(t.applied)}</b><span>applied</span></div></div><div class="tags" style="margin-top:12px">${t.subjects.map((s) => `<span class="pill soft">${s}</span>`).join("")}</div>${t.ya ? `<p class="sub" style="margin-top:8px">Yoga Alliance ID: ${esc(t.ya)}</p>` : ""}${t.phone ? `<p class="sub">WhatsApp: ${esc(t.phone)}</p>` : ""}</section>
+      <section class="card"><b>Bio</b><p class="sub" style="margin-top:4px">${esc(t.bio)}</p>${t.video ? `<p class="sub" style="margin-top:6px">Intro video: ${esc(t.video)}</p>` : ""}</section>
+      <section class="card" style="display:grid;gap:10px"><b>Certificates</b><p class="hint">Open each one, check it with the issuing school, then mark it verified.</p>${t.certs.map((c, k) => `<div class="file"><span class="fi">${/\.pdf$/i.test(c.name) ? "PDF" : "IMG"}</span><span><div class="nm">${esc(c.name)}</div><button class="link" data-a="opencert" data-n="${esc(c.name)}">Open</button></span><button class="badge ${c.status === "verified" ? "ok" : "mute"}" data-a="vcert" data-k="${k}">${c.status === "verified" ? "✓ Verified" : "Mark verified"}</button></div>`).join("")}</section>
+      <section class="card form"><b>Note to the teacher</b><textarea class="inp area" data-f="anote" style="min-height:80px" placeholder="Needed for 'Request changes' or 'Reject'">${esc(f.anote || "")}</textarea>${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}</section>
+      <button class="btn sage" data-a="approve" ${allOk ? "" : "disabled"}>${allOk ? "Approve teacher" : "Verify every certificate to approve"}</button>
+      <div class="acts"><button class="btn ghost sm" data-a="changes">Request changes</button><button class="btn danger sm" data-a="reject">Reject</button></div></div>`;
+  }
+  function tadminView() {
+    const t = TT(S.tid), comps = DB.complaints.filter((c) => c.tid === t.id).sort((a, b) => b.at - a.at), o = overall(t);
+    return `<div class="full page"><button class="x" data-a="close" aria-label="Close">${ic("x", 24, 2)}</button><span class="roletag">Teacher · admin view</span>
+      <section class="card row">${av(t, "lg")}<div class="grow"><b style="font-size:19px">${esc(t.name)}</b><p class="sub">${esc(t.city)}</p><div style="margin-top:6px">${statusBadge(t)}</div></div></section>
+      <div class="kv"><div><b>${o.a ? o.a.toFixed(2) : "–"}</b><span>${o.n} reviews</span></div><div><b>${upheld(t)}</b><span>confirmed reports</span></div><div><b>${reliability(t)}%</b><span>reliable</span></div></div>
+      <section class="card"><b>Score per subject</b>${t.subjects.map((s) => `<div class="row" style="margin-top:10px"><span class="grow">${s}</span><b>${score(t, s)}</b><span class="badge mute">#${rankOf(t, s) || "–"}</span></div>`).join("")}<p class="hint" style="margin-top:10px">Rating (weighted by number of reviews) − confirmed reports per 100 classes + Hariom faculty bonus + your boost.</p></section>
+      <section class="card" style="display:grid;gap:12px"><div class="row"><span class="grow"><b>Hariom faculty</b><div class="sub">Ranked higher by default (+8)</div></span><button class="tog ${t.hariom ? "on" : ""}" data-a="hariom" aria-label="Hariom faculty"></button></div>
+        <div><b>Manual boost</b><div class="sub">For special cases. Every change is logged.</div><div class="boost" style="margin-top:8px"><button data-a="boost" data-v="-1" aria-label="Lower">−</button><b>${t.boost > 0 ? "+" : ""}${t.boost || 0}</b><button data-a="boost" data-v="1" aria-label="Raise">+</button></div></div></section>
+      <section class="card"><b>Reports</b>${comps.map((c) => `<button class="rev" style="width:100%;text-align:left" data-a="report" data-r="${c.id}"><div class="row"><b class="grow">${c.type}</b><span class="badge ${c.status === "upheld" ? "bad" : c.status === "open" ? "warn" : "ok"}">${c.status === "upheld" ? "Confirmed" : c.status === "open" ? "Open" : "Dismissed"}</span></div><span class="sub">${esc(c.cls)} · ${ago(c.at)} · ${esc(c.by)}</span></button>`).join("") || '<p class="sub" style="margin-top:6px">None.</p>'}</section>
+      <div class="acts"><button class="btn ghost sm" data-a="tprof" data-t="${t.id}">Public profile</button><button class="btn ${t.suspended ? "sage" : "danger"} sm" data-a="suspend">${t.suspended ? "Resume teacher" : "Pause teacher"}</button></div></div>`;
+  }
+  function areports() {
+    const list = DB.complaints.filter((c) => (S.rseg === "open" ? c.status === "open" : c.status !== "open")).sort((a, b) => b.at - a.at);
+    return `<div class="seg"><button class="${S.rseg === "open" ? "on" : ""}" data-a="rseg" data-v="open">Open${openReps().length ? `<span class="n">${openReps().length}</span>` : ""}</button><button class="${S.rseg === "closed" ? "on" : ""}" data-a="rseg" data-v="closed">Decided</button></div>
+      <p class="tz">A report only lowers a teacher's ranking once you confirm it.</p>
+      ${list.length ? `<section class="card menu">${list.map((c) => `<button class="qrow" data-a="report" data-r="${c.id}">${av(TT(c.tid))}<span><div class="t">${c.type}</div><div class="sub">${esc(TT(c.tid).name)} · ${esc(c.cls)} · ${ago(c.at)}</div></span><span class="badge ${c.status === "upheld" ? "bad" : c.status === "open" ? "warn" : "ok"}">${c.status === "upheld" ? "Confirmed" : c.status === "open" ? "Open" : "Dismissed"}</span></button>`).join("")}</section>` : `<div class="empty">${octo()}<b>Nothing here</b></div>`}`;
+  }
+  function reportView() {
+    const c = DB.complaints.find((x) => x.id === S.rid), t = TT(c.tid);
+    return `<div class="full page"><button class="x" data-a="close" aria-label="Close">${ic("x", 24, 2)}</button><span class="roletag">Report</span><b class="pt">${c.type}</b>
+      <section class="card" style="display:grid;gap:8px"><div class="row">${av(t)}<b class="grow">${esc(t.name)}</b><button class="link" data-a="tadmin" data-t="${t.id}">Teacher</button></div><p class="sub">Class: ${esc(c.cls)}</p><p class="sub">From: ${esc(c.by)} · ${new Date(c.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</p>${c.note ? `<p>“${esc(c.note)}”</p>` : ""}</section>
+      <section class="card"><b>Before deciding</b><p class="sub" style="margin-top:4px">Check the class recording and whether other students reported the same thing. If only one student had trouble, it is usually their own internet.</p><p class="sub" style="margin-top:6px">Other reports in this class: ${DB.complaints.filter((x) => x.tid === c.tid && x.cls === c.cls && x.id !== c.id && Math.abs(x.at - c.at) < 2 * 3600e3).length}</p></section>
+      ${c.status === "open" ? `<button class="btn" data-a="uphold">Confirm: the teacher was at fault</button><button class="btn ghost" data-a="dismiss">Dismiss: not the teacher's fault</button><button class="btn ghost sm" data-a="toast" data-m="Message sent to ${esc(t.name)}">Ask the teacher first</button>` : `<section class="card"><b>Decided: ${c.status === "upheld" ? "confirmed" : "dismissed"}</b><button class="link" data-a="reopen">Reopen</button></section>`}</div>`;
+  }
+  function ateam() {
+    const u = me();
+    return `<section class="card row"><span class="av lg ini">YA</span><div><b style="font-size:18px">${esc(u.name)}</b><p class="sub">${esc(u.email)} · ${u.title || "Admin"}</p></div></section>
+      <p class="sec">Team</p><section class="card menu">${DB.users.filter((x) => x.role === "admin").map((x) => `<div class="qrow"><span class="av ini">${ini(x.name)}</span><span><div class="t">${esc(x.name)}</div><div class="sub">${esc(x.email)}</div></span><span class="badge hariom">${x.title || "Admin"}</span></div>`).join("")}<button class="qrow" data-a="toast" data-m="Invite by email: Admin, Support (reports only) or Reviewer (applications only)"><span class="av ini">${ic("plus", 20)}</span><span><div class="t">Invite a team member</div><div class="sub">Admin, Support or Reviewer</div></span><span></span></button></section>
+      <section class="card menu">${row("users", "All users", `${DB.users.length} accounts in this demo`, 'data-a="toast" data-m="User list: search, reset password, close account"')}${row("play", "Replay the app tour", "", 'data-a="retour"')}${row("trash", "Reset demo data", "Back to the starting sample data", 'data-a="reset"')}</section>
+      <button class="btn ghost" data-a="signout">${ic("out", 20)}Sign out</button>`;
+  }
+
+  // ===================================================================== tour
+  function tour(u) {
+    const steps = TOURS[u.role], i = S.tourI, [tab, title, text] = steps[i];
+    return `<div class="tour"><div class="tc">${i === 0 ? octo("breathe") : ""}<span class="roletag">${u.role === "admin" ? "Admin" : u.role === "teacher" ? "Teacher" : "Student"} tour · ${i + 1} of ${steps.length}</span><h3>${title}</h3><p class="sub">${text}</p>${tab ? `<p class="hint">↓ ${TITLES[tab]} in the bar below</p>` : ""}
+      <div class="dots">${steps.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</div><div class="acts"><button class="btn ghost sm" data-a="tourskip">Skip</button><button class="btn sm" data-a="tournext">${i === steps.length - 1 ? "Let's begin" : "Next"}</button></div></div></div>`;
+  }
+
+  // ===================================================================== render
+  let stream = null, cueStart = 0;
   function render() {
-    const app = $("#app");
-    if (!S.signedIn) { app.innerHTML = welcome(); return; }
-    const bi = BARICON[S.tab];
-    app.innerHTML = `
-      <header class="bar"><h1>${TITLE[S.tab]}</h1>${bi ? `<button class="ib" data-toast="${bi[1]}" aria-label="${bi[0]}">${ic(bi[0], 24)}${S.tab === "today" ? '<span class="pip"></span>' : ""}</button>` : ""}</header>
-      <main id="main"><div class="screen">${{ today, schedule, replays, progress, me }[S.tab]()}</div></main>
-      <nav class="tabs">${TABS.map(([k, l, i]) => `<button class="tab ${k === "today" ? "center" : ""} ${S.tab === k ? "on" : ""}" data-tab="${k}"><span class="pi">${i ? ic(i, 24) : octo()}</span><span>${l}</span></button>`).join("")}</nav>
-      ${S.layer ? { wait, room, done, player }[S.layer]() : ""}`;
+    const app = $("#app"), u = me();
+    const keep = [...app.querySelectorAll("#main, .page, .auth, .sheet")].map((el) => [el.className, el.scrollTop]);
+    let html;
+    if (S.join && (!u || (u.role === "teacher" && (TT(u.tid)?.status === "draft" || S.js === 6)))) html = join() + (S.sheet === "google" ? googleSheet() : "");
+    else if (!u) html = auth() + (S.sheet === "google" ? googleSheet() : "");
+    else {
+      if (!S.tab || !TABSETS[u.role].some(([k]) => k === S.tab)) S.tab = HOME[u.role];
+      const tabs = TABSETS[u.role], touring = !u.toured, spot = touring ? TOURS[u.role][S.tourI][0] : null;
+      const views = { today, schedule, replays, progress, me: meS, thome, tclasses, treviews, tprofile, aover, ateachers, areports, ateam };
+      const layers = { wait, room, done, player, tprof, app: appView, tadmin: tadminView, report: reportView };
+      const sheets = { report: reportSheet, newclass: newClassSheet };
+      const bell = u.role === "student" && S.tab === "today" ? `<button class="ib" data-a="toast" data-m="Reminders are on for your booked classes" aria-label="Notifications">${ic("bell", 24)}<span class="pip"></span></button>` : u.role !== "student" ? `<span class="roletag">${u.role}</span>` : "";
+      html = `<header class="bar"><h1>${TITLES[S.tab]}</h1>${bell}</header><main id="main"><div class="screen">${views[S.tab]()}</div></main>
+        <nav class="tabs ${touring ? "touring" : ""}" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(([k, l, i]) => `<button class="tab ${i ? "" : "center"} ${S.tab === k ? "on" : ""} ${spot === k ? "spot" : ""}" data-a="tab" data-v="${k}"><span class="pi">${i ? ic(i, 24) : octo()}</span><span>${l}</span></button>`).join("")}</nav>
+        ${S.layer ? layers[S.layer]() : ""}${S.sheet && sheets[S.sheet] ? sheets[S.sheet]() : ""}${touring && !S.layer ? tour(u) : ""}`;
+    }
+    app.innerHTML = html;
+    for (const [cls, y] of keep) { const el = [...app.querySelectorAll("#main, .page, .auth, .sheet")].find((e) => e.className === cls); if (el) el.scrollTop = y; }
     if (S.layer === "room" && S.cam) attachCam();
   }
-  async function attachCam() {
-    const v = document.querySelector("[data-self]"); if (!v) return;
-    try { if (!stream) stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false }); v.srcObject = stream; }
-    catch { S.cam = false; toast("Camera not available: allow it in Settings"); render(); }
-  }
-  function stopCam() { if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; } }
+  async function attachCam() { const v = document.querySelector("[data-self]"); if (!v) return; try { if (!stream) stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false }); v.srcObject = stream; } catch { S.cam = false; toast("Camera not available: allow it in Settings"); render(); } }
+  const stopCam = () => { if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; } };
   let wake = null;
   async function keepAwake(on) { try { if (on && "wakeLock" in navigator) wake = await navigator.wakeLock.request("screen"); else if (wake) { await wake.release(); wake = null; } } catch {} }
-
-  // live tickers: countdowns, breathing cue, elapsed time
   setInterval(() => {
     const left = DEMO.at - Date.now();
     document.querySelectorAll("[data-count]").forEach((el) => (el.textContent = mmss(left)));
     const el = document.querySelector("[data-elapsed]"); if (el && S.joinedAt) el.textContent = mmss(Date.now() - S.joinedAt);
-    const cue = document.querySelector("[data-cue]"); if (cue) cue.textContent = (Math.floor(((performance.now() - cueStart) / 4000)) % 2) ? "Breathe out" : "Breathe in";
+    const cue = document.querySelector("[data-cue]"); if (cue) cue.textContent = Math.floor((performance.now() - cueStart) / 4000) % 2 ? "Breathe out" : "Breathe in";
   }, 250);
-  let cueStart = 0;
-
   let toastT;
-  function toast(msg) {
-    let t = document.querySelector(".toast"); if (!t) { t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
-    t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 2200);
-  }
+  function toast(msg) { let t = document.querySelector(".toast"); if (!t) { t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); } t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 2400); }
 
-  document.addEventListener("click", (e) => {
-    const el = e.target.closest("button"); if (!el || el.disabled) return;
-    const d = el.dataset;
-    if (d.step) { if (d.step === "in") { S.signedIn = true; try { localStorage.setItem("yz-in", "1"); } catch {} } else S.step = d.step; }
-    else if (d.tab) { S.tab = d.tab; S.layer = null; const m = $("#main"); if (m) m.scrollTop = 0; }
-    else if (d.layer) {
-      S.layer = d.layer;
-      if (d.layer === "wait") cueStart = performance.now();
-      if (d.layer === "room") { S.joinedAt = Date.now(); S.hand = false; S.chat = false; keepAwake(true); }
-    }
-    else if ("leave" in d) { stopCam(); S.cam = false; keepAwake(false); S.layer = "done"; S.streak = 15; S.feel = null; }
-    else if ("close" in d) { S.layer = null; }
-    else if ("cam" in d) { S.cam = !S.cam; if (!S.cam) stopCam(); }
-    else if ("hand" in d) { S.hand = !S.hand; if (S.hand) toast("Your teacher can see your raised hand"); }
-    else if ("chat" in d) { S.chat = !S.chat; }
-    else if (d.feel) { S.feel = d.feel; }
-    else if (d.book) { const k = d.book; if (S.booked.has(k)) { S.booked.delete(k); toast("Booking cancelled"); } else { S.booked.add(k); toast("Booked. We'll remind you 15 min before"); } }
-    else if (d.day) { S.day = Number(d.day); }
-    else if (d.style) { S.style = d.style; }
-    else if (d.replay) { S.replay = Number(d.replay); S.layer = "player"; }
-    else if ("signout" in d) { S.signedIn = false; S.step = "start"; S.tab = "today"; try { localStorage.removeItem("yz-in"); } catch {} }
-    else if (d.toast) { toast(d.toast); return; }
-    else return;
-    const m = $("#main"); const y = m ? m.scrollTop : 0;
+  // ===================================================================== input
+  document.addEventListener("input", (e) => {
+    const k = e.target.dataset && e.target.dataset.f; if (!k) return;
+    S.f[k] = e.target.value;
+    if (k === "bio") { const c = document.querySelector("[data-count-bio]"); if (c) c.textContent = `${e.target.value.length} / 600 · at least 80`; }
+  });
+  document.addEventListener("change", async (e) => {
+    const k = e.target.dataset && e.target.dataset.file; if (!k) return;
+    const files = [...e.target.files]; if (!files.length) return;
+    const big = files.find((f) => f.size > 10 * 1024 * 1024); if (big) { toast(`${big.name} is over 10 MB`); return; }
+    S.err = "";
+    if (k === "certs") { S.f.certs = [...(S.f.certs || myT()?.certs || []), ...files.map((f) => { S.blobs[f.name] = URL.createObjectURL(f); return { name: f.name, size: f.size, status: "review" }; })]; }
+    if (k === "morecert") { const t = myT(); files.forEach((f) => { S.blobs[f.name] = URL.createObjectURL(f); t.certs.push({ name: f.name, size: f.size, status: "review" }); }); save(); toast("Certificate added. Our team will check it."); }
+    if (k === "photo") S.f.photo = await shrink(files[0]);
     render();
-    const m2 = $("#main"); if (m2 && !d.tab) m2.scrollTop = y;
+  });
+  const shrink = (file) => new Promise((res) => { const img = new Image(); img.onload = () => { const s = 256, c = document.createElement("canvas"); c.width = c.height = s; const m = Math.min(img.width, img.height); c.getContext("2d").drawImage(img, (img.width - m) / 2, (img.height - m) / 3, m, m, 0, 0, s, s); res(c.toDataURL("image/jpeg", 0.8)); }; img.onerror = () => res(""); img.src = URL.createObjectURL(file); });
+
+  const A = {
+    auth: (d) => { S.auth = d.to; S.err = ""; },
+    showpw: () => { S.showPw = !S.showPw; },
+    tick: (d) => { S.f[d.k] = !S.f[d.k]; },
+    google: () => { S.sheet = "google"; },
+    closesheet: () => { S.sheet = null; S.err = ""; },
+    gpick: (d) => { const u = DB.users.find((x) => x.id === d.u); u.provider = "google"; signIn(u); },
+    gother: () => { S.sheet = null; S.err = ""; if (S.join) toast("Prototype: type your name and email below, as Google would fill them"); else { S.auth = "gnew"; S.f = { name: "", email: "" }; } },
+    gnew: () => { const { name = "", email = "" } = S.f; if (!name.trim()) return (S.err = "Please enter your name."); if (!validEmail(email)) return (S.err = "Please enter a valid email."); const ex = DB.users.find((x) => x.email === email.toLowerCase()); signIn(ex || newUser("student", name.trim(), email, null, "google")); },
+    login: () => { const { email = "", pass = "" } = S.f; const u = DB.users.find((x) => x.email === email.trim().toLowerCase()); if (!u || u.pass !== pass) return (S.err = "That email and password don't match. Try again or reset your password."); signIn(u); },
+    signup: () => { const { name = "", email = "", pass = "", agree } = S.f; if (!name.trim()) return (S.err = "Please enter your name."); if (!validEmail(email)) return (S.err = "Please enter a valid email."); if (DB.users.some((x) => x.email === email.toLowerCase())) return (S.err = "There is already an account with this email. Sign in instead."); if (!validPw(pass)) return (S.err = "Password: at least 8 characters, with a letter and a number."); if (!agree) return (S.err = "Please accept the Terms and Privacy Policy."); S.auth = "verify"; S.err = ""; },
+    verify: () => { if (!/^\d{6}$/.test(S.f.code || "")) return (S.err = "Enter the 6-digit code from the email."); signIn(newUser("student", S.f.name.trim(), S.f.email, S.f.pass, "email")); },
+    forgot: () => { if (!validEmail(S.f.email)) return (S.err = "Please enter a valid email."); toast("If that email has an account, a reset link is on its way"); S.auth = "login"; S.err = ""; },
+    demo: (d) => signIn(DB.users.find((x) => x.id === d.u)),
+    reset: () => { if (!confirm("Reset all demo data on this phone?")) return; DB = seed(); save(); setSession(null); S.f = {}; S.layer = null; S.sheet = null; S.auth = "start"; toast("Demo data reset"); },
+    signout: () => { stopCam(); setSession(null); S.auth = "start"; S.f = {}; S.layer = null; S.sheet = null; S.join = false; history.replaceState(null, "", location.pathname); },
+    // teacher application
+    jcreate: () => { const { name = "", email = "", pass = "" } = S.f; if (!name.trim()) return (S.err = "Please enter your full name."); if (!validEmail(email)) return (S.err = "Please enter a valid email."); if (DB.users.some((x) => x.email === email.toLowerCase())) return (S.err = "This email already has an account. Sign in instead."); if (!validPw(pass)) return (S.err = "Password: at least 8 characters, with a letter and a number."); const u = newUser("teacher", name.trim(), email, pass, "email"); setSession(u.id); S.js = 1; S.f = {}; S.err = ""; },
+    jlogin: () => { S.join = false; S.auth = "login"; history.replaceState(null, "", location.pathname); },
+    jnext: () => { const e = jcommit(); if (e) return (S.err = e); S.err = ""; S.f = { ag: S.f.ag }; S.js += 1; const p = document.querySelector(".auth"); if (p) p.scrollTop = 0; },
+    jback: () => { S.err = ""; S.js = Math.max(1, S.js - 1); },
+    jdone: () => { S.join = false; S.js = 0; S.f = {}; S.tab = "thome"; history.replaceState(null, "", location.pathname); },
+    subj: (d) => { const cur = S.f.subjects || myT().subjects || []; S.f.subjects = cur.includes(d.s) ? cur.filter((x) => x !== d.s) : [...cur, d.s]; },
+    rmcert: (d) => { const c = [...(S.f.certs || myT().certs)]; c.splice(Number(d.k), 1); S.f.certs = c; },
+    agree: (d) => { S.f.ag = { ...(S.f.ag || {}), [d.k]: !(S.f.ag || {})[d.k] }; },
+    // shell
+    tab: (d) => { S.tab = d.v; S.layer = null; S.sheet = null; S.err = ""; const m = $("#main"); if (m) m.scrollTop = 0; },
+    tournext: () => { const u = me(); if (S.tourI >= TOURS[u.role].length - 1) { u.toured = true; save(); S.tab = HOME[u.role]; S.tourI = 0; } else { S.tourI += 1; const t = TOURS[u.role][S.tourI][0]; if (t) S.tab = t; } },
+    tourskip: () => { const u = me(); u.toured = true; save(); S.tab = HOME[u.role]; S.tourI = 0; },
+    retour: () => { const u = me(); u.toured = false; S.tourI = 0; save(); },
+    toast: (d) => { toast(d.m); return "noredraw"; },
+    // student
+    seg: (d) => { S.seg = d.v; }, day: (d) => { S.day = Number(d.v); }, style: (d) => { S.style = d.v; }, rsubj: (d) => { S.rsubj = d.v; },
+    book: (d) => { if (S.booked.has(d.k)) { S.booked.delete(d.k); toast("Booking cancelled"); } else { S.booked.add(d.k); toast("Booked. We'll remind you 15 min before"); } },
+    tprof: (d) => { S.tid = d.t; S.layer = "tprof"; },
+    replay: (d) => { S.replay = Number(d.v); S.layer = "player"; },
+    layer: (d) => { S.layer = d.l; if (d.l === "wait") cueStart = performance.now(); if (d.l === "room") { S.joinedAt = Date.now(); S.hand = false; S.chat = false; keepAwake(true); } },
+    close: () => { S.layer = null; S.err = ""; S.f = {}; S.reviewed = false; },
+    leave: () => { stopCam(); S.cam = false; keepAwake(false); S.layer = "done"; S.streak = 15; S.f = {}; S.err = ""; S.reviewed = false; S.sheet = null; },
+    cam: () => { S.cam = !S.cam; if (!S.cam) stopCam(); },
+    hand: () => { S.hand = !S.hand; if (S.hand) toast("Your teacher can see your raised hand"); },
+    chat: () => { S.chat = !S.chat; },
+    sheet: (d) => { S.sheet = d.v; S.err = ""; },
+    rtype: (d) => { S.f.rtype = d.v; },
+    sendreport: () => { if (!S.f.rtype) return (S.err = "Choose what went wrong."); const u = me(); DB.complaints.push({ id: "c" + Date.now().toString(36), tid: DEMO.tc, type: S.f.rtype, note: (S.f.rnote || "").trim(), at: Date.now(), status: "open", cls: DEMO.t, by: short(u.name), uid: u.id }); save(); S.sheet = null; S.err = ""; S.f.rtype = null; S.f.rnote = ""; toast("Report sent. Our team will look at it today."); },
+    stars: (d) => { S.f.stars = Number(d.v); },
+    rtag: (d) => { const t = S.f.tags || []; S.f.tags = t.includes(d.v) ? t.filter((x) => x !== d.v) : [...t, d.v]; },
+    sendreview: () => { if (!S.f.stars) return (S.err = "Tap the stars to rate the class."); const u = me(), t = TT(DEMO.tc); DB.reviews.push({ tid: t.id, subj: DEMO.subj, stars: S.f.stars, text: (S.f.rtext || "").trim(), tags: S.f.tags || [], by: short(u.name), at: Date.now(), uid: u.id }); const [n, a] = t.stats[DEMO.subj] || [0, 0]; t.stats[DEMO.subj] = [n + 1, (a * n + S.f.stars) / (n + 1)]; save(); S.reviewed = true; S.err = ""; },
+    // teacher dashboard
+    savebio: () => { const t = myT(), b = (S.f.bio ?? t.bio).trim(); if (b.length < 80) { toast(`Bio needs at least 80 characters (now ${b.length})`); return "noredraw"; } t.bio = b; save(); toast("Bio saved"); },
+    resubmit: () => { const t = myT(); t.status = "pending"; t.applied = Date.now(); save(); toast("Sent for review again"); },
+    cday: (d) => { const v = Number(d.v), c = S.f.days || []; S.f.days = c.includes(v) ? c.filter((x) => x !== v) : [...c, v]; },
+    addclass: () => { const t = myT(), f = S.f; if (!(f.ctitle || "").trim()) return (S.err = "Give the class a name."); if (!(f.days || []).length) return (S.err = "Pick at least one day."); DB.slots.push({ id: "s" + Date.now().toString(36), h: Number(f.ch || 5), t: f.ctitle.trim(), subj: f.csubj || t.subjects[0], len: Number(f.clen || 60), lvl: "All levels", tc: t.id, days: f.days.sort(), cap: 30 }); save(); S.sheet = null; S.f = {}; toast("Published. Students can book it now."); },
+    // admin
+    atab: (d) => { S.tab = "ateachers"; S.aseg = d.v; },
+    aseg: (d) => { S.aseg = d.v; }, rseg: (d) => { S.rseg = d.v; },
+    app: (d) => { S.tid = d.t; S.layer = "app"; S.f = {}; },
+    tadmin: (d) => { S.tid = d.t; S.layer = "tadmin"; },
+    report: (d) => { S.rid = d.r; S.layer = "report"; },
+    opencert: (d) => { if (S.blobs[d.n]) window.open(S.blobs[d.n], "_blank"); else toast("Opens the PDF (sample file in this prototype)"); return "noredraw"; },
+    vcert: (d) => { const c = TT(S.tid).certs[Number(d.k)]; c.status = c.status === "verified" ? "review" : "verified"; save(); },
+    approve: () => { const t = TT(S.tid); t.status = "approved"; t.note = ""; save(); S.layer = null; toast(`${t.name} is approved and can schedule classes`); },
+    changes: () => { if (!(S.f.anote || "").trim()) return (S.err = "Write what the teacher should change."); const t = TT(S.tid); t.status = "changes"; t.note = S.f.anote.trim(); save(); S.layer = null; toast("Sent back with your note"); },
+    reject: () => { if (!(S.f.anote || "").trim()) return (S.err = "Write a short reason for the teacher."); if (!confirm("Reject this application?")) return; const t = TT(S.tid); t.status = "rejected"; t.note = S.f.anote.trim(); save(); S.layer = null; toast("Application rejected"); },
+    hariom: () => { const t = TT(S.tid); t.hariom = !t.hariom; save(); },
+    boost: (d) => { const t = TT(S.tid); t.boost = Math.max(-10, Math.min(10, (t.boost || 0) + Number(d.v))); save(); },
+    suspend: () => { const t = TT(S.tid); t.suspended = !t.suspended; save(); toast(t.suspended ? "Paused: hidden from students" : "Resumed"); },
+    uphold: () => { const c = DB.complaints.find((x) => x.id === S.rid); c.status = "upheld"; save(); S.layer = null; toast("Confirmed. It now counts in the ranking."); },
+    dismiss: () => { const c = DB.complaints.find((x) => x.id === S.rid); c.status = "dismissed"; save(); S.layer = null; toast("Dismissed. No effect on the teacher."); },
+    reopen: () => { const c = DB.complaints.find((x) => x.id === S.rid); c.status = "open"; save(); },
+  };
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-a]"); if (!el || el.disabled) return;
+    if (el.dataset.a === "closesheet" && e.target.closest("[data-stop]")) return; // taps inside a sheet don't close it
+    const fn = A[el.dataset.a]; if (!fn) return;
+    if (el.tagName === "A") return;
+    const r = fn(el.dataset);
+    if (r !== "noredraw") render();
   });
 
   render();
