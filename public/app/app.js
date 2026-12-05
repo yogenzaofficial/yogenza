@@ -56,6 +56,8 @@
   const ago = (ts) => { const d = Math.round((Date.now() - ts) / day); return d <= 0 ? "Today" : d === 1 ? "Yesterday" : `${d} days ago`; };
 
   // ===================================================================== sample database
+  const MASCOT = "Astha"; // owner, 2026-12-05 (spelling to confirm)
+  const HELP_WA = "+91 92864 77047"; // the school's Samvad number
   const SUBJECTS = ["Hatha", "Ashtanga", "Yin", "Pranayama", "Meditation", "Philosophy"];
   const PW = "yoga1234";
   function seed() {
@@ -65,13 +67,13 @@
       langs: "English, Hindi", certs: [{ name: "200 Hour YTTC certificate.pdf", size: 412000, status: "verified" }, { name: "Yoga Alliance E-RYT.pdf", size: 230000, status: "verified" }], applied: now - 400 * day, ...extra,
     });
     const teachers = {
-      lakhi: T("lakhi", "Yogi Lakhi Ram", "img/t/lakhi.webp", true, "Rishikesh, India", 15, { Hatha: [142, 4.92], Ashtanga: [38, 4.85] }, 410, "Traditional Hatha in the Rishikesh way: steady, precise, with the breath leading every posture."),
+      lakhi: T("lakhi", "Yogi Lakhi Ram", "img/t/lakhi.webp", true, "Rishikesh, India", 15, { Hatha: [142, 4.92], Ashtanga: [38, 4.85] }, 410, "Traditional Hatha in the Rishikesh way: steady, precise, with the breath leading every posture.", { video: { name: "intro.mp4", dur: 74 } }),
       pramod: T("pramod", "Yogi Pramod Sahoo", "img/t/pramod.webp", true, "Rishikesh, India", 20, { Pranayama: [168, 4.95], Meditation: [97, 4.93], Philosophy: [60, 4.9] }, 520, "Founder and Head Teacher of Hariom Yoga Vidya School. Breath first, then everything else."),
       pooja: T("pooja", "Yogini Pooja", "img/t/pooja.webp", true, "Rishikesh, India", 9, { Yin: [121, 4.88], Meditation: [44, 4.8] }, 300, "Slow, quiet practice: Yin, Yoga Nidra and the art of resting well."),
       devendra: T("devendra", "Yogi Devendra", "img/t/devendra.webp", true, "Rishikesh, India", 11, { Ashtanga: [96, 4.84], Hatha: [40, 4.78] }, 260, "Ashtanga Vinyasa with clear counting and honest modifications for every body."),
       abhishek: T("abhishek", "Yogi Abhishek Negi", "img/t/abhishek.webp", true, "Rishikesh, India", 8, { Hatha: [70, 4.8], Ashtanga: [30, 4.75] }, 180, "Strong foundations for beginners: alignment you can feel, at your own pace."),
       barinder: T("barinder", "Barinder Pal Singh", "img/t/barinder.webp", true, "Rishikesh, India", 12, { Philosophy: [55, 4.9], Meditation: [20, 4.85] }, 120, "The Yoga Sutras and the Gita, made practical for modern life."),
-      maya: T("maya", "Maya Fernandes", "", false, "Lisbon, Portugal", 7, { Yin: [64, 4.93], Meditation: [30, 4.9] }, 140, "Yin and meditation teacher trained in Rishikesh. Gentle evenings for European time zones.", { langs: "English, Portuguese", applied: now - 120 * day }),
+      maya: T("maya", "Maya Fernandes", "", false, "Lisbon, Portugal", 7, { Yin: [64, 4.93], Meditation: [30, 4.9] }, 140, "Yin and meditation teacher trained in Rishikesh. Gentle evenings for European time zones.", { langs: "English, Portuguese", applied: now - 120 * day, video: { name: "maya-intro.mov", dur: 58 } }),
       arjun: T("arjun", "Arjun Mehta", "", false, "Bengaluru, India", 6, { Ashtanga: [48, 4.7], Hatha: [22, 4.6] }, 110, "Dynamic Ashtanga for early risers.", { applied: now - 90 * day }),
       sofia: T("sofia", "Sofia Lind", "", false, "Stockholm, Sweden", 5, { Meditation: [36, 4.86], Pranayama: [12, 4.7] }, 70, "Calm, guided meditation and breathwork for busy minds.", { langs: "English, Swedish", applied: now - 60 * day }),
       daniel: T("daniel", "Daniel Okoro", "", false, "Lagos, Nigeria", 4, { Hatha: [0, 0], Meditation: [0, 0] }, 0, "Hatha and meditation teacher. I trained in Rishikesh in 2022 and have taught online for two years, mostly to students in West Africa and the UK.", { status: "pending", langs: "English, Yoruba", applied: now - 1 * day, certs: [{ name: "200hr-YTTC-Rishikesh-2022.pdf", size: 518000, status: "review" }, { name: "First-aid-certificate.pdf", size: 190000, status: "review" }], video: "https://youtu.be/example" }),
@@ -115,17 +117,17 @@
       S("aash", 5.5, "Sunrise Ashtanga", "Ashtanga", 60, "Intermediate", "arjun", [2, 4, 6], 25),
     ];
     const users = [
-      { id: "u-elena", role: "student", name: "Elena Rossi", email: "elena@example.com", google: "elena.rossi@gmail.com", pass: PW, toured: false },
+      { id: "u-elena", role: "student", name: "Elena Rossi", email: "elena@example.com", google: "elena.rossi@gmail.com", pass: PW, toured: false, replays: true, age: 34 },
       { id: "u-maya", role: "teacher", name: "Maya Fernandes", email: "maya@example.com", pass: PW, tid: "maya", toured: false },
       { id: "u-daniel", role: "teacher", name: "Daniel Okoro", email: "daniel@example.com", pass: PW, tid: "daniel", toured: false },
       { id: "u-admin", role: "admin", name: "Yogenza Admin", email: "admin@yogenza.com", pass: PW, toured: false, title: "Owner" },
     ];
-    return { v: 3, teachers, complaints, reviews, slots, users, students: 1284 };
+    return { v: 4, teachers, complaints, reviews, slots, users, students: 1284 };
   }
-  const DBKEY = "yz-db-v3", SESSKEY = "yz-session-v3";
+  const DBKEY = "yz-db-v4", SESSKEY = "yz-session-v4";
   let DB;
   try { DB = JSON.parse(localStorage.getItem(DBKEY)) || seed(); } catch { DB = seed(); }
-  if (!DB || DB.v !== 3) DB = seed();
+  if (!DB || DB.v !== 4) DB = seed();
   const save = () => { try { localStorage.setItem(DBKEY, JSON.stringify(DB)); } catch {} };
   let session = null;
   try { session = localStorage.getItem(SESSKEY); } catch {}
@@ -183,11 +185,11 @@
   const TITLES = { today: "Today", schedule: "Schedule", replays: "Replays", progress: "Progress", me: "Me", thome: "Home", tclasses: "My classes", treviews: "Reviews", tprofile: "Profile", aover: "Overview", ateachers: "Teachers", areports: "Reports", ateam: "Team" };
   const TOURS = {
     student: [
-      [null, "Welcome to Yogenza", "Live yoga with real teachers from Rishikesh. Here is a 20 second tour."],
+      [null, `Hi, I'm ${MASCOT}`, "The Yogenza octopus. Eight arms, the eight limbs of yoga. Let me show you around: it takes 20 seconds."],
       ["today", "Today", "Your next live class lives here. The Join button opens 10 minutes before class."],
       ["schedule", "Schedule and teachers", "Book classes in your own time zone. Switch to Teachers to see every teacher and their ranking in each subject."],
       ["replays", "Replays", "Missed a class? Every live class stays here for 7 days."],
-      ["progress", "Eight arms, eight limbs", "Your octopus lights up an arm for each limb of yoga as your practice grows."],
+      ["progress", "Eight arms, eight limbs", `${MASCOT} lights up an arm for each limb of yoga as your practice grows.`],
       ["me", "You", "Your plan, bookings, reminders and help. After each class you can review your teacher, and report a problem any time."],
     ],
     teacher: [
@@ -226,6 +228,7 @@
       <div class="form"><label class="lbl">Your name<input class="inp" data-f="name" autocomplete="name" value="${esc(f.name || "")}"></label>
       <label class="lbl">Email<input class="inp" data-f="email" type="email" inputmode="email" autocomplete="email" value="${esc(f.email || "")}"></label>
       ${pw("pass", "Password", "new-password")}<span class="hint" style="margin-top:-8px">At least 8 characters, with a letter and a number.</span>
+      ${ageBlock(f)}
       <button class="checkrow ${f.agree ? "on" : ""}" data-a="tick" data-k="agree"><span class="box">${f.agree ? ic("check", 16, 3) : ""}</span><span>I agree to the Terms and the Privacy Policy.</span></button>
       ${err}<button class="btn" data-a="signup">Create account</button></div>
       <p class="note">Already have an account? <button class="link" data-a="auth" data-to="login">Sign in</button></p></div>`;
@@ -235,7 +238,7 @@
     if (S.auth === "forgot") return `<div class="auth">${back("login")}<h2>Reset your password</h2><p class="sub">We will email you a link to choose a new one.</p>
       <div class="form"><label class="lbl">Email<input class="inp" data-f="email" type="email" inputmode="email" value="${esc(f.email || "")}"></label>${err}<button class="btn" data-a="forgot">Send reset link</button></div></div>`;
     if (S.auth === "gnew") return `<div class="auth">${back("start")}<h2>New Google account</h2><p class="sub">In the real app Google's own window opens here. For the prototype, type a name and Gmail address.</p>
-      <div class="form"><label class="lbl">Name<input class="inp" data-f="name" value="${esc(f.name || "")}"></label><label class="lbl">Gmail<input class="inp" data-f="email" type="email" value="${esc(f.email || "")}"></label>${err}<button class="btn" data-a="gnew">Continue</button></div></div>`;
+      <div class="form"><label class="lbl">Name<input class="inp" data-f="name" value="${esc(f.name || "")}"></label><label class="lbl">Gmail<input class="inp" data-f="email" type="email" value="${esc(f.email || "")}"></label>${ageBlock(f)}${err}<button class="btn" data-a="gnew">Continue</button></div></div>`;
     return "";
   }
   const googleSheet = () => `<div class="scrim" data-a="closesheet"><div class="sheet" data-stop><div class="grab"></div><b style="font-size:18px">Choose an account</b><p class="sub">to continue to Yogenza${S.join ? " as a teacher" : ""}</p>
@@ -248,12 +251,32 @@
     if (role === "teacher") { const tid = "t" + id.slice(2); DB.teachers[tid] = { id: tid, name, photo: "", hariom: false, city: "", years: "", stats: {}, subjects: [], classes: 0, bio: "", status: "draft", boost: 0, suspended: false, langs: "", certs: [], applied: 0, step: 1 }; u.tid = tid; }
     DB.users.push(u); save(); return u;
   }
+  const ageOf = (dob) => { if (!dob) return null; const d = new Date(dob + "T00:00:00"); if (isNaN(d)) return null; const n = new Date(); let a = n.getFullYear() - d.getFullYear(); if (n < new Date(n.getFullYear(), d.getMonth(), d.getDate())) a--; return a; };
+  const ageBlock = (f) => { const a = ageOf(f.dob); return `<label class="lbl">Date of birth<input class="inp" data-f="dob" data-redraw type="date" max="${new Date().toISOString().slice(0, 10)}" value="${esc(f.dob || "")}"></label>${a !== null && a < 18 ? `<div class="card" style="background:var(--clay-soft);box-shadow:none;display:grid;gap:12px"><b>Under 18: a parent or guardian joins you</b><p class="sub">Students of any age are welcome. We need a parent's consent and send them a copy of every booking.</p><label class="lbl">Parent or guardian's name<input class="inp" data-f="pname" value="${esc(f.pname || "")}"></label><label class="lbl">Their email<input class="inp" data-f="pemail" type="email" value="${esc(f.pemail || "")}"></label><button class="checkrow ${f.pok ? "on" : ""}" data-a="tick" data-k="pok"><span class="box">${f.pok ? ic("check", 16, 3) : ""}</span><span>I am the parent or guardian, or they are here with me and agree.</span></button></div>` : ""}`; };
+  const ageErr = (f) => { const a = ageOf(f.dob); if (a === null) return "Please enter your date of birth."; if (a < 3 || a > 110) return "Please check the date of birth."; if (a < 18) { if (!(f.pname || "").trim()) return "Please enter a parent or guardian's name."; if (!validEmail(f.pemail)) return "Please enter the parent or guardian's email."; if (!f.pok) return "A parent or guardian must agree."; } return ""; };
   const validEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e || "");
   const validPw = (p) => (p || "").length >= 8 && /[a-z]/i.test(p) && /\d/.test(p);
   function signIn(u) {
     setSession(u.id); S.f = {}; S.err = ""; S.sheet = null; S.layer = null; S.tab = HOME[u.role]; S.tourI = 0;
     if (u.role === "teacher") { const t = TT(u.tid); if (t && t.status === "draft") { S.join = true; S.js = t.step || 1; } }
     if (u.role !== "teacher" && S.join) { S.join = false; history.replaceState(null, "", location.pathname); }
+  }
+
+  // intro video: optional, shown with the bio. In the prototype a fresh upload plays in this session only.
+  const mmssd = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+  function videoShow(t) {
+    if (!t.video) return "";
+    const url = S.blobs["v:" + t.id];
+    if (url) return `<video class="introvid" src="${url}" controls playsinline preload="metadata"${t.photo ? ` poster="${t.photo}"` : ""}></video>`;
+    return `<button class="introtile" data-a="toast" data-m="Sample teacher: their real intro video plays here">${t.photo ? `<img src="${t.photo}" alt="">` : ""}<span class="pl">${ic("play", 30, 2)}</span><span class="du">Intro · ${mmssd(t.video.dur || 60)}</span></button>`;
+  }
+  function videoEdit(v, tid, key) {
+    const url = S.blobs["v:" + tid];
+    return `<div class="card" style="box-shadow:none;border:1px solid var(--line);display:grid;gap:10px"><div class="row"><b class="grow">Intro video</b><span class="badge mute">Optional</span><span class="badge ok">Recommended</span></div>
+      <p class="sub">30 to 90 seconds: say hello, where you trained and how you teach. Students who can see and hear you before class book you more often.</p>
+      ${v ? `${url ? `<video class="introvid" src="${url}" controls playsinline preload="metadata"></video>` : ""}<div class="file"><span class="fi">${ic("play", 18, 2)}</span><span><div class="nm">${esc(v.name)}</div><div class="hint">${mmssd(v.dur || 0)} · ${Math.max(1, Math.round((v.size || 0) / 1048576))} MB</div></span><button class="ib" data-a="rmvideo" data-k="${key}" aria-label="Remove video">${ic("trash", 20)}</button></div>`
+        : `<div class="drop">${ic("upload", 26)}<b>Record or upload a video</b><span>Up to 3 minutes · MP4 or MOV</span><input type="file" data-file="${key}" accept="video/*" aria-label="Intro video"></div>`}
+      <p class="hint">Tips: face a window for light, phone at eye level, quiet room.</p></div>`;
   }
 
   // ===================================================================== TEACHER APPLICATION (?join=teacher)
@@ -272,12 +295,12 @@
     let body = "";
     if (i === 1) body = head(1, "About you", "As it should appear to students and on your certificate.") + `<div class="form">${field("name", "Full name")}${field("city", "City and country", "Lisbon, Portugal")}${field("phone", "WhatsApp number", "+351 …", "tel")}${field("langs", "Languages you teach in", "English, Portuguese")}</div>`;
     if (i === 2) { const sel = f.subjects || t.subjects || []; body = head(2, "What you teach", "Pick every subject you are qualified to teach. You are ranked separately in each one.") + `<div class="form"><div class="subjects">${SUBJECTS.map((s) => `<button class="chip ${sel.includes(s) ? "on" : ""}" data-a="subj" data-s="${s}">${s}</button>`).join("")}</div>
-      <label class="lbl">Years of teaching<select class="inp" data-f="years">${["", "Less than 1", "1-2", "3-5", "6-10", "More than 10"].map((y) => `<option ${String(f.years ?? t.years) === y ? "selected" : ""}>${y}</option>`).join("")}</select></label>${field("ya", "Yoga Alliance ID (if you have one)", "Optional")}</div>`; }
+      <label class="lbl">Years of teaching<select class="inp" data-f="years">${["", "Less than 1", "1-2", "3-5", "6-10", "More than 10"].map((y) => `<option ${String(f.years ?? t.years) === y ? "selected" : ""}>${y}</option>`).join("")}</select></label>${f.noya ?? t.noya ? "" : field("ya", "Yoga Alliance ID", "e.g. 123456")}<button class="checkrow ${f.noya ?? t.noya ? "on" : ""}" data-a="tick" data-k="noya"><span class="box">${f.noya ?? t.noya ? ic("check", 16, 3) : ""}</span><span>I'm not registered with Yoga Alliance</span></button></div>`; }
     if (i === 3) { const certs = f.certs || t.certs || []; body = head(3, "Your certificates", "Upload your teacher training certificates as PDF or photos. We check each one with the school that issued it.") + `<div class="drop">${ic("upload", 28)}<b>Tap to add certificates</b><span>PDF, JPG or PNG · up to 10 MB each</span><input type="file" data-file="certs" accept=".pdf,image/*" multiple aria-label="Add certificates"></div>
       <div class="files">${certs.map((c, k) => `<div class="file"><span class="fi">${/\.pdf$/i.test(c.name) ? "PDF" : "IMG"}</span><span><div class="nm">${esc(c.name)}</div><div class="hint">${Math.max(1, Math.round(c.size / 1024))} KB</div></span><button class="ib" data-a="rmcert" data-k="${k}" aria-label="Remove">${ic("trash", 20)}</button></div>`).join("")}</div>`; }
     if (i === 4) { const ph = f.photo ?? t.photo; const bio = f.bio ?? t.bio ?? ""; body = head(4, "Your profile", "This is what students see before they book you.") + `<div class="form"><div class="row" style="gap:16px">${ph ? `<img class="av lg" src="${ph}" alt="">` : `<span class="av lg ini">${ini(f.name || t.name)}</span>`}<div class="drop" style="flex:1;padding:14px"><b>${ph ? "Change photo" : "Add a photo"}</b><span>Face clearly visible</span><input type="file" data-file="photo" accept="image/*" aria-label="Profile photo"></div></div>
-      <label class="lbl">Short bio<textarea class="inp area" data-f="bio" maxlength="600" placeholder="Your training, your style, who your classes are for.">${esc(bio)}</textarea><span class="hint" data-count-bio>${bio.length} / 600 · at least 80</span></label>${field("video", "Intro video link (optional)", "YouTube or Google Drive link", "url")}</div>`; }
-    if (i === 5) { const ag = f.ag || {}; const A = [["net", "I will teach from a quiet place with a stable internet connection, camera on."], ["time", "I will start on time and cancel at least 24 hours ahead."], ["rev", "Students can review my classes and report problems, and this affects my ranking."], ["true", "Everything in my application is true. False certificates mean removal."]];
+      <label class="lbl">Short bio<textarea class="inp area" data-f="bio" maxlength="600" placeholder="Your training, your style, who your classes are for.">${esc(bio)}</textarea><span class="hint" data-count-bio>${bio.length} / 600 · at least 80</span></label>${videoEdit(f.video !== undefined ? f.video : t.video, t.id, "video")}</div>`; }
+    if (i === 5) { const ag = f.ag || {}; const A = [["net", "I teach from a quiet place with my own camera, microphone and a stable internet connection, camera on."], ["time", "I will start on time and cancel at least 24 hours ahead."], ["rev", "Students can review my classes and report problems, and this affects my ranking."], ["true", "Everything in my application is true. False certificates mean removal."]];
       body = head(5, "Check and submit", "") + `<section class="card"><div class="row">${av(t, "lg")}<div><b>${esc(t.name)}</b><p class="sub">${esc(t.city)} · ${esc(t.langs)}</p></div></div><div class="tags" style="margin-top:12px">${t.subjects.map((s) => `<span class="pill soft">${s}</span>`).join("")}</div><p class="sub" style="margin-top:10px">${t.certs.length} certificate${t.certs.length === 1 ? "" : "s"} · ${esc(t.years)} years teaching</p></section>
       <div class="form">${A.map(([k, txt]) => `<button class="checkrow ${ag[k] ? "on" : ""}" data-a="agree" data-k="${k}"><span class="box">${ag[k] ? ic("check", 16, 3) : ""}</span><span>${txt}</span></button>`).join("")}</div>`; }
     if (i === 6) return `<div class="auth" style="justify-content:space-between;text-align:center"><div style="display:grid;gap:14px;margin-top:8vh">${octo("arc bob", "", "width:220px;margin:0 auto")}<h2>Application received</h2><p class="sub">Thank you, ${esc(t.name.split(" ")[0])}. Our team checks your certificates and will email you within 3 working days to book a short demo class.</p></div><button class="btn sage" data-a="jdone">Go to my teacher dashboard</button></div>`;
@@ -286,9 +309,9 @@
   function jcommit() {
     const u = me(); const t = TT(u.tid); const f = S.f; const i = S.js;
     if (i === 1) { if (!(f.name ?? t.name)?.trim() || !(f.city ?? t.city)?.trim() || !(f.phone ?? t.phone)?.trim() || !(f.langs ?? t.langs)?.trim()) return "Please fill in every field."; Object.assign(t, { name: (f.name ?? t.name).trim(), city: (f.city ?? t.city).trim(), phone: (f.phone ?? t.phone).trim(), langs: (f.langs ?? t.langs).trim() }); u.name = t.name; }
-    if (i === 2) { const sel = f.subjects || t.subjects; if (!sel.length) return "Pick at least one subject."; if (!(f.years ?? t.years)) return "Tell us how long you have been teaching."; t.subjects = sel; t.stats = Object.fromEntries(sel.map((s) => [s, t.stats[s] || [0, 0]])); t.years = f.years ?? t.years; t.ya = f.ya ?? t.ya ?? ""; }
+    if (i === 2) { const sel = f.subjects || t.subjects; if (!sel.length) return "Pick at least one subject."; if (!(f.years ?? t.years)) return "Tell us how long you have been teaching."; t.subjects = sel; t.stats = Object.fromEntries(sel.map((s) => [s, t.stats[s] || [0, 0]])); const noya = !!(f.noya ?? t.noya), ya = (f.ya ?? t.ya ?? "").trim(); if (!noya && !ya) return "Enter your Yoga Alliance ID, or tick that you're not registered."; t.years = f.years ?? t.years; t.ya = noya ? "" : ya; t.noya = noya; }
     if (i === 3) { const c = f.certs || t.certs; if (!c.length) return "Add at least one certificate."; t.certs = c.map((x) => ({ name: x.name, size: x.size, status: "review" })); }
-    if (i === 4) { const bio = (f.bio ?? t.bio ?? "").trim(); if (bio.length < 80) return `Your bio needs at least 80 characters (now ${bio.length}).`; t.bio = bio; t.photo = f.photo ?? t.photo; t.video = f.video ?? t.video ?? ""; }
+    if (i === 4) { const bio = (f.bio ?? t.bio ?? "").trim(); const ph = f.photo ?? t.photo; if (!ph) return "Please add a profile photo: students want to see who they will practise with."; if (bio.length < 80) return `Your bio needs at least 80 characters (now ${bio.length}).`; t.bio = bio; t.photo = ph; t.video = f.video !== undefined ? f.video : t.video || null; }
     if (i === 5) { const ag = f.ag || {}; if (!["net", "time", "rev", "true"].every((k) => ag[k])) return "Please tick all four to submit."; t.status = "pending"; t.applied = Date.now(); }
     t.step = i + 1; save(); return "";
   }
@@ -308,7 +331,7 @@
     <section class="card streak"><div class="row"><span class="pill clay">${S.streak}-day streak 🔥</span><span class="grow"></span><span class="sub">This week</span></div><div class="days">${wk.map((d, i) => `<i class="${i < todayIdx ? "on" : i === todayIdx ? "today" : ""}">${d}</i>`).join("")}</div></section>
     <p class="sec">Coming up</p>
     <div class="list">${later.map(({ s, at, off }) => { const k = `${s.id}:${off}`, b = S.booked.has(k); return `<div class="card mini"><span class="tm">${local(at)}<small>${off === 0 ? "Today" : off === 1 ? "Tomorrow" : at.toLocaleDateString([], { weekday: "short" })}</small></span><span><div class="t">${s.t}</div><div class="sub">${TT(s.tc).name} · ${s.len} min</div></span><button class="btn book ${b ? "booked" : ""}" data-a="book" data-k="${k}">${b ? ic("check", 18, 2.2) + "Booked" : "Book"}</button></div>`; }).join("")}</div>
-    <section class="card sage row" style="gap:14px">${octo("", "var(--surface)", "width:74px;flex:none")}<div><b>Unlimited live classes</b><p class="sub" style="margin-top:2px">Every class and every replay, until 3 Jan 2027.</p></div></section>`;
+    <section class="card sage row" style="gap:14px">${octo("", "var(--surface)", "width:74px;flex:none")}<div><b>Unlimited live classes</b><p class="sub" style="margin-top:2px">Every live class until 3 Jan 2027.${me().replays ? " Replays included." : ""}</p></div></section>`;
   }
   function schedule() {
     const seg = `<div class="seg"><button class="${S.seg === "classes" ? "on" : ""}" data-a="seg" data-v="classes">Classes</button><button class="${S.seg === "teachers" ? "on" : ""}" data-a="seg" data-v="teachers">Teachers</button></div>`;
@@ -332,9 +355,11 @@
     const list = ranking(S.rsubj);
     return `<div class="chips">${SUBJECTS.map((s) => `<button class="chip ${S.rsubj === s ? "on" : ""}" data-a="rsubj" data-v="${s}">${s}</button>`).join("")}</div>
       <p class="tz">Ranked by student reviews and reliability. Hariom Yoga Vidya School faculty are marked.</p>
-      <div class="list">${list.map((t, k) => { const st = stat(t, S.rsubj); return `<button class="card rk" data-a="${admin ? "tadmin" : "tprof"}" data-t="${t.id}"><span class="no ${k < 3 ? "top" : ""}">${k + 1}</span>${av(t)}<span><div class="t">${esc(t.name)}</div><div class="sub">${stars(st.a, 12)} ${st.a ? st.a.toFixed(2) : "New"} · ${st.n} reviews</div>${t.hariom ? '<span class="badge hariom" style="margin-top:6px">Hariom faculty</span>' : ""}</span><span class="sc">${admin ? score(t, S.rsubj) : reliability(t) + "%"}<small>${admin ? "score" : "reliable"}</small></span></button>`; }).join("") || `<div class="empty"><p class="sub">No approved teachers in ${S.rsubj} yet.</p></div>`}</div>`;
+      <div class="list">${list.map((t, k) => { const st = stat(t, S.rsubj); return `<button class="card rk" data-a="${admin ? "tadmin" : "tprof"}" data-t="${t.id}"><span class="no ${k < 3 ? "top" : ""}">${k + 1}</span>${av(t)}<span><div class="t">${esc(t.name)}</div><div class="sub">${stars(st.a, 12)} ${st.a ? st.a.toFixed(2) : "New"} · ${st.n} reviews</div><span class="tags" style="margin-top:6px">${t.hariom ? '<span class="badge hariom">Hariom faculty</span>' : ""}${t.video ? `<span class="badge mute">${ic("play", 12, 2.4)} Intro video</span>` : ""}</span></span><span class="sc">${admin ? score(t, S.rsubj) : reliability(t) + "%"}<small>${admin ? "score" : "reliable"}</small></span></button>`; }).join("") || `<div class="empty"><p class="sub">No approved teachers in ${S.rsubj} yet.</p></div>`}</div>`;
   }
   function replays() {
+    if (!me().replays) return `<section class="card" style="display:grid;gap:12px;text-align:center">${octo("", "", "width:150px;margin:0 auto")}<b class="h2">Replays are an add-on</b><p class="sub">Watch any live class again for 7 days: missed classes, or the sequence you want to repeat.</p><button class="btn" data-a="toast" data-m="Add-ons are bought on yogenza.com">Add replays on yogenza.com</button><button class="link" data-a="demoreplays">Prototype: turn it on</button></section>
+    <p class="sec">Courses</p><div class="list">${COURSES.map((c) => { const t = TT(c.tc); return `<div class="card"><div class="row">${av(t, "lg")}<div class="grow"><b>${c.t}</b><p class="sub">${t.name} · ${c.n}</p></div></div><div class="row" style="margin-top:12px"><div class="meter grow"><i style="width:${c.pct}%"></i></div><span class="sub">${c.pct}%</span></div></div>`; }).join("")}</div>`;
     return `<p class="sub">Missed a class? Every live class is here for 7 days.</p>
     <div class="list">${REPLAYS.map((r, i) => { const t = TT(r.tc); return `<button class="card rp" data-a="replay" data-v="${i}"><span class="th">${t.photo ? `<img src="${t.photo}" alt="">` : ""}<span class="pl">${ic("play", 26, 2)}</span><span class="du">${r.len} min</span></span><span><div class="t">${r.t}</div><div class="sub">${t.name}</div><div class="sub" style="font-size:12px;margin-top:4px">${r.ago === 1 ? "Yesterday" : `${r.ago} days ago`} · ${r.left} days left</div></span></button>`; }).join("")}</div>
     <p class="sec">Courses</p><div class="list">${COURSES.map((c) => { const t = TT(c.tc); return `<div class="card"><div class="row">${av(t, "lg")}<div class="grow"><b>${c.t}</b><p class="sub">${t.name} · ${c.n}</p></div></div><div class="row" style="margin-top:12px"><div class="meter grow"><i style="width:${c.pct}%"></i></div><span class="sub">${c.pct}%</span></div></div>`; }).join("")}</div>`;
@@ -352,9 +377,9 @@
   function meS() {
     const u = me(); const mine = DB.reviews.filter((r) => r.uid === u.id).length; const reps = DB.complaints.filter((c) => c.uid === u.id).length;
     return `<section class="card row"><span class="av lg ini">${ini(u.name)}</span><div><b style="font-size:18px">${esc(u.name)}</b><p class="sub">${esc(u.email)}${u.provider === "google" ? " · Google" : ""}</p></div></section>
-    <section class="card sage"><p class="sub" style="text-transform:uppercase;letter-spacing:.08em;font-size:12px;font-weight:650">Your plan</p><b style="font-size:20px;display:block;margin-top:4px">Unlimited Monthly</b><p class="sub" style="margin-top:2px">Every live class and replay. Renews 3 Jan 2027.</p><button class="btn light" style="margin-top:14px;height:46px;font-size:15px" data-a="toast" data-m="Plans are managed on yogenza.com">Manage on yogenza.com</button></section>
+    <section class="card sage"><p class="sub" style="text-transform:uppercase;letter-spacing:.08em;font-size:12px;font-weight:650">Your plan</p><b style="font-size:20px;display:block;margin-top:4px">Unlimited Monthly</b><p class="sub" style="margin-top:2px">Every live class. Replays add-on: ${u.replays ? "on" : "off"}. Renews 3 Jan 2027.</p>${u.parent ? `<p class="sub" style="margin-top:6px">Parent: ${esc(u.parent.name)} gets a copy of bookings.</p>` : ""}<button class="btn light" style="margin-top:14px;height:46px;font-size:15px" data-a="toast" data-m="Plans are managed on yogenza.com">Manage on yogenza.com</button></section>
     <section class="card menu">${row("cal", "My bookings", `${S.booked.size} upcoming`, 'data-a="tab" data-v="schedule"')}${row("star", "My reviews and reports", `${mine} reviews · ${reps} reports`, 'data-a="toast" data-m="Your reviews and reports, with what the team decided"')}${row("bell", "Reminders", "24 hours and 15 minutes before", 'data-a="toast" data-m="Reminder settings"')}${row("globe", "Time zone", tz, 'data-a="toast" data-m="Set automatically from your phone"')}</section>
-    <section class="card menu">${row("help", "Help", "WhatsApp the Yogenza team, in English", 'data-a="toast" data-m="Opens WhatsApp"')}${row("leaf", "Come to Rishikesh", "Trainings and retreats at Hariom Yoga Vidya School", 'data-a="toast" data-m="Opens hariomyogavidyaschool.com"')}${row("play", "Replay the app tour", "", 'data-a="retour"')}</section>
+    <section class="card menu">${row("help", "Help on WhatsApp", `${HELP_WA} · in English`, `data-a="toast" data-m="Opens WhatsApp ${HELP_WA}"`)}${row("leaf", "Come to Rishikesh", "Trainings and retreats at Hariom Yoga Vidya School", 'data-a="toast" data-m="Opens hariomyogavidyaschool.com"')}${row("play", "Replay the app tour", "", 'data-a="retour"')}</section>
     <button class="btn ghost" data-a="signout">${ic("out", 20)}Sign out</button><p class="proto">Design prototype · sample data</p>`;
   }
   // public teacher profile (students, and admin preview)
@@ -364,7 +389,7 @@
       <div class="hero">${av(t)}<b class="pt">${esc(t.name)}</b><span class="sub">${esc(t.city)} · teaches in ${esc(t.langs)}</span><div class="tags" style="justify-content:center">${t.hariom ? '<span class="badge hariom">Hariom faculty</span>' : ""}<span class="badge ok">${ic("shield", 14, 2)} Certificates verified</span></div></div>
       <div class="kv"><div><b>${o.a ? o.a.toFixed(2) : "New"}</b><span>${o.n} reviews</span></div><div><b>${t.classes}</b><span>classes taught</span></div><div><b>${reliability(t)}%</b><span>reliable</span></div></div>
       <section class="card"><b>Ranking</b><div class="list" style="margin-top:10px">${t.subjects.map((s) => { const r = rankOf(t, s); return `<div class="row"><span class="grow">${s}</span><span class="sub">${stars(stat(t, s).a, 12)}</span><span class="badge ${r === 1 ? "hariom" : "mute"}">#${r} of ${ranking(s).length}</span></div>`; }).join("")}</div></section>
-      <section class="card"><b>About</b><p class="sub" style="margin-top:6px">${esc(t.bio)}</p><p class="sub" style="margin-top:8px">${esc(String(t.years))} years teaching</p></section>
+      <section class="card" style="display:grid;gap:10px"><b>About</b>${videoShow(t)}<p class="sub">${esc(t.bio)}</p><p class="sub">${esc(String(t.years))} years teaching</p></section>
       ${up.length ? `<section class="card"><b>Live classes</b>${up.map((s) => `<div class="row" style="margin-top:10px"><span class="grow">${esc(s.t)}</span><span class="sub">${local(startOf(0, s.h))} · ${s.days.length} days a week</span></div>`).join("")}</section>` : ""}
       <section class="card"><b>Student reviews</b>${revs.length ? revs.map((r) => `<div class="rev"><div class="row">${stars(r.stars)}<span class="sub grow">${esc(r.by)} · ${r.subj}</span><span class="hint">${ago(r.at)}</span></div>${r.text ? `<p>${esc(r.text)}</p>` : ""}${r.tags?.length ? `<div class="tags">${r.tags.map((g) => `<span class="badge mute">${g}</span>`).join("")}</div>` : ""}</div>`).join("") : '<p class="sub" style="margin-top:6px">No reviews yet.</p>'}</section>
       <p class="proto">Sample reviews</p></div>`;
@@ -400,7 +425,7 @@
         <div class="rate">${[1, 2, 3, 4, 5].map((i) => `<button class="${(f.stars || 0) >= i ? "on" : ""}" data-a="stars" data-v="${i}" aria-label="${i} stars">${star(true, 34)}</button>`).join("")}</div>
         <div class="tags" style="justify-content:center">${REVIEW_TAGS.map((g) => `<button class="chip ${(f.tags || []).includes(g) ? "on" : ""}" data-a="rtag" data-v="${g}" style="height:32px;font-size:13px">${g}</button>`).join("")}</div>
         <textarea class="inp area" data-f="rtext" style="min-height:70px" placeholder="Anything to add? (optional)">${esc(f.rtext || "")}</textarea>${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}<button class="btn" data-a="sendreview">Send review</button></section>`}
-      <p class="sub">The replay is in Replays for 7 days. Something wrong? <button class="link" data-a="sheet" data-v="report">Report a problem</button></p>
+      <p class="sub">${me().replays ? "The replay is in Replays for 7 days." : "Watch it again with the Replays add-on."} Something wrong? <button class="link" data-a="sheet" data-v="report">Report a problem</button></p>
       <button class="btn sage" data-a="close">Done</button></div>`;
   }
   function player() {
@@ -432,8 +457,15 @@
     return `<button class="btn" data-a="sheet" data-v="newclass">${ic("plus", 20, 2)}Schedule a class</button>
       <div class="list">${mine.map((s) => `<article class="card cls"><div class="top"><span class="tm">${local(startOf(0, s.h))}<small>${istLabel(s.h)}</small></span><div><div class="t">${esc(s.t)}</div><div class="meta"><span class="pill soft">${s.subj}</span><span class="pill line">${s.len} min</span><span class="pill line">${s.cap} spots</span></div><p class="sub" style="margin-top:8px">${s.days.map((d) => D[d]).join(" · ")}</p></div></div></article>`).join("") || `<div class="empty"><p class="sub">No classes yet. Schedule your first one.</p></div>`}</div>`;
   }
-  const newClassSheet = () => { const t = myT(), f = S.f, D = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"], days = f.days || [];
-    return `<div class="scrim" data-a="closesheet"><div class="sheet" data-stop><div class="grab"></div><b style="font-size:19px">Schedule a live class</b>
+  const addTeacherSheet = () => { const f = S.f, sel = f.subjects || [];
+    return `<div class="scrim" data-a="closesheet"><div class="sheet" data-stop><div class="grab"></div><b style="font-size:19px">Add a teacher directly</b><p class="sub">For your own faculty: approved at once, no application. They get a login by email and can finish their profile and intro video later.</p>
+      <label class="lbl">Full name<input class="inp" data-f="tname" value="${esc(f.tname || "")}"></label><label class="lbl">Email<input class="inp" data-f="temail" type="email" value="${esc(f.temail || "")}"></label>
+      <span class="lbl">Subjects</span><div class="subjects">${SUBJECTS.map((s) => `<button class="chip ${sel.includes(s) ? "on" : ""}" data-a="asubj" data-s="${s}">${s}</button>`).join("")}</div>
+      <button class="checkrow ${f.thariom !== false ? "on" : ""}" data-a="thariomtick"><span class="box">${f.thariom !== false ? ic("check", 16, 3) : ""}</span><span>Hariom faculty (ranked higher)</span></button>
+      ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}<button class="btn" data-a="addteacher">Add teacher</button></div></div>`; };
+  const classTarget = () => (S.ctid ? TT(S.ctid) : myT());
+  const newClassSheet = () => { const t = classTarget(), f = S.f, D = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"], days = f.days || [];
+    return `<div class="scrim" data-a="closesheet"><div class="sheet" data-stop><div class="grab"></div><b style="font-size:19px">Schedule a live class${S.ctid ? ` for ${esc(TT(S.ctid).name)}` : ""}</b>
       <label class="lbl">Class name<input class="inp" data-f="ctitle" value="${esc(f.ctitle || "")}" placeholder="Evening Yin"></label>
       <label class="lbl">Subject<select class="inp" data-f="csubj">${t.subjects.map((s) => `<option ${f.csubj === s ? "selected" : ""}>${s}</option>`).join("")}</select></label>
       <span class="lbl">Days</span><div class="subjects">${D.map((d, k) => `<button class="chip ${days.includes(k) ? "on" : ""}" data-a="cday" data-v="${k}">${d}</button>`).join("")}</div>
@@ -451,6 +483,7 @@
     const cb = (c) => ({ verified: '<span class="badge ok">Verified</span>', review: '<span class="badge warn">Checking</span>', rejected: '<span class="badge bad">Rejected</span>' }[c.status]);
     return `<section class="card row">${av(t, "lg")}<div class="grow"><b style="font-size:18px">${esc(t.name)}</b><p class="sub">${esc(me().email)}</p><div style="margin-top:6px">${statusBadge(t)}</div></div></section>
       <section class="card form"><b>Bio</b><textarea class="inp area" data-f="bio" maxlength="600">${esc(bio)}</textarea><button class="btn sage sm" data-a="savebio">Save bio</button></section>
+      ${videoEdit(t.video, t.id, "video2")}
       <section class="card"><b>Subjects</b><div class="tags" style="margin-top:8px">${t.subjects.map((s) => `<span class="pill soft">${s}</span>`).join("")}</div></section>
       <section class="card" style="display:grid;gap:10px"><b>Certificates</b><div class="files">${t.certs.map((c) => `<div class="file"><span class="fi">${/\.pdf$/i.test(c.name) ? "PDF" : "IMG"}</span><span class="nm">${esc(c.name)}</span>${cb(c)}</div>`).join("")}</div><div class="drop">${ic("upload", 24)}<b>Add a certificate</b><input type="file" data-file="morecert" accept=".pdf,image/*" aria-label="Add certificate"></div></section>
       ${t.status === "approved" ? `<button class="btn ghost" data-a="tprof" data-t="${t.id}">${ic("eye", 20)}See my public profile</button>` : ""}
@@ -471,15 +504,15 @@
   function ateachers() {
     const seg = `<div class="seg"><button class="${S.aseg === "apps" ? "on" : ""}" data-a="aseg" data-v="apps">Applications${apps().length ? `<span class="n">${apps().length}</span>` : ""}</button><button class="${S.aseg === "all" ? "on" : ""}" data-a="aseg" data-v="all">All</button><button class="${S.aseg === "rank" ? "on" : ""}" data-a="aseg" data-v="rank">Ranking</button></div>`;
     if (S.aseg === "rank") return seg + teachersRank(true);
-    if (S.aseg === "all") return seg + `<section class="card menu">${Object.values(DB.teachers).filter((t) => t.status !== "draft").sort((a, b) => a.name.localeCompare(b.name)).map((t) => { const o = overall(t); return `<button class="qrow" data-a="tadmin" data-t="${t.id}">${av(t)}<span><div class="t">${esc(t.name)}${t.hariom ? " · Hariom" : ""}</div><div class="sub">${o.a ? o.a.toFixed(2) : "–"} ★ · ${upheld(t)} confirmed reports</div></span>${statusBadge(t)}</button>`; }).join("")}</section>`;
+    if (S.aseg === "all") return seg + `<button class="btn sage" data-a="sheet" data-v="addteacher">${ic("plus", 20, 2)}Add a teacher directly</button><section class="card menu">${Object.values(DB.teachers).filter((t) => t.status !== "draft").sort((a, b) => a.name.localeCompare(b.name)).map((t) => { const o = overall(t); return `<button class="qrow" data-a="tadmin" data-t="${t.id}">${av(t)}<span><div class="t">${esc(t.name)}${t.hariom ? " · Hariom" : ""}</div><div class="sub">${o.a ? o.a.toFixed(2) : "–"} ★ · ${upheld(t)} confirmed reports</div></span>${statusBadge(t)}</button>`; }).join("")}</section>`;
     return seg + (apps().length ? `<section class="card menu">${apps().map((t) => `<button class="qrow" data-a="app" data-t="${t.id}">${av(t)}<span><div class="t">${esc(t.name)}</div><div class="sub">${t.subjects.join(", ")} · ${t.certs.length} certificates · ${ago(t.applied)}</div></span>${statusBadge(t)}</button>`).join("")}</section>` : `<div class="empty">${octo()}<b>No applications waiting</b><p class="sub">New teachers apply through the teacher sign-up link in your ads.</p></div>`);
   }
   function appView() {
     const t = TT(S.tid), f = S.f, allOk = t.certs.every((c) => c.status === "verified");
     return `<div class="full page"><button class="x" data-a="close" aria-label="Close">${ic("x", 24, 2)}</button><span class="roletag">Teacher application</span>
       <section class="card row">${av(t, "lg")}<div class="grow"><b style="font-size:19px">${esc(t.name)}</b><p class="sub">${esc(t.city)} · ${esc(t.langs)}</p><div style="margin-top:6px">${statusBadge(t)}</div></div></section>
-      <section class="card"><div class="kv"><div><b>${esc(String(t.years || "–"))}</b><span>years</span></div><div><b>${t.subjects.length}</b><span>subjects</span></div><div><b>${fmtDate(t.applied)}</b><span>applied</span></div></div><div class="tags" style="margin-top:12px">${t.subjects.map((s) => `<span class="pill soft">${s}</span>`).join("")}</div>${t.ya ? `<p class="sub" style="margin-top:8px">Yoga Alliance ID: ${esc(t.ya)}</p>` : ""}${t.phone ? `<p class="sub">WhatsApp: ${esc(t.phone)}</p>` : ""}</section>
-      <section class="card"><b>Bio</b><p class="sub" style="margin-top:4px">${esc(t.bio)}</p>${t.video ? `<p class="sub" style="margin-top:6px">Intro video: ${esc(t.video)}</p>` : ""}</section>
+      <section class="card"><div class="kv"><div><b>${esc(String(t.years || "–"))}</b><span>years</span></div><div><b>${t.subjects.length}</b><span>subjects</span></div><div><b>${fmtDate(t.applied)}</b><span>applied</span></div></div><div class="tags" style="margin-top:12px">${t.subjects.map((s) => `<span class="pill soft">${s}</span>`).join("")}</div><p class="sub" style="margin-top:8px">Yoga Alliance: ${t.ya ? esc(t.ya) : "not registered"}</p>${t.phone ? `<p class="sub">WhatsApp: ${esc(t.phone)}</p>` : ""}</section>
+      <section class="card" style="display:grid;gap:10px"><b>Bio and intro video</b>${t.video ? videoShow(t) : '<p class="hint">No intro video (optional).</p>'}<p class="sub">${esc(t.bio)}</p></section>
       <section class="card" style="display:grid;gap:10px"><b>Certificates</b><p class="hint">Open each one, check it with the issuing school, then mark it verified.</p>${t.certs.map((c, k) => `<div class="file"><span class="fi">${/\.pdf$/i.test(c.name) ? "PDF" : "IMG"}</span><span><div class="nm">${esc(c.name)}</div><button class="link" data-a="opencert" data-n="${esc(c.name)}">Open</button></span><button class="badge ${c.status === "verified" ? "ok" : "mute"}" data-a="vcert" data-k="${k}">${c.status === "verified" ? "✓ Verified" : "Mark verified"}</button></div>`).join("")}</section>
       <section class="card form"><b>Note to the teacher</b><textarea class="inp area" data-f="anote" style="min-height:80px" placeholder="Needed for 'Request changes' or 'Reject'">${esc(f.anote || "")}</textarea>${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}</section>
       <button class="btn sage" data-a="approve" ${allOk ? "" : "disabled"}>${allOk ? "Approve teacher" : "Verify every certificate to approve"}</button>
@@ -494,6 +527,7 @@
       <section class="card" style="display:grid;gap:12px"><div class="row"><span class="grow"><b>Hariom faculty</b><div class="sub">Ranked higher by default (+8)</div></span><button class="tog ${t.hariom ? "on" : ""}" data-a="hariom" aria-label="Hariom faculty"></button></div>
         <div><b>Manual boost</b><div class="sub">For special cases. Every change is logged.</div><div class="boost" style="margin-top:8px"><button data-a="boost" data-v="-1" aria-label="Lower">−</button><b>${t.boost > 0 ? "+" : ""}${t.boost || 0}</b><button data-a="boost" data-v="1" aria-label="Raise">+</button></div></div></section>
       <section class="card"><b>Reports</b>${comps.map((c) => `<button class="rev" style="width:100%;text-align:left" data-a="report" data-r="${c.id}"><div class="row"><b class="grow">${c.type}</b><span class="badge ${c.status === "upheld" ? "bad" : c.status === "open" ? "warn" : "ok"}">${c.status === "upheld" ? "Confirmed" : c.status === "open" ? "Open" : "Dismissed"}</span></div><span class="sub">${esc(c.cls)} · ${ago(c.at)} · ${esc(c.by)}</span></button>`).join("") || '<p class="sub" style="margin-top:6px">None.</p>'}</section>
+      ${live(t) ? `<button class="btn sm" data-a="classfor" data-t="${t.id}">${ic("plus", 18, 2)}Schedule a class for ${esc(t.name.replace(/^Yogi(ni)? /, "").split(" ")[0])}</button>` : ""}
       <div class="acts"><button class="btn ghost sm" data-a="tprof" data-t="${t.id}">Public profile</button><button class="btn ${t.suspended ? "sage" : "danger"} sm" data-a="suspend">${t.suspended ? "Resume teacher" : "Pause teacher"}</button></div></div>`;
   }
   function areports() {
@@ -537,7 +571,7 @@
       const tabs = TABSETS[u.role], touring = !u.toured, spot = touring ? TOURS[u.role][S.tourI][0] : null;
       const views = { today, schedule, replays, progress, me: meS, thome, tclasses, treviews, tprofile, aover, ateachers, areports, ateam };
       const layers = { wait, room, done, player, tprof, app: appView, tadmin: tadminView, report: reportView };
-      const sheets = { report: reportSheet, newclass: newClassSheet };
+      const sheets = { report: reportSheet, newclass: newClassSheet, addteacher: addTeacherSheet };
       const bell = u.role === "student" && S.tab === "today" ? `<button class="ib" data-a="toast" data-m="Reminders are on for your booked classes" aria-label="Notifications">${ic("bell", 24)}<span class="pip"></span></button>` : u.role !== "student" ? `<span class="roletag">${u.role}</span>` : "";
       html = `<header class="bar"><h1>${TITLES[S.tab]}</h1>${bell}</header><main id="main"><div class="screen">${views[S.tab]()}</div></main>
         <nav class="tabs ${touring ? "touring" : ""}" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(([k, l, i]) => `<button class="tab ${i ? "" : "center"} ${S.tab === k ? "on" : ""} ${spot === k ? "spot" : ""}" data-a="tab" data-v="${k}"><span class="pi">${i ? ic(i, 24) : octo()}</span><span>${l}</span></button>`).join("")}</nav>
@@ -564,16 +598,25 @@
   document.addEventListener("input", (e) => {
     const k = e.target.dataset && e.target.dataset.f; if (!k) return;
     S.f[k] = e.target.value;
+    if (e.target.hasAttribute("data-redraw")) { render(); return; }
     if (k === "bio") { const c = document.querySelector("[data-count-bio]"); if (c) c.textContent = `${e.target.value.length} / 600 · at least 80`; }
   });
   document.addEventListener("change", async (e) => {
     const k = e.target.dataset && e.target.dataset.file; if (!k) return;
     const files = [...e.target.files]; if (!files.length) return;
-    const big = files.find((f) => f.size > 10 * 1024 * 1024); if (big) { toast(`${big.name} is over 10 MB`); return; }
+    const big = !k.startsWith("video") && files.find((f) => f.size > 10 * 1024 * 1024); if (big) { toast(`${big.name} is over 10 MB`); return; }
     S.err = "";
     if (k === "certs") { S.f.certs = [...(S.f.certs || myT()?.certs || []), ...files.map((f) => { S.blobs[f.name] = URL.createObjectURL(f); return { name: f.name, size: f.size, status: "review" }; })]; }
     if (k === "morecert") { const t = myT(); files.forEach((f) => { S.blobs[f.name] = URL.createObjectURL(f); t.certs.push({ name: f.name, size: f.size, status: "review" }); }); save(); toast("Certificate added. Our team will check it."); }
     if (k === "photo") S.f.photo = await shrink(files[0]);
+    if (k === "video" || k === "video2") {
+      const f = files[0], t = myT(); if (!t) return;
+      if (f.size > 300 * 1048576) { toast("That video is over 300 MB. Try a shorter one."); return; }
+      const url = URL.createObjectURL(f); const dur = await new Promise((res) => { const v = document.createElement("video"); v.preload = "metadata"; v.onloadedmetadata = () => res(v.duration || 0); v.onerror = () => res(0); v.src = url; });
+      if (dur > 185) { URL.revokeObjectURL(url); toast(`That video is ${mmssd(dur)}. Please keep it under 3 minutes.`); return; }
+      S.blobs["v:" + t.id] = url; const meta = { name: f.name, size: f.size, dur };
+      if (k === "video") S.f.video = meta; else { t.video = meta; save(); toast("Intro video added to your profile"); }
+    }
     render();
   });
   const shrink = (file) => new Promise((res) => { const img = new Image(); img.onload = () => { const s = 256, c = document.createElement("canvas"); c.width = c.height = s; const m = Math.min(img.width, img.height); c.getContext("2d").drawImage(img, (img.width - m) / 2, (img.height - m) / 3, m, m, 0, 0, s, s); res(c.toDataURL("image/jpeg", 0.8)); }; img.onerror = () => res(""); img.src = URL.createObjectURL(file); });
@@ -583,13 +626,13 @@
     showpw: () => { S.showPw = !S.showPw; },
     tick: (d) => { S.f[d.k] = !S.f[d.k]; },
     google: () => { S.sheet = "google"; },
-    closesheet: () => { S.sheet = null; S.err = ""; },
+    closesheet: () => { S.sheet = null; S.err = ""; S.ctid = null; },
     gpick: (d) => { const u = DB.users.find((x) => x.id === d.u); u.provider = "google"; signIn(u); },
     gother: () => { S.sheet = null; S.err = ""; if (S.join) toast("Prototype: type your name and email below, as Google would fill them"); else { S.auth = "gnew"; S.f = { name: "", email: "" }; } },
-    gnew: () => { const { name = "", email = "" } = S.f; if (!name.trim()) return (S.err = "Please enter your name."); if (!validEmail(email)) return (S.err = "Please enter a valid email."); const ex = DB.users.find((x) => x.email === email.toLowerCase()); signIn(ex || newUser("student", name.trim(), email, null, "google")); },
+    gnew: () => { const { name = "", email = "" } = S.f; if (!name.trim()) return (S.err = "Please enter your name."); if (!validEmail(email)) return (S.err = "Please enter a valid email."); const ex = DB.users.find((x) => x.email === email.toLowerCase()); if (ex) return signIn(ex); const ae = ageErr(S.f); if (ae) return (S.err = ae); const nu = newUser("student", name.trim(), email, null, "google"); nu.age = ageOf(S.f.dob); if (nu.age < 18) nu.parent = { name: S.f.pname.trim(), email: S.f.pemail.trim() }; save(); signIn(nu); },
     login: () => { const { email = "", pass = "" } = S.f; const u = DB.users.find((x) => x.email === email.trim().toLowerCase()); if (!u || u.pass !== pass) return (S.err = "That email and password don't match. Try again or reset your password."); signIn(u); },
-    signup: () => { const { name = "", email = "", pass = "", agree } = S.f; if (!name.trim()) return (S.err = "Please enter your name."); if (!validEmail(email)) return (S.err = "Please enter a valid email."); if (DB.users.some((x) => x.email === email.toLowerCase())) return (S.err = "There is already an account with this email. Sign in instead."); if (!validPw(pass)) return (S.err = "Password: at least 8 characters, with a letter and a number."); if (!agree) return (S.err = "Please accept the Terms and Privacy Policy."); S.auth = "verify"; S.err = ""; },
-    verify: () => { if (!/^\d{6}$/.test(S.f.code || "")) return (S.err = "Enter the 6-digit code from the email."); signIn(newUser("student", S.f.name.trim(), S.f.email, S.f.pass, "email")); },
+    signup: () => { const { name = "", email = "", pass = "", agree } = S.f; if (!name.trim()) return (S.err = "Please enter your name."); if (!validEmail(email)) return (S.err = "Please enter a valid email."); if (DB.users.some((x) => x.email === email.toLowerCase())) return (S.err = "There is already an account with this email. Sign in instead."); if (!validPw(pass)) return (S.err = "Password: at least 8 characters, with a letter and a number."); const ae = ageErr(S.f); if (ae) return (S.err = ae); if (!agree) return (S.err = "Please accept the Terms and Privacy Policy."); S.auth = "verify"; S.err = ""; },
+    verify: () => { if (!/^\d{6}$/.test(S.f.code || "")) return (S.err = "Enter the 6-digit code from the email."); const nu = newUser("student", S.f.name.trim(), S.f.email, S.f.pass, "email"); nu.age = ageOf(S.f.dob); if (nu.age < 18) nu.parent = { name: S.f.pname.trim(), email: S.f.pemail.trim() }; save(); signIn(nu); },
     forgot: () => { if (!validEmail(S.f.email)) return (S.err = "Please enter a valid email."); toast("If that email has an account, a reset link is on its way"); S.auth = "login"; S.err = ""; },
     demo: (d) => signIn(DB.users.find((x) => x.id === d.u)),
     reset: () => { if (!confirm("Reset all demo data on this phone?")) return; DB = seed(); save(); setSession(null); S.f = {}; S.layer = null; S.sheet = null; S.auth = "start"; toast("Demo data reset"); },
@@ -630,7 +673,13 @@
     savebio: () => { const t = myT(), b = (S.f.bio ?? t.bio).trim(); if (b.length < 80) { toast(`Bio needs at least 80 characters (now ${b.length})`); return "noredraw"; } t.bio = b; save(); toast("Bio saved"); },
     resubmit: () => { const t = myT(); t.status = "pending"; t.applied = Date.now(); save(); toast("Sent for review again"); },
     cday: (d) => { const v = Number(d.v), c = S.f.days || []; S.f.days = c.includes(v) ? c.filter((x) => x !== v) : [...c, v]; },
-    addclass: () => { const t = myT(), f = S.f; if (!(f.ctitle || "").trim()) return (S.err = "Give the class a name."); if (!(f.days || []).length) return (S.err = "Pick at least one day."); DB.slots.push({ id: "s" + Date.now().toString(36), h: Number(f.ch || 5), t: f.ctitle.trim(), subj: f.csubj || t.subjects[0], len: Number(f.clen || 60), lvl: "All levels", tc: t.id, days: f.days.sort(), cap: 30 }); save(); S.sheet = null; S.f = {}; toast("Published. Students can book it now."); },
+    addclass: () => { const t = classTarget(), f = S.f; if (!(f.ctitle || "").trim()) return (S.err = "Give the class a name."); if (!(f.days || []).length) return (S.err = "Pick at least one day."); DB.slots.push({ id: "s" + Date.now().toString(36), h: Number(f.ch || 5), t: f.ctitle.trim(), subj: f.csubj || t.subjects[0], len: Number(f.clen || 60), lvl: "All levels", tc: t.id, days: f.days.sort(), cap: 30 }); save(); S.sheet = null; S.f = {}; S.ctid = null; toast("Published. Students can book it now."); },
+    classfor: (d) => { S.ctid = d.t; S.f = {}; S.err = ""; S.sheet = "newclass"; },
+    asubj: (d) => { const c = S.f.subjects || []; S.f.subjects = c.includes(d.s) ? c.filter((x) => x !== d.s) : [...c, d.s]; },
+    thariomtick: () => { S.f.thariom = S.f.thariom === false; },
+    addteacher: () => { const f = S.f; if (!(f.tname || "").trim()) return (S.err = "Enter the teacher's name."); if (!validEmail(f.temail)) return (S.err = "Enter a valid email."); if (DB.users.some((x) => x.email === f.temail.toLowerCase())) return (S.err = "That email already has an account."); if (!(f.subjects || []).length) return (S.err = "Pick at least one subject."); const u = newUser("teacher", f.tname.trim(), f.temail, PW, "email"); const t = TT(u.tid); Object.assign(t, { status: "approved", hariom: f.thariom !== false, subjects: f.subjects, stats: Object.fromEntries(f.subjects.map((s) => [s, [0, 0]])), city: "Rishikesh, India", langs: "English, Hindi", bio: "Profile coming soon.", applied: Date.now(), addedBy: me().id }); save(); S.sheet = null; S.f = {}; toast(`${t.name} added. Login sent by email (prototype password ${PW}).`); },
+    rmvideo: (d) => { const t = myT(); if (d.k === "video") S.f.video = null; else { t.video = null; save(); } delete S.blobs["v:" + t.id]; },
+    demoreplays: () => { me().replays = true; save(); toast("Replays add-on turned on"); },
     // admin
     atab: (d) => { S.tab = "ateachers"; S.aseg = d.v; },
     aseg: (d) => { S.aseg = d.v; }, rseg: (d) => { S.rseg = d.v; },
