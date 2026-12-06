@@ -20,7 +20,7 @@ const lmsDir = path.dirname(envFile);
 const { MongoClient } = createRequire(path.join(lmsDir, "package.json"))("mongodb");
 const client = new MongoClient(env.MONGODB_URI, { readPreference: "secondaryPreferred" });
 await client.connect();
-const db = client.db();
+const db = client.db("hariom_lms"); // the old site's lib/db.ts connects with dbName "hariom_lms" (not the URI's default)
 const teacherNames = {};
 for (const t of await db.collection("teachers").find({}, { projection: { name: 1 } }).toArray()) teacherNames[String(t._id)] = t.name;
 const courses = await db.collection("courses").find({ isPublished: true }).sort({ order: 1, createdAt: 1 }).toArray();
