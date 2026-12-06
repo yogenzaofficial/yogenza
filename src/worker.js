@@ -84,6 +84,7 @@ async function moderate(request, env) {
 // never the browser. Keep in step with the app's seed plans ("Balanced" level).
 const PRICES = {
   single: { INR: 449, USD: 8 }, p3: { INR: 1199, USD: 21 }, p10: { INR: 3499, USD: 60 },
+  w1: { INR: 1799, USD: 25 }, w2: { INR: 2799, USD: 39 }, w3: { INR: 3499, USD: 49 },
   m1: { INR: 5999, USD: 79 }, m2: { INR: 8999, USD: 119 }, m3: { INR: 10999, USD: 149 }, replay: { INR: 299, USD: 4 },
 };
 // EUR/GBP/AUD/CAD = the dollar price at the school's rates (main site content/currency.ts), rounded UP. Same as the app.
