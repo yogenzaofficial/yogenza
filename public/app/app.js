@@ -363,7 +363,7 @@
     pending: null, buy: "p3", paying: "", receipt: null, cam: false, hand: false, chat: false, feel: null, streak: 14, joinedAt: 0, replay: null, tourI: 0, blobs: {},
   };
   const TABSETS = {
-    student: [["schedule", "Schedule", "cal"], ["library", "Library", "book"], ["today", "Today", null], ["progress", "Progress", "progress"], ["me", "Me", "me"]],
+    student: [["library", "Library", "book"], ["schedule", "Schedule", "cal"], ["today", "Today", null], ["progress", "Progress", "progress"], ["me", "Me", "me"]],
     teacher: [["thome", "Home", "home"], ["tclasses", "Classes", "cal"], ["treviews", "Reviews", "star"], ["tearn", "Earnings", "wallet"], ["tprofile", "Profile", "me"]],
     admin: [["aover", "Overview", "home"], ["ateachers", "Teachers", "users"], ["areports", "Reports", "flag"], ["amoney", "Money", "wallet"], ["ateam", "Team", "team"]],
   };
@@ -509,17 +509,16 @@
     const later = []; const dow0 = istNow().getUTCDay();
     for (let off = 0; off < 7 && later.length < 3; off++) for (const s of [...DB.slots].sort((a, b) => a.h - b.h)) { const at = startOf(off, s.h); if (live(TT(s.tc)) && s.days.includes((dow0 + off) % 7) && at.getTime() > Date.now() + 15 * 60e3 && later.length < 3) later.push({ s, at, off }); }
     const wk = ["M", "T", "W", "T", "F", "S", "S"], todayIdx = (istNow().getUTCDay() + 6) % 7;
-    return `<p class="hello">Namaste, ${esc(me().name.split(" ")[0])}</p>${nudge(me())}
-    <section class="card next"><div class="art"><img src="${t.photo}" alt=""><span class="pill clay">${left <= 0 ? '<span class="dot"></span>Live now' : "Your next class"}</span></div>
-      <div class="body"><div class="t">${DEMO.t}</div>${tlink(t.id, `${av(t, "", "width:26px;height:26px")}<span class="sub">Live with <u>${t.name}</u> · ${DEMO.len} min</span>`)}
-        <div class="row sub" style="gap:6px">${ic("clock", 18)}<span>${left > 0 ? `Starts in <span class="count" data-count>${mmss(left)}</span>` : "Started, join now"}</span></div>
-        ${isBooked("demo") ? `<button class="btn" data-a="layer" data-l="wait" ${canJoin ? "" : "disabled"}>${canJoin ? "Join class" : "Booked ✓ · Join opens 10 min before"}</button>` : `<button class="btn" data-a="book" data-k="demo" data-at="${DEMO.at}" data-len="${DEMO.len}" data-t="${t.id}" data-n="${DEMO.t}">Book this class · ${!wallet(me()).freeUsed ? "your first is free" : monthCovers(me(), "demo") ? `in your ${memWord(monthOn(me()))}` : "1 coin"}</button>`}</div></section>
-    <section class="card streak"><div class="row">${astha("diya", "float", "width:56px;flex:none;margin:-6px 0")}<span class="pill clay">${S.streak}-day streak</span><span class="grow"></span><span class="sub">This week</span></div><div class="days">${wk.map((d, i) => `<i class="${i < todayIdx ? "on" : i === todayIdx ? "today" : ""}">${d}</i>`).join("")}</div></section>
-    ${(() => { const u = me(), c = LIB.find((x) => myCourse(u, x.id) && coursePct(u, x) < 100); if (!c) return ""; const l = nextLesson(u, c);
-      return `<p class="sec">Continue learning</p><button class="mycourse" data-a="lesson" data-v="${l.id}"><img src="${TT(c.cover).photo}" alt=""><span class="grow"><b>${esc(c.title)}</b><span class="sub">${esc(l.title)} · ${l.mins} min</span><span class="meter"><i style="width:${coursePct(u, c)}%"></i></span></span><span class="pctn">${ic("play", 18, 2.4)}</span></button>`; })()}
-    <p class="sec">Coming up</p>
+    const u0 = me(), cl = LIB.find((x) => myCourse(u0, x.id) && coursePct(u0, x) < 100), nl = cl && nextLesson(u0, cl);
+    const done = wk.filter((_, i) => i < todayIdx).length;
+    return `<p class="hello">Namaste, ${esc(u0.name.split(" ")[0])}</p>${nudge(u0)}
+    <section class="card nextc"><div class="nrow"><div class="nimg"><img src="${t.photo}" alt="">${left <= 0 ? '<span class="live"><span class="dot"></span>Live</span>' : ""}</div>
+      <div class="ninfo"><span class="ntag">${left > 0 ? `Next class · starts in <b class="count" data-count>${mmss(left)}</b>` : "Live now · join"}</span><b class="t">${DEMO.t}</b>${tlink(t.id, `<span class="sub">${esc(t.name)} · ${DEMO.len} min</span>`)}</div></div>
+      ${isBooked("demo") ? `<button class="btn" data-a="layer" data-l="wait" ${canJoin ? "" : "disabled"}>${canJoin ? "Join class" : "Booked ✓ · join opens 10 min before"}</button>` : `<button class="btn" data-a="book" data-k="demo" data-at="${DEMO.at}" data-len="${DEMO.len}" data-t="${t.id}" data-n="${DEMO.t}">Book · ${!wallet(u0).freeUsed ? "your first is free" : monthCovers(u0, "demo") ? `in your ${memWord(monthOn(u0))}` : "1 coin"}</button>`}</section>
+    <section class="card streak2">${astha("diya", "", "width:38px;flex:none")}<span class="sk"><b>${S.streak}-day streak</b><span class="sub">${done} of 6 this week</span></span><span class="days">${wk.map((d, i) => `<i class="${i < todayIdx ? "on" : i === todayIdx ? "today" : ""}">${d}</i>`).join("")}</span></section>
+    <div class="sech"><p class="sec">Coming up</p><button class="link" data-a="tab" data-v="schedule">Full schedule</button></div>
     <div class="list">${later.map(({ s, at, off }) => { const k = bkey(s.id, off), b = isBooked(k); return `<div class="card mini"><span class="tm">${local(at)}<small>${off === 0 ? "Today" : off === 1 ? "Tomorrow" : at.toLocaleDateString([], { weekday: "short" })}</small></span><span><div class="t">${s.t}</div><div class="sub">${TT(s.tc).name} · ${s.len} min</div></span><button class="btn book ${b ? "booked" : ""}" data-a="book" data-k="${k}" data-at="${at.getTime()}" data-len="${s.len}" data-t="${s.tc}" data-n="${esc(s.t)}">${b ? ic("check", 18, 2.2) + "Booked" : "Book"}</button></div>`; }).join("")}</div>
-    ${walletCard()}`;
+    ${cl ? `<div class="sech"><p class="sec">Continue learning</p><button class="link" data-a="tab" data-v="library">Library</button></div><button class="mycourse" data-a="lesson" data-v="${nl.id}"><img src="${TT(cl.cover).photo}" alt=""><span class="grow"><b>${esc(cl.title)}</b><span class="sub">${esc(nl.title)} · ${nl.mins} min</span><span class="meter"><i style="width:${coursePct(u0, cl)}%"></i></span></span><span class="pctn">${ic("play", 18, 2.4)}</span></button>` : ""}`;
   }
   function creditChip(u) {
     const c = credits(u), m = monthOn(u), w = wallet(u);
@@ -1283,7 +1282,7 @@
       const bell = u.role === "student" ? creditChip(u) + (S.tab === "today" ? `<button class="ib" data-a="set" data-v="notify" aria-label="Notifications">${ic("bell", 24)}<span class="pip"></span></button>` : "") : `<span class="roletag">${u.role}</span>`;
       html = `<header class="bar"><h1>${TITLES[S.tab]}</h1>${bell}</header><main id="main"><div class="screen">${views[S.tab]()}</div></main>
         <nav class="tabs ${touring ? "touring" : ""}" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(([k, l, i]) => `<button class="tab ${i ? "" : "center"} ${S.tab === k ? "on" : ""} ${spot === k ? "spot" : ""}" data-a="tab" data-v="${k}"><span class="pi">${i ? ic(i, 24) : octo()}</span><span>${l}</span></button>`).join("")}</nav>
-        ${S.layer ? layers[S.layer]() : ""}${S.sheet && sheets[S.sheet] ? sheets[S.sheet]() : ""}${touring && !S.layer ? tour(u) : ""}`;
+        ${S.layer ? layers[S.layer]() : ""}${S.sheet && sheets[S.sheet] ? sheets[S.sheet]() : ""}${touring && !S.layer ? tour(u) : ""}${popView()}`;
     }
     const ae = document.activeElement, af = ae && ae.dataset && ae.dataset.f, sel = af && ae.selectionStart != null ? [ae.selectionStart, ae.selectionEnd] : null;
     if (html !== lastHtml) { lastHtml = html; const tpl = document.createElement("template"); tpl.innerHTML = html; morphKids(app, tpl.content); }
@@ -1350,6 +1349,16 @@
     if (pd && plan(item)) { const got = takeSession(u, pd.k); if (got) { bookings(u)[pd.k] = { ...got, tid: pd.tid, name: pd.name }; S.pendingDone = pd.name; S.pending = null; } }
     save(); S.receipt = r; S.paying = "ok"; return r;
   }
+  // Pop-up cards for moments that need attention (payment failed, booking closed...): centred card, Astha, one clear next step.
+  function popup(kind, title, text, more) { S.pop = { kind, title, text, ...(more || {}) }; }
+  function popView() {
+    const p = S.pop; if (!p) return "";
+    const pose = { fail: "oops", warn: "oops", closed: "sleep", ok: "yes", info: "hello" }[p.kind] || "hello";
+    return `<div class="popscrim" data-a="popclose"><div class="popcard ${p.kind}" data-stop role="alertdialog" aria-modal="true" aria-label="${esc(p.title)}">${astha(pose, "pop", "width:110px;margin:-58px auto 0")}
+      <b class="pt2">${esc(p.title)}</b><p class="sub">${esc(p.text)}</p>
+      ${p.act ? `<button class="btn" data-a="${p.act}" ${p.v ? `data-v="${esc(p.v)}"` : ""}>${esc(p.btn || "OK")}</button><button class="btn ghost sm" data-a="popclose">${esc(p.btn2 || "Close")}</button>` : `<button class="btn" data-a="popclose">${esc(p.btn || "OK")}</button>`}
+      ${p.help ? `<a class="link" href="${WA_LINK}" target="_blank" rel="noopener">Need help? WhatsApp us</a>` : ""}</div></div>`;
+  }
   function grantAll(u, items, cur, method, refNo, test) {
     const lines = items.map((it) => grant(u, it, cur, method, refNo, test)), sumOf = (k) => Math.round(lines.reduce((a, y) => a + (y[k] || 0), 0) * 100) / 100;
     S.receipt = { ...lines[0], lines, amount: sumOf("amount"), gst: sumOf("gst"), credit: sumOf("credit") }; S.paying = "ok"; S.extras = []; save();
@@ -1358,7 +1367,7 @@
   async function razorpay(u, items, cur, method) {
     const item = items.join(",");
     S.paying = "busy"; render();
-    const fail = (m) => { S.paying = ""; S.err = m; render(); };
+    const fail = (m) => { S.paying = ""; popup("fail", "Payment didn't go through", m, { btn: "Try again", help: true }); render(); };
     try {
       const o = await (await fetch("/api/pay/order", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ items, cur }) })).json();
       if (!o.orderId) return fail("Could not start the payment. Please try again.");
@@ -1445,7 +1454,7 @@
         if (!late) giveBack(u, b[d.k]);
         const kind = b[d.k].kind; delete b[d.k]; save(); toast(late || kind === "month" ? "Booking cancelled" : "Cancelled. Your coin is back."); return;
       }
-      if (at && Date.now() > at + 5 * 60e3) { toast("Booking for this class has closed"); return "noredraw"; }
+      if (at && Date.now() > at + 5 * 60e3) { popup("closed", "Booking has closed", "This class started more than 5 minutes ago. Pick another class from the schedule.", { btn: "See the schedule", act: "tab", v: "schedule", btn2: "OK" }); return; }
       if (!w.freeUsed) { b[d.k] = { kind: "free", tid: d.t, name: d.n }; w.freeUsed = true; save(); toast("Booked: your first class is free"); return; }
       const got = takeSession(u, d.k);
       if (got) { b[d.k] = { ...got, tid: d.t, name: d.n }; save(); toast(got.kind === "month" ? `Booked with your ${memWord(monthOn(u))}` : `Booked with 1 coin. ${credits(u)} left`); return; }
@@ -1498,7 +1507,8 @@
       if (bad.length) { P.list = was.list; P.fee = was.fee; return (S.err = `Below cost in the worst case (one student alone in every class): ${bad.map((x) => x.name).join(", ")}. Raise the price or change teacher pay.`); }
       P.replay = { INR: rI, USD: rU }; save(); S.f = {}; S.err = ""; toast("Prices saved");
     },
-    payfail: () => { S.err = "Payment failed (test). No money taken. Try again."; },
+    payfail: () => { popup("fail", "Payment failed", "No money was taken. Check your card or UPI details, or try another way to pay.", { btn: "Try again", act: "popclose", btn2: "Change payment method", help: true }); },
+    popclose: (d, e) => { S.pop = null; },
     pay: () => {
       const u = me(), items = plan(S.item) ? cartOf() : [S.item], cur = curOf();
       const methods = cur === "INR" ? ["UPI", "Card", "Net banking"] : ["Card", "PayPal"], method = methods.includes(S.method) ? S.method : methods[0];
@@ -1619,6 +1629,8 @@
   };
   document.addEventListener("click", (e) => {
     const el = e.target.closest("[data-a]"); if (!el || el.disabled) return;
+    if (el.dataset.a === "popclose" && el.classList.contains("popscrim") && e.target.closest("[data-stop]")) return; // taps inside the card
+    if (S.pop && el.closest(".popcard") && el.dataset.a !== "popclose") S.pop = null; // its action button also closes it
     if (el.dataset.a === "closesheet" && el.classList.contains("scrim") && e.target.closest("[data-stop]")) return; // taps inside a sheet don't close it
     const fn = A[el.dataset.a]; if (!fn) return;
     if (el.tagName === "A") return;
