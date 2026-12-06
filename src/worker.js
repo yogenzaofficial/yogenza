@@ -84,8 +84,8 @@ async function moderate(request, env) {
 // never the browser. Keep in step with the app's seed plans ("Balanced" level).
 const PRICES = { // coins + membership (owner, 2026-12-06); same as the app's seed. All-inclusive.
   single: { INR: 399, USD: 7 }, c5: { INR: 1499, USD: 25 }, c12: { INR: 2999, USD: 55 }, c30: { INR: 5999, USD: 99 },
-  w2: { INR: 1999, USD: 25 }, m1: { INR: 3999, USD: 49 }, m2: { INR: 7499, USD: 89 }, m3: { INR: 10999, USD: 129 },
-  y1: { INR: 43989, USD: 539 }, y2: { INR: 82489, USD: 979 }, replay: { INR: 299, USD: 4 },
+  w1: { INR: 999, USD: 13 }, w2: { INR: 1799, USD: 22 }, w3: { INR: 2499, USD: 29 },
+  m1: { INR: 3999, USD: 49 }, m2: { INR: 7499, USD: 89 }, m3: { INR: 10999, USD: 129 }, replay: { INR: 299, USD: 4 },
 };
 // EUR/GBP/AUD/CAD = the dollar price at the school's rates (main site content/currency.ts), rounded UP. Same as the app.
 const FX = { EUR: 0.94, GBP: 0.81, AUD: 1.55, CAD: 1.4 };
@@ -110,9 +110,10 @@ async function payOrder(request, env) {
   if (!payConfigured(env)) return json({ error: "not_configured" }, 503);
   if (!sameOrigin(request)) return json({ error: "bad_origin" }, 403);
   let b; try { b = await request.json(); } catch { return json({ error: "bad_request" }, 400); }
-  const item = String(b && b.item || ""), cur = CURRENCIES.includes(b && b.cur) ? b.cur : "INR";
-  if (!PRICES[item]) return json({ error: "bad_item" }, 400);
-  const amount = Math.round(priceFor(item, cur) * 100); // paise / cents
+  // one order can hold the plan plus add-ons chosen at checkout (max 5, no repeats); every price is set here, never by the browser
+  const items = (Array.isArray(b && b.items) ? b.items : [b && b.item]).map((x) => String(x || "")).slice(0, 5), cur = CURRENCIES.includes(b && b.cur) ? b.cur : "INR";
+  if (!items.length || items.some((x) => !PRICES[x]) || new Set(items).size !== items.length) return json({ error: "bad_item" }, 400);
+  const item = items.join(","), amount = Math.round(items.reduce((a, x) => a + priceFor(x, cur), 0) * 100); // paise / cents
   const r = await fetch("https://api.razorpay.com/v1/orders", { method: "POST", headers: { authorization: rzpAuth(env), "content-type": "application/json" },
     body: JSON.stringify({ amount, currency: cur, receipt: "yz_" + crypto.randomUUID().slice(0, 12), notes: { app: "yogenza", item } }) });
   const o = await r.json().catch(() => ({}));
