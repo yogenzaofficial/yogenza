@@ -89,6 +89,12 @@ const PRICES = {
 // EUR/GBP/AUD/CAD = the dollar price at the school's rates (main site content/currency.ts), rounded UP. Same as the app.
 const FX = { EUR: 0.94, GBP: 0.81, AUD: 1.55, CAD: 1.4 };
 const CURRENCIES = ["INR", "USD", "EUR", "GBP", "AUD", "CAD"];
+// Recorded courses (SAMPLE prices, same as the app's LIB): course only ("basic") and course + certificate ("full").
+const COURSES = { ytt200: [[9999, 199], [14999, 299]], ytt100: [[5999, 119], [8999, 179]], ytt300: [[14999, 299], [21999, 449]], breath: [[1499, 29], [2499, 49]], meditate: [[1299, 25], [2199, 39]], sutras: [[1499, 29], [2499, 49]], anatomy: [[1499, 29], [2499, 49]], hatha30: [[1999, 39], null] };
+for (const [id, [b, f]] of Object.entries(COURSES)) {
+  PRICES[`course:${id}:basic`] = { INR: b[0], USD: b[1] };
+  if (f) { PRICES[`course:${id}:full`] = { INR: f[0], USD: f[1] }; PRICES[`course:${id}:upgrade`] = { INR: f[0] - b[0], USD: f[1] - b[1] }; }
+}
 const priceFor = (item, cur) => (cur === "INR" ? PRICES[item].INR : cur === "USD" ? PRICES[item].USD : Math.ceil(PRICES[item].USD * FX[cur]));
 const payConfigured = (env) => !!(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET);
 const rzpAuth = (env) => "Basic " + btoa(env.RAZORPAY_KEY_ID.trim() + ":" + env.RAZORPAY_KEY_SECRET.trim());

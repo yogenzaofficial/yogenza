@@ -43,6 +43,9 @@
     upload: "M12 16V4 M7 9l5-5 5 5 M5 20h14",
     trash: "M5 7h14 M10 11v6 M14 11v6 M7 7l1 13h8l1-13 M9 7V4h6v3",
     eye: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z",
+    book: "M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z",
+    lock: "M6.5 11h11v9h-11z M8.5 11V8a3.5 3.5 0 0 1 7 0v3",
+    award: "M12 3a6 6 0 1 1 0 12 6 6 0 0 1 0-12z M8.5 14l-1.5 7 5-2.5 5 2.5-1.5-7",
     ticket: "M4 8a2 2 0 0 0 2-2h12a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H6a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z M14 6v12",
     captions: "M3.5 6.5A2 2 0 0 1 5.5 4.5h13a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z M7 10.5h5 M14.5 10.5H17 M7 14.5h3 M12.5 14.5H17",
     spark: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z",
@@ -137,11 +140,12 @@
       { id: "m3", kind: "month", perDay: 3, name: "Monthly · all 3 classes", n: 78, INR: 10999, USD: 149, note: "Every class, Monday to Saturday" },
     ] };
     users[0].wallet = { packs: [{ id: "k0", item: "p10", left: 5, exp: now + 20 * day, per: 353 }], month: null, freeUsed: true }; users[0].bookings = {}; users[0].cur = "USD";
+    users[0].courses = { hatha30: { tier: "basic", done: ["hatha30-0-0", "hatha30-0-1", "hatha30-0-2", "hatha30-0-3", "hatha30-0-4", "hatha30-0-5", "hatha30-0-6", "hatha30-1-0", "hatha30-1-1", "hatha30-1-2", "hatha30-1-3", "hatha30-1-4"], quiz: {}, at: now - 14 * day } };
     const ledger = [];
     const names = ["Anna K.", "Mark T.", "Lucía R.", "Tom W.", "Aiko S.", "Ravi P."];
     [["p10", 3500, 1, "INR"], ["single", 5, 1, "USD"], ["m1", 65, 2, "USD"], ["p3", 999, 3, "INR"], ["p10", 38, 4, "USD"], ["single", 399, 5, "INR"], ["m2", 8999, 6, "INR"]].forEach(([item, price, d, cur], i) => { const gst = cur === "USD" ? 0 : Math.round((price * 18) / 118), fee = cur === "USD" ? Math.round(price * plans.fee.USD) / 100 : Math.round((price * plans.fee.INR) / 100); ledger.push({ id: "s" + i, type: "sale", at: now - d * day, who: names[i % 6], item, cur, price, gst, fee, amount: price, inr: cur === "USD" ? price * plans.rate : price, ref: "TEST-" + (48210 + i) }); });
     [["lakhi", "Morning Hatha Yoga", 1, 18], ["lakhi", "Morning Hatha Yoga", 2, 22], ["lakhi", "Morning Hatha Yoga", 3, 9], ["pramod", "Meditation", 1, 14], ["pramod", "Meditation", 2, 27], ["devendra", "Evening Hatha Yoga", 1, 11], ["devendra", "Evening Hatha Yoga", 2, 31], ["lakhi", "Morning Hatha Yoga", 8, 16], ["pramod", "Meditation", 9, 12]].forEach(([tid, cls, d, students], i) => ledger.push({ id: "c" + i, type: "class", at: now - d * day, tid, cls, students, paid: d > 7, pay: d > 7 ? 700 : 0 }));
-    return { v: 9, plans, ledger, teachers, complaints, reviews, slots, users, students: 1284 };
+    return { v: 10, plans, ledger, teachers, complaints, reviews, slots, users, students: 1284 };
   }
   const DBKEY = "yz-db-v7", SESSKEY = "yz-session-v5";
   let DB;
@@ -151,7 +155,8 @@
     DB.ledger.forEach((x) => { if (x.type === "sale" && x.gst === undefined) x.gst = 0; });
   }
   if (DB && DB.v === 8) { DB.v = 9; DB.ledger.forEach((x) => { if (x.type === "sale") { x.amount = x.price; x.gst = x.cur === "USD" ? 0 : Math.round((x.price * 18) / 118); } }); } // v9: all-inclusive prices
-  if (!DB || DB.v !== 9) DB = seed();
+  if (DB && DB.v === 9) { DB.v = 10; const e = (DB.users || []).find((x) => x.id === "u-elena"), sd = seed().users.find((x) => x.id === "u-elena"); if (e && !e.courses) e.courses = sd.courses; } // v10: recorded courses
+  if (!DB || DB.v !== 10) DB = seed();
   const save = () => { try { localStorage.setItem(DBKEY, JSON.stringify(DB)); } catch {} };
   let session = null;
   try { session = localStorage.getItem(SESSKEY); } catch {}
@@ -236,6 +241,44 @@
   const bkey = (sid, off) => `${sid}:${startOf(off, 12).toISOString().slice(0, 10)}`;
   const isBooked = (k) => !!bookings(me())[k];
   const REPLAYS = [{ t: "Traditional Hatha Yoga", tc: "lakhi", len: 60, ago: 1, left: 6 }, { t: "Pranayama & Meditation", tc: "pramod", len: 45, ago: 1, left: 6 }, { t: "Yin Yoga & Yoga Nidra", tc: "pooja", len: 60, ago: 2, left: 5 }, { t: "Evening Yin", tc: "maya", len: 60, ago: 3, left: 4 }];
+  // ===================================================================== LIBRARY (recorded courses). SAMPLE list and prices.
+  const LIB = [
+    { id: "ytt200", type: "ttc", title: "200 Hour Yoga Teacher Training", sub: "The complete foundation to practise deeply and teach with confidence.", hours: 200, cover: "lakhi", teachers: ["lakhi", "pramod", "barinder", "devendra"], basic: { INR: 9999, USD: 199 }, full: { INR: 14999, USD: 299 },
+      learn: ["Teach 70+ classical Hatha postures safely", "Pranayama, bandhas and meditation", "Yoga Sutras and the Gita, made practical", "Functional anatomy for yoga", "Sequencing and teaching methodology"],
+      mods: [["Hatha asana", 14, 50], ["Pranayama and bandha", 8, 40], ["Meditation", 6, 35], ["Yoga philosophy", 10, 45], ["Anatomy and physiology", 8, 45], ["Teaching methodology", 8, 50]] },
+    { id: "ytt100", type: "ttc", title: "100 Hour Yoga Teacher Training", sub: "A strong first step: half of the 200 hour, at your own pace.", hours: 100, cover: "abhishek", teachers: ["abhishek", "pramod", "barinder"], basic: { INR: 5999, USD: 119 }, full: { INR: 8999, USD: 179 },
+      learn: ["Core Hatha postures with alignment", "Breathing practices for every day", "The eight limbs of yoga", "How to guide a short class"],
+      mods: [["Hatha asana", 8, 45], ["Pranayama", 5, 35], ["Philosophy", 5, 40], ["Teaching basics", 4, 45]] },
+    { id: "ytt300", type: "ttc", title: "300 Hour Advanced Teacher Training", sub: "For teachers ready to go deeper: advanced practice, therapy and mentoring.", hours: 300, cover: "pramod", teachers: ["pramod", "lakhi", "pooja", "barinder"], basic: { INR: 14999, USD: 299 }, full: { INR: 21999, USD: 449 },
+      learn: ["Advanced asana and adjustments", "Yoga therapy foundations", "Advanced pranayama and meditation", "Teaching workshops and retreats"],
+      mods: [["Advanced asana", 16, 55], ["Adjustments", 8, 45], ["Yoga therapy", 10, 50], ["Advanced pranayama", 8, 40], ["Mentoring and business", 6, 45]] },
+    { id: "breath", type: "single", title: "The Breath: Pranayama", sub: "Calm the mind and steady the energy, one breath at a time.", cover: "pramod", teachers: ["pramod"], basic: { INR: 1499, USD: 29 }, full: { INR: 2499, USD: 49 },
+      learn: ["Full yogic breath and ujjayi", "Nadi shodhana and bhramari", "A 15-minute daily routine"], mods: [["Foundations", 4, 18], ["Techniques", 6, 22], ["Daily practice", 3, 20]] },
+    { id: "meditate", type: "single", title: "Meditation for Beginners", sub: "Learn to sit, settle and stay, in short daily sessions.", cover: "pooja", teachers: ["pooja"], basic: { INR: 1299, USD: 25 }, full: { INR: 2199, USD: 39 },
+      learn: ["How to sit comfortably", "Breath, mantra and body scan", "Building a daily habit"], mods: [["Sitting", 3, 15], ["Techniques", 6, 18], ["Your practice", 3, 20]] },
+    { id: "sutras", type: "single", title: "Yoga Sutras, Made Practical", sub: "Patanjali's teachings applied to modern life.", cover: "barinder", teachers: ["barinder"], basic: { INR: 1499, USD: 29 }, full: { INR: 2499, USD: 49 },
+      learn: ["The eight limbs in daily life", "Yamas and niyamas", "The mind and its patterns"], mods: [["Introduction", 2, 25], ["The eight limbs", 8, 30], ["The mind", 4, 30]] },
+    { id: "anatomy", type: "single", title: "Anatomy for Yoga Practice", sub: "Understand your body so every posture feels safer.", cover: "devendra", teachers: ["devendra"], basic: { INR: 1499, USD: 29 }, full: { INR: 2499, USD: 49 },
+      learn: ["Spine, hips and shoulders", "Common injuries and how to avoid them", "Modifying postures for every body"], mods: [["Foundations", 4, 25], ["Joints", 6, 25], ["Safe practice", 4, 25]] },
+    { id: "hatha30", type: "single", title: "Hatha Foundations in 30 Days", sub: "A gentle daily start for complete beginners.", cover: "abhishek", teachers: ["abhishek"], basic: { INR: 1999, USD: 39 }, full: null,
+      learn: ["One short class every day", "Safe alignment from day one", "A routine you keep"], mods: [["Week 1", 7, 25], ["Week 2", 7, 25], ["Week 3", 7, 30], ["Week 4", 9, 30]] },
+  ];
+  const QUIZ = [["In meditation, the spine is usually…", ["Tall and relaxed", "Bent forward", "Twisted"], 0], ["Ujjayi breath is breathed through the…", ["Nose", "Mouth", "Both, alternately"], 0], ["How many limbs does Patanjali's yoga have?", ["Eight", "Six", "Ten"], 0], ["Before teaching a new student, first ask about…", ["Injuries", "Their job", "Their music"], 0]];
+  const course = (id) => LIB.find((c) => c.id === id);
+  const lessonsOf = (c) => c.mods.flatMap(([m, n, mins], mi) => [...Array(n)].map((_, i) => ({ id: `${c.id}-${mi}-${i}`, mi, i, mod: m, title: i === 0 ? `${m}: introduction` : `${m} · part ${i + 1}`, mins: mins + ((i * 7) % 11) - 5, preview: mi === 0 && i === 0 })));
+  const courseMins = (c) => lessonsOf(c).reduce((a, l) => a + l.mins, 0);
+  const myCourse = (u, id) => (u && u.courses ? u.courses[id] : null);
+  const coursePct = (u, c) => { const m = myCourse(u, c.id); return m ? Math.round((m.done.length / lessonsOf(c).length) * 100) : 0; };
+  const nextLesson = (u, c) => { const m = myCourse(u, c.id) || { done: [] }; return lessonsOf(c).find((l) => !m.done.includes(l.id)) || lessonsOf(c)[0]; };
+  const hm2 = (mins) => (mins >= 60 ? `${Math.floor(mins / 60)} h${mins % 60 ? ` ${mins % 60} min` : ""}` : `${mins} min`);
+  // what a shop item is (plans, replays, courses), for checkout, receipts and payments
+  function itemOf(id) {
+    if (id === "replay") return { name: "Replays add-on (1 month)", INR: DB.plans.replay.INR, USD: DB.plans.replay.USD };
+    if (String(id).startsWith("course:")) { const [, cid, tier] = id.split(":"), c = course(cid); if (!c) return { name: id, INR: 0, USD: 0 };
+      if (tier === "upgrade") return { name: `${c.title}: certificate`, INR: c.full.INR - c.basic.INR, USD: c.full.USD - c.basic.USD, course: c };
+      const pr = tier === "full" ? c.full : c.basic; return { name: `${c.title}${tier === "full" ? " + certificate" : ""}`, INR: pr.INR, USD: pr.USD, course: c }; }
+    return plan(id) || { name: id, INR: 0, USD: 0 };
+  }
   const COURSES = [{ t: "Yoga for Beginners: 30 days", tc: "abhishek", pct: 40, n: "12 of 30 lessons" }, { t: "The Breath: a Pranayama course", tc: "pramod", pct: 100, n: "Completed" }];
   const LIMBS = [["Yama", "Ethics with others"], ["Niyama", "Discipline with yourself"], ["Asana", "Posture"], ["Pranayama", "Breath"], ["Pratyahara", "Turning inward"], ["Dharana", "Concentration"], ["Dhyana", "Meditation"], ["Samadhi", "Stillness"]];
   const REPORT_TYPES = ["Poor connection", "Audio problem", "Video frozen", "Teacher late or absent", "Inappropriate behaviour", "Something else"];
@@ -266,18 +309,18 @@
     pending: null, buy: "p3", paying: "", receipt: null, cam: false, hand: false, chat: false, feel: null, streak: 14, joinedAt: 0, replay: null, tourI: 0, blobs: {},
   };
   const TABSETS = {
-    student: [["schedule", "Schedule", "cal"], ["replays", "Replays", "replay"], ["today", "Today", null], ["progress", "Progress", "progress"], ["me", "Me", "me"]],
+    student: [["schedule", "Schedule", "cal"], ["library", "Library", "book"], ["today", "Today", null], ["progress", "Progress", "progress"], ["me", "Me", "me"]],
     teacher: [["thome", "Home", "home"], ["tclasses", "Classes", "cal"], ["treviews", "Reviews", "star"], ["tearn", "Earnings", "wallet"], ["tprofile", "Profile", "me"]],
     admin: [["aover", "Overview", "home"], ["ateachers", "Teachers", "users"], ["areports", "Reports", "flag"], ["amoney", "Money", "wallet"], ["ateam", "Team", "team"]],
   };
   const HOME = { student: "today", teacher: "thome", admin: "aover" };
-  const TITLES = { today: "Today", schedule: "Schedule", replays: "Replays", progress: "Progress", me: "Me", thome: "Home", tclasses: "My classes", treviews: "Reviews", tearn: "Earnings", amoney: "Money", tprofile: "Profile", aover: "Overview", ateachers: "Teachers", areports: "Reports", ateam: "Team" };
+  const TITLES = { today: "Today", schedule: "Schedule", library: "Library", progress: "Progress", me: "Me", thome: "Home", tclasses: "My classes", treviews: "Reviews", tearn: "Earnings", amoney: "Money", tprofile: "Profile", aover: "Overview", ateachers: "Teachers", areports: "Reports", ateam: "Team" };
   const TOURS = {
     student: [
       [null, `Hi, I'm ${MASCOT}`, "The Yogenza octopus. Eight arms, the eight limbs of yoga. Let me show you around: it takes 20 seconds."],
       ["today", "Today", "Your next live class lives here. The Join button opens 10 minutes before class."],
       ["schedule", "Schedule and teachers", "Book classes in your own time zone. Switch to Teachers to see every teacher and their ranking in each subject."],
-      ["replays", "Replays", "Missed a class? Every live class stays here for 7 days."],
+      ["library", "Library", "Recorded courses and teacher trainings, with or without a certificate. Replays of live classes live here too."],
       ["progress", "Eight arms, eight limbs", `${MASCOT} lights up an arm for each limb of yoga as your practice grows.`],
       ["me", "You", "Your plan, bookings, reminders and help. After each class you can review your teacher, and report a problem any time."],
     ],
@@ -418,6 +461,8 @@
         <div class="row sub" style="gap:6px">${ic("clock", 18)}<span>${left > 0 ? `Starts in <span class="count" data-count>${mmss(left)}</span>` : "Started, join now"}</span></div>
         ${isBooked("demo") ? `<button class="btn" data-a="layer" data-l="wait" ${canJoin ? "" : "disabled"}>${canJoin ? "Join class" : "Booked ✓ · Join opens 10 min before"}</button>` : `<button class="btn" data-a="book" data-k="demo" data-at="${DEMO.at}" data-len="${DEMO.len}" data-t="${t.id}" data-n="${DEMO.t}">Book this class · ${!wallet(me()).freeUsed ? "your first is free" : monthCovers(me(), "demo") ? "monthly plan" : "1 session"}</button>`}</div></section>
     <section class="card streak"><div class="row">${astha("diya", "float", "width:56px;flex:none;margin:-6px 0")}<span class="pill clay">${S.streak}-day streak</span><span class="grow"></span><span class="sub">This week</span></div><div class="days">${wk.map((d, i) => `<i class="${i < todayIdx ? "on" : i === todayIdx ? "today" : ""}">${d}</i>`).join("")}</div></section>
+    ${(() => { const u = me(), c = LIB.find((x) => myCourse(u, x.id) && coursePct(u, x) < 100); if (!c) return ""; const l = nextLesson(u, c);
+      return `<p class="sec">Continue learning</p><button class="mycourse" data-a="lesson" data-v="${l.id}"><img src="${TT(c.cover).photo}" alt=""><span class="grow"><b>${esc(c.title)}</b><span class="sub">${esc(l.title)} · ${l.mins} min</span><span class="meter"><i style="width:${coursePct(u, c)}%"></i></span></span><span class="pctn">${ic("play", 18, 2.4)}</span></button>`; })()}
     <p class="sec">Coming up</p>
     <div class="list">${later.map(({ s, at, off }) => { const k = bkey(s.id, off), b = isBooked(k); return `<div class="card mini"><span class="tm">${local(at)}<small>${off === 0 ? "Today" : off === 1 ? "Tomorrow" : at.toLocaleDateString([], { weekday: "short" })}</small></span><span><div class="t">${s.t}</div><div class="sub">${TT(s.tc).name} · ${s.len} min</div></span><button class="btn book ${b ? "booked" : ""}" data-a="book" data-k="${k}" data-at="${at.getTime()}" data-len="${s.len}" data-t="${s.tc}" data-n="${esc(s.t)}">${b ? ic("check", 18, 2.2) + "Booked" : "Book"}</button></div>`; }).join("")}</div>
     ${walletCard()}`;
@@ -469,12 +514,86 @@
       <div class="list">${list.map((t, k) => { const st = stat(t, S.rsubj); return `<button class="card rk" data-a="${admin ? "tadmin" : "tprof"}" data-t="${t.id}"><span class="no ${k < 3 ? "top" : ""}">${k + 1}</span>${av(t)}<span><div class="t">${esc(t.name)}</div><div class="sub">${stars(st.a, 12)} ${st.a ? st.a.toFixed(2) : "New"} · ${st.n} reviews</div><span class="tags" style="margin-top:6px">${t.hariom ? '<span class="badge hariom">Hariom faculty</span>' : ""}${t.video ? `<span class="badge mute">${ic("play", 12, 2.4)} Intro video</span>` : ""}</span></span><span class="sc">${admin ? score(t, S.rsubj) : reliability(t) + "%"}<small>${admin ? "score" : "reliable"}</small></span></button>`; }).join("") || `<div class="empty"><p class="sub">No approved teachers in ${S.rsubj} yet.</p></div>`}</div>`;
   }
   function replays() {
-    if (!me().replays) return `<section class="card" style="display:grid;gap:12px;text-align:center">${astha("cobra", "float", "width:180px;margin:0 auto")}<b class="h2">Replays are an add-on</b><p class="sub">Watch any live class again for 7 days: missed classes, or the sequence you want to repeat.</p><button class="btn" data-a="checkout" data-v="replay">Add replays · ${money(priceIn(DB.plans.replay, curOf()), curOf())} a month</button></section>
-    <p class="sec">Courses</p><div class="list">${COURSES.map((c) => { const t = TT(c.tc); return `<div class="card"><div class="row">${av(t, "lg")}<div class="grow"><b>${c.t}</b><p class="sub">${t.name} · ${c.n}</p></div></div><div class="row" style="margin-top:12px"><div class="meter grow"><i style="width:${c.pct}%"></i></div><span class="sub">${c.pct}%</span></div></div>`; }).join("")}</div>`;
+    if (!me().replays) return `<section class="card" style="display:grid;gap:12px;text-align:center">${astha("cobra", "float", "width:170px;margin:0 auto")}<b class="h2">Replays are an add-on</b><p class="sub">Watch any live class again for 7 days: missed classes, or the sequence you want to repeat.</p><button class="btn" data-a="checkout" data-v="replay">Add replays · ${money(priceIn(DB.plans.replay, curOf()), curOf())} a month</button></section>`;
     return `<p class="sub">Missed a class? Every live class is here for 7 days.</p>
-    <div class="list">${REPLAYS.map((r, i) => { const t = TT(r.tc); return `<button class="card rp" data-a="replay" data-v="${i}"><span class="th">${t.photo ? `<img src="${t.photo}" alt="">` : ""}<span class="pl">${ic("play", 26, 2)}</span><span class="du">${r.len} min</span></span><span><div class="t">${r.t}</div><div class="sub">${t.name}</div><div class="sub" style="font-size:12px;margin-top:4px">${r.ago === 1 ? "Yesterday" : `${r.ago} days ago`} · ${r.left} days left</div></span></button>`; }).join("")}</div>
-    <p class="sec">Courses</p><div class="list">${COURSES.map((c) => { const t = TT(c.tc); return `<div class="card"><div class="row">${av(t, "lg")}<div class="grow"><b>${c.t}</b><p class="sub">${t.name} · ${c.n}</p></div></div><div class="row" style="margin-top:12px"><div class="meter grow"><i style="width:${c.pct}%"></i></div><span class="sub">${c.pct}%</span></div></div>`; }).join("")}</div>`;
+    <div class="list">${REPLAYS.map((r, i) => { const t = TT(r.tc); return `<button class="card rp" data-a="replay" data-v="${i}"><span class="th">${t.photo ? `<img src="${t.photo}" alt="">` : ""}<span class="pl">${ic("play", 26, 2)}</span><span class="du">${r.len} min</span></span><span><div class="t">${r.t}</div><div class="sub">${t.name}</div><div class="sub" style="font-size:12px;margin-top:4px">${r.ago === 1 ? "Yesterday" : `${r.ago} days ago`} · ${r.left} days left</div></span></button>`; }).join("")}</div>`;
   }
+  // ---------- Library tab: Courses | Replays
+  function library() {
+    const seg = `<div class="seg"><button class="${S.lseg !== "replays" ? "on" : ""}" data-a="lseg" data-v="courses">Courses</button><button class="${S.lseg === "replays" ? "on" : ""}" data-a="lseg" data-v="replays">Class replays</button></div>`;
+    if (S.lseg === "replays") return seg + replays();
+    const u = me(), cur = curOf(), mine = LIB.filter((c) => myCourse(u, c.id)), fil = S.lfil || "all";
+    const list = LIB.filter((c) => fil === "all" || c.type === fil);
+    const mineHtml = mine.length ? `<p class="sec">Continue learning</p><div class="mylib">${mine.map((c) => { const pct = coursePct(u, c), t = TT(c.cover), m = myCourse(u, c.id);
+      return `<button class="mycourse" data-a="course" data-v="${c.id}"><img src="${t.photo}" alt=""><span class="grow"><b>${esc(c.title)}</b><span class="sub">${m.cert ? "Certificate earned" : pct === 100 ? "All lessons done" : `Next: ${esc(nextLesson(u, c).title)}`}</span><span class="meter"><i style="width:${pct}%"></i></span></span><span class="pctn">${pct}%</span></button>`; }).join("")}</div>` : "";
+    return seg + mineHtml + `<p class="sec">${mine.length ? "All courses" : "Recorded courses"}</p>
+      <div class="chips">${[["all", "All"], ["ttc", "Teacher training"], ["single", "Single subjects"]].map(([k, l]) => `<button class="chip ${fil === k ? "on" : ""}" data-a="lfil" data-v="${k}">${l}</button>`).join("")}</div>
+      <div class="ccards">${list.map((c) => { const t = TT(c.cover), owned = myCourse(u, c.id), n = lessonsOf(c).length;
+        return `<button class="ccard" data-a="course" data-v="${c.id}"><span class="cimg"><img src="${t.photo}" alt=""><span class="ctag">${c.type === "ttc" ? `${c.hours} hours · teacher training` : hm2(courseMins(c))}</span></span>
+          <span class="cbody"><b>${esc(c.title)}</b><span class="sub">${esc(c.sub)}</span>
+          <span class="cmeta"><span class="avs">${c.teachers.slice(0, 4).map((id) => av(TT(id), "", "width:24px;height:24px")).join("")}</span>${n} lessons</span>
+          <span class="cfoot">${owned ? `<span class="badge ok">${owned.cert ? "Certificate earned" : `Yours · ${coursePct(u, c)}%`}</span>` : `<b>${money(priceIn(c.basic, cur), cur)}</b>`}${c.full ? `<span class="badge mute">${ic("award", 13, 2)} Certificate available</span>` : ""}</span></span></button>`; }).join("")}</div>
+      <p class="proto">Sample courses and prices</p>`;
+  }
+  // ---------- course page
+  function coursePage() {
+    const c = course(S.cid), u = me(), cur = curOf(), m = myCourse(u, c.id), ls = lessonsOf(c), t = TT(c.cover);
+    const tier = S.ctier && (S.ctier === "basic" || c.full) ? S.ctier : c.full ? "full" : "basic";
+    const opts = !m ? `<p class="sec">Choose how you learn</p>${[["basic", "Course only", c.basic, ["All video lessons, yours to keep", "Progress tracking and resume", "Learn at your own pace"]], ...(c.full ? [["full", "Course + certificate", c.full, ["Everything in the course", "Quiz after each module", "Final practical, reviewed by a teacher", "Certificate with a number anyone can verify"]]] : [])].map(([k, name, pr, inc]) => `<button class="pcard ${tier === k ? "on" : ""}" data-a="ctier" data-v="${k}"><span class="ph"><b>${name}</b>${k === "full" ? '<span class="badge hariom">Most complete</span>' : ""}<span class="tick">${tier === k ? ic("check", 16, 3) : ""}</span></span><span class="pp"><b>${money(priceIn(pr, cur), cur)}</b><span>one time</span></span><span class="inc">${inc.map((x) => `<span>${ic("check", 15, 2.6)}${x}</span>`).join("")}</span></button>`).join("")}${c.full ? "" : '<p class="hint">This course has no certificate.</p>'}` : "";
+    const pct = m ? coursePct(u, c) : 0, nl = nextLesson(u, c);
+    const progress = m ? `<section class="card" style="display:grid;gap:10px"><div class="row"><b class="grow">Your progress</b><span class="sub">${m.done.length} of ${ls.length} lessons</span></div><div class="meter"><i style="width:${pct}%"></i></div></section>${certCard(u, c, m)}` : "";
+    const mods = c.mods.map(([name], mi) => { const lm = ls.filter((l) => l.mi === mi), dn = m ? lm.filter((l) => m.done.includes(l.id)).length : 0;
+      return `<details class="mod" ${mi === (m ? nl.mi : 0) ? "open" : ""}><summary><span class="grow"><b>${mi + 1}. ${esc(name)}</b><span class="sub">${lm.length} lessons · ${hm2(lm.reduce((a, l) => a + l.mins, 0))}${m ? ` · ${dn} done` : ""}</span></span>${ic("chev", 18)}</summary>
+        ${lm.map((l) => { const ok = m || l.preview, d = m && m.done.includes(l.id); return `<button class="lrow ${ok ? "" : "locked"}" ${ok ? `data-a="lesson" data-v="${l.id}"` : 'data-a="toast" data-m="Buy the course to open every lesson"'}><span class="lst ${d ? "done" : ""}">${d ? ic("check", 14, 3) : ok ? ic("play", 13, 2.4) : ic("lock", 14, 2)}</span><span class="grow">${esc(l.title)}${l.preview && !m ? ' <span class="badge ok">Free preview</span>' : ""}</span><span class="sub">${l.mins} min</span></button>`; }).join("")}
+        ${m && m.tier === "full" ? `<button class="lrow" data-a="quiz" data-v="${mi}"><span class="lst ${m.quiz[mi] ? "done" : ""}">${m.quiz[mi] ? ic("check", 14, 3) : ic("award", 14, 2)}</span><span class="grow">Module quiz</span><span class="sub">${m.quiz[mi] ? "Passed" : "1 question"}</span></button>` : ""}</details>`; }).join("");
+    const bar = m ? `<div class="paybar"><span class="grow"><b style="font-size:16px">${pct === 100 ? "All lessons done" : "Up next"}</b><span>${pct === 100 ? "Start again from lesson 1" : esc(nl.title)}</span></span><button class="btn" data-a="lesson" data-v="${nl.id}">${pct === 100 ? "Watch again" : m.done.length ? "Continue" : "Start"}</button></div>`
+      : `<div class="paybar"><span class="grow"><b>${money(priceIn(tier === "full" ? c.full : c.basic, cur), cur)}</b><span>${tier === "full" ? "Course + certificate" : "Course only"}</span></span><button class="btn" data-a="checkout" data-v="course:${c.id}:${tier}">Buy course</button></div>`;
+    return `<div class="full page course"><button class="x" data-a="close" aria-label="Close">${ic("x", 24, 2)}</button>
+      <div class="chero"><img src="${t.photo}" alt=""><span class="ctag">${c.type === "ttc" ? `${c.hours} hours · teacher training` : "Single subject"}</span></div>
+      <b class="pt">${esc(c.title)}</b><p class="sub" style="margin-top:-8px">${esc(c.sub)}${c.hours ? " Training hours include video lessons, guided self-practice, reading and assignments." : ""}</p>
+      <div class="meta">${c.hours ? `<span class="pill soft">${c.hours} training hours</span>` : ""}<span class="pill ${c.hours ? "line" : "soft"}">${ls.length} lessons</span><span class="pill line">${hm2(courseMins(c))} of video</span>${c.full ? `<span class="pill line">${ic("award", 14, 2)} Certificate</span>` : ""}</div>
+      <div class="teachers">${c.teachers.map((id) => tlink(id, `${av(TT(id), "", "width:34px;height:34px")}<span class="sub">${esc(TT(id).name)}</span>`)).join("")}</div>
+      ${progress}${opts}
+      <p class="sec">What you'll learn</p><section class="card inc2">${c.learn.map((x) => `<span>${ic("check", 15, 2.6)}${esc(x)}</span>`).join("")}</section>
+      <p class="sec">Curriculum</p><div class="mods">${mods}</div>
+      <p class="proto">Sample course · lessons play in the real build</p>${bar}</div>`;
+  }
+  function certCard(u, c, m) {
+    if (!c.full) return "";
+    if (m.tier !== "full") return `<section class="nudge">${astha("scroll", "", "width:54px;flex:none")}<span class="grow"><b>Add the certificate</b><span>Quizzes, a reviewed practical and a verifiable certificate.</span></span><button class="chip on" data-a="checkout" data-v="course:${c.id}:upgrade">${money(priceIn(itemOf(`course:${c.id}:upgrade`), curOf()), curOf())}</button></section>`;
+    if (m.cert) return `<button class="certbtn" data-a="showcert" data-v="${c.id}">${astha("yes", "", "width:64px;flex:none")}<span class="grow"><b>Certificate earned</b><span class="sub">No. ${m.cert.no} · tap to view</span></span>${ic("chev", 18)}</button>`;
+    const ls = lessonsOf(c), q = c.mods.filter((_, i) => m.quiz[i]).length, pr = m.practical;
+    const step = (ok, t, d, extra = "") => `<div class="cstep ${ok ? "ok" : ""}"><span class="lst ${ok ? "done" : ""}">${ok ? ic("check", 14, 3) : ""}</span><span class="grow"><b>${t}</b><span class="sub">${d}</span></span>${extra}</div>`;
+    const allL = m.done.length === ls.length, allQ = q === c.mods.length;
+    return `<section class="card" style="display:grid;gap:4px"><b>Your certificate</b>
+      ${step(allL, "Finish every lesson", `${m.done.length} of ${ls.length}`)}${step(allQ, "Pass the module quizzes", `${q} of ${c.mods.length}`)}
+      ${step(pr && pr.status === "ok", "Send your practical", pr ? (pr.status === "review" ? "Sent: a teacher is reviewing it" : pr.status === "redo" ? "Please record it again" : "Approved") : "A 5-minute video of you teaching one pose", allL && allQ && (!pr || pr.status === "redo") ? `<label class="chip on" style="display:inline-flex;align-items:center">Upload<input type="file" accept="video/*" data-file="practical" hidden></label>` : "")}
+      ${step(false, "Get your certificate", "Issued as soon as the practical is approved")}</section>`;
+  }
+  // ---------- lesson player
+  function lessonPage() {
+    const [cid] = S.lid.split("-"), c = course(cid), u = me(), m = myCourse(u, c.id), ls = lessonsOf(c), k = ls.findIndex((l) => l.id === S.lid), l = ls[k], t = TT(c.teachers[l.mi % c.teachers.length] || c.cover), done = m && m.done.includes(l.id);
+    const prev = ls[k - 1], next = ls[k + 1], endOfMod = !next || next.mi !== l.mi, quizDue = m && m.tier === "full" && endOfMod && !m.quiz[l.mi];
+    return `<div class="full page lesson"><button class="back2" data-a="course" data-v="${c.id}">${ic("back", 20, 2)}<span>${esc(c.title)}</span></button>
+      <button class="vid2" data-a="toast" data-m="The lesson video plays here in the real build">${t.photo ? `<img src="${t.photo}" alt="">` : ""}<span class="pl">${ic("play", 30, 2)}</span><span class="du">${l.mins} min</span></button>
+      <span class="roletag">${esc(l.mod)} · lesson ${k + 1} of ${ls.length}</span><b class="pt" style="font-size:22px">${esc(l.title)}</b>
+      <p class="sub">With ${esc(t.name)}. Practise along, then mark the lesson complete. Your place is saved, so you can stop and come back any time.</p>
+      ${m ? `<button class="btn ${done ? "ghost" : "sage"}" data-a="ldone" data-v="${l.id}">${done ? `${ic("check", 18, 2.4)}Completed` : "Mark as complete"}</button>` : `<section class="nudge">${astha("ticket", "", "width:54px;flex:none")}<span class="grow"><b>Enjoy this free preview</b><span>Buy the course to open all ${ls.length} lessons.</span></span><button class="chip on" data-a="course" data-v="${c.id}">See options</button></section>`}
+      ${quizDue && done ? `<button class="btn" data-a="quiz" data-v="${l.mi}">Take the module quiz</button>` : ""}
+      ${m ? `<div class="acts"><button class="btn ghost sm" ${prev ? `data-a="lesson" data-v="${prev.id}"` : "disabled"}>${ic("back", 18, 2)}Previous</button><button class="btn ghost sm" ${next ? `data-a="lesson" data-v="${next.id}"` : "disabled"}>Next${ic("chev", 18, 2)}</button></div>` : ""}</div>`;
+  }
+  const quizSheet = () => { const mi = Number(S.qmod), [q, opts] = QUIZ[mi % QUIZ.length]; return `<div class="scrim" data-a="closesheet"><div class="sheet" data-stop><div class="grab"></div><span class="roletag">Module ${mi + 1} quiz</span><b style="font-size:19px">${esc(q)}</b>
+    ${opts.map((o, i) => `<button class="opt ${S.qans === i ? "on" : ""}" data-a="qans" data-v="${i}"><span>${esc(o)}</span><span class="rd"></span></button>`).join("")}${S.err ? `<div class="oops">${astha("oops", "pop", "width:64px;flex:none")}<p class="err">${esc(S.err)}</p></div>` : ""}<button class="btn" data-a="qsend">Check answer</button><p class="proto">Sample question</p></div></div>`; };
+  function certView() {
+    const c = course(S.cid), u = me(), m = myCourse(u, c.id);
+    return `<div class="full page" style="text-align:center"><button class="x" data-a="close" aria-label="Close">${ic("x", 24, 2)}</button>
+      <div class="certpaper"><span class="roletag">Yogenza · Hariom Yoga Vidya School</span><b class="ct">Certificate of completion</b><span class="sub">This certifies that</span><b class="cn">${esc(u.name)}</b><span class="sub">has completed</span><b>${esc(c.title)}</b><span class="sub">${lessonsOf(c).length} lessons${c.hours ? ` · ${c.hours} hours` : ""}</span>
+        ${astha("glow", "", "width:110px;margin:4px auto")}<span class="hint">Certificate no. ${m.cert.no} · issued ${fmtDate(m.cert.at)}</span></div>
+      <p class="hint">Sample certificate. In the real build it downloads as a PDF and anyone can check the number online.</p><button class="btn sage" data-a="course" data-v="${c.id}">Back to the course</button></div>`;
+  }
+
+  // ---------- admin: practicals waiting for review
+  const certQueue = () => DB.users.flatMap((x) => Object.entries(x.courses || {}).filter(([, m]) => m.practical && m.practical.status === "review").map(([cid, m]) => ({ u: x, c: course(cid), m }))).filter((r) => r.c);
   function progress() {
     const lit = 3, R = 112, C = 125;
     const arcs = LIMBS.map((_, i) => { const a0 = ((i * 45 - 90 + 3) * Math.PI) / 180, a1 = (((i + 1) * 45 - 90 - 3) * Math.PI) / 180, p = (a) => `${C + R * Math.cos(a)} ${C + R * Math.sin(a)}`; return `<path d="M ${p(a0)} A ${R} ${R} 0 0 1 ${p(a1)}" stroke="${i < lit ? "#4A6356" : "#E5DFD7"}" stroke-width="14" fill="none" stroke-linecap="round"/>`; }).join("");
@@ -491,7 +610,7 @@
     return `<section class="card row"><span class="av lg ini">${ini(u.name)}</span><div><b style="font-size:18px">${esc(u.name)}</b><p class="sub">${esc(u.email)}${u.provider === "google" ? " · Google" : ""}</p></div></section>
     ${walletCard()}
     ${u.parent ? `<p class="sub">Parent: ${esc(u.parent.name)} gets a copy of bookings and receipts.</p>` : ""}
-    <section class="card"><b>Receipts</b>${sales().filter((x) => x.uid === u.id).sort((a, b) => b.at - a.at).map((x) => `<div class="rev"><div class="row"><span class="grow">${x.item === "replay" ? "Replays add-on" : (plan(x.item) || { name: x.item }).name}</span><b>${money(x.amount, x.cur || "INR")}</b></div><span class="hint">${fmtDate(x.at)} · ${x.ref} · test payment</span></div>`).join("") || '<p class="sub" style="margin-top:6px">Nothing bought yet.</p>'}</section>
+    <section class="card"><b>Receipts</b>${sales().filter((x) => x.uid === u.id).sort((a, b) => b.at - a.at).map((x) => `<div class="rev"><div class="row"><span class="grow">${x.item === "replay" ? "Replays add-on" : itemOf(x.item).name}</span><b>${money(x.amount, x.cur || "INR")}</b></div><span class="hint">${fmtDate(x.at)} · ${x.ref} · test payment</span></div>`).join("") || '<p class="sub" style="margin-top:6px">Nothing bought yet.</p>'}</section>
     <section class="card menu">${srow("me", "Edit profile", u.parent ? "Name and parent's details" : "Your name", "profile")}${row("cal", "My bookings", `${Object.keys(bookings(u)).length} booked`, 'data-a="tab" data-v="schedule"')}${srow("star", "My reviews and reports", `${mine} reviews · ${reps} reports`, "myrev")}</section>
     <section class="card menu">${srow("bell", "Notifications", notifySum(u), "notify")}${srow("eye", "Appearance", ({ system: "System", light: "Light", dark: "Dark" })[lsGet("yz-appearance") || "system"], "appearance")}${srow("globe", "Time zone", myTz(), "tz")}${srow("shield", "Account and password", u.provider === "google" ? "Google sign-in" : "Email and password", "account")}</section>
     <section class="card menu">${lrow("help", "Help on WhatsApp", `${HELP_WA} · in English`, WA_LINK)}${lrow("leaf", "Come to Rishikesh", "Trainings and retreats at Hariom Yoga Vidya School", "https://hariomyogavidyaschool.com/")}${srow("file", "Terms and privacy", "", "legal")}${row("play", "Replay the app tour", "", 'data-a="retour"')}</section>
@@ -534,7 +653,7 @@
       <div class="paybar"><span class="grow"><b>${money(priceIn(sel, cur), cur)}</b><span>${sel.kind === "month" ? sel.name.replace("Monthly · ", "Monthly, ") : sel.name}</span></span><button class="btn" data-a="checkout" data-v="${sel.id}">Continue</button></div></div>`;
   }
   function checkoutView() {
-    const cur = curOf(), x = S.item === "replay" ? { name: "Replays add-on (1 month)", INR: DB.plans.replay.INR, USD: DB.plans.replay.USD } : plan(S.item);
+    const cur = curOf(), x = itemOf(S.item);
     const methods = cur === "INR" ? ["UPI", "Card", "Net banking"] : ["Card", "PayPal"], meth = methods.includes(S.method) ? S.method : methods[0];
     const price = priceIn(x, cur), total = price;
     if (S.paying === "busy") return `<div class="full page" style="justify-content:center;align-items:center;text-align:center">${astha("breath", "breathe", "width:200px")}<b class="pt">Processing…</b><p class="sub">Please don't close the app.</p></div>`;
@@ -734,7 +853,7 @@
         <div class="rate">${[1, 2, 3, 4, 5].map((i) => `<button class="${(f.stars || 0) >= i ? "on" : ""}" data-a="stars" data-v="${i}" aria-label="${i} stars">${star(true, 34)}</button>`).join("")}</div>
         <div class="tags" style="justify-content:center">${REVIEW_TAGS.map((g) => `<button class="chip ${(f.tags || []).includes(g) ? "on" : ""}" data-a="rtag" data-v="${g}" style="height:32px;font-size:13px">${g}</button>`).join("")}</div>
         <textarea class="inp area" data-f="rtext" style="min-height:70px" placeholder="Anything to add? (optional)">${esc(f.rtext || "")}</textarea>${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}<button class="btn" data-a="sendreview">Send review</button></section>`}
-      <p class="sub">${me().replays ? "The replay is in Replays for 7 days." : "Watch it again with the Replays add-on."} Something wrong? <button class="link" data-a="sheet" data-v="report">Report a problem</button></p>
+      <p class="sub">${me().replays ? "The replay is in Library, Replays, for 7 days." : "Watch it again with the Replays add-on."} Something wrong? <button class="link" data-a="sheet" data-v="report">Report a problem</button></p>
       <button class="btn sage" data-a="close">Done</button></div>`;
   }
   function player() {
@@ -831,7 +950,7 @@
         <div class="row" style="gap:8px"><span class="grow" style="font-size:14px">Razorpay fee % (incl. GST on fee)</span><span style="width:84px">${inp("fi", P.fee.INR)}</span><span style="width:84px">${inp("fu", P.fee.USD)}</span></div>
         <div class="row" style="gap:8px"><span class="grow" style="font-size:14px">PayPal % and fixed $</span><span style="width:84px">${inp("fp", P.fee.PP)}</span><span style="width:84px">${inp("fx", P.fee.PPFIX)}</span></div>
         ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}<button class="btn sage sm" data-a="saveprices">Save prices</button><p class="hint">New prices apply to new purchases only.</p></section>
-      <p class="sec">Recent payments</p><section class="card">${all.sort((a, b) => b.at - a.at).slice(0, 12).map((x) => `<div class="rev"><div class="row"><span class="grow">${esc(x.who)} · ${x.item === "replay" ? "Replays" : (plan(x.item) || { name: x.item }).name}</span><b>${money(x.amount, x.cur || "INR")}</b></div><span class="hint">${ago(x.at)} · ${x.ref}${x.cur && x.cur !== "INR" ? " · " + x.cur : ""}</span></div>`).join("")}</section>`;
+      <p class="sec">Recent payments</p><section class="card">${all.sort((a, b) => b.at - a.at).slice(0, 12).map((x) => `<div class="rev"><div class="row"><span class="grow">${esc(x.who)} · ${x.item === "replay" ? "Replays" : itemOf(x.item).name}</span><b>${money(x.amount, x.cur || "INR")}</b></div><span class="hint">${ago(x.at)} · ${x.ref}${x.cur && x.cur !== "INR" ? " · " + x.cur : ""}</span></div>`).join("")}</section>`;
   }
 
   // ===================================================================== ADMIN
@@ -842,7 +961,7 @@
     const rated = appr.map(overall).filter((o) => o.n), avg = rated.reduce((a, o) => a + o.a * o.n, 0) / Math.max(1, rated.reduce((a, o) => a + o.n, 0));
     return `<p class="hello">Namaste. Here is Yogenza today.</p>
       <div class="kpis"><button class="kpi ${apps().length ? "alert" : ""}" data-a="atab" data-v="apps"><b>${apps().length}</b><span>Applications waiting</span></button><button class="kpi ${openReps().length ? "alert" : ""}" data-a="tab" data-v="areports"><b>${openReps().length}</b><span>Open reports</span></button><div class="kpi"><b>${studs.toLocaleString()}</b><span>Students</span></div><div class="kpi"><b>${appr.length}</b><span>Live teachers</span></div><div class="kpi"><b>${DB.slots.reduce((a, s) => a + s.days.length, 0)}</b><span>Classes this week</span></div><div class="kpi"><b>${avg.toFixed(2)}</b><span>Average rating</span></div></div>
-      <p class="sec">Needs you</p><section class="card menu">${apps().map((t) => `<button class="qrow" data-a="app" data-t="${t.id}">${av(t)}<span><div class="t">${esc(t.name)}</div><div class="sub">Teacher application · ${ago(t.applied)}</div></span>${statusBadge(t)}</button>`).join("")}${openReps().map((c) => `<button class="qrow" data-a="report" data-r="${c.id}">${av(TT(c.tid))}<span><div class="t">${c.type}</div><div class="sub">${esc(TT(c.tid).name)} · ${ago(c.at)}</div></span><span class="badge warn">Report</span></button>`).join("") || '<p class="sub" style="padding:14px 0">All clear.</p>'}</section>`;
+      <p class="sec">Needs you</p><section class="card menu">${apps().map((t) => `<button class="qrow" data-a="app" data-t="${t.id}">${av(t)}<span><div class="t">${esc(t.name)}</div><div class="sub">Teacher application · ${ago(t.applied)}</div></span>${statusBadge(t)}</button>`).join("")}${certQueue().map((r) => `<div class="qrow" style="grid-template-columns:auto 1fr"><span class="av ini">${ini(r.u.name)}</span><span><div class="t">${esc(r.u.name)}: practical video</div><div class="sub">${esc(r.c.title)} · ${esc(r.m.practical.name)}</div><div class="row" style="gap:8px;margin-top:8px"><button class="chip on" data-a="certok" data-u="${r.u.id}" data-c="${r.c.id}">Approve and issue certificate</button><button class="chip" data-a="certredo" data-u="${r.u.id}" data-c="${r.c.id}">Ask to redo</button></div></span></div>`).join("")}${openReps().map((c) => `<button class="qrow" data-a="report" data-r="${c.id}">${av(TT(c.tid))}<span><div class="t">${c.type}</div><div class="sub">${esc(TT(c.tid).name)} · ${ago(c.at)}</div></span><span class="badge warn">Report</span></button>`).join("") || '<p class="sub" style="padding:14px 0">All clear.</p>'}</section>`;
   }
   function ateachers() {
     const seg = `<div class="seg"><button class="${S.aseg === "apps" ? "on" : ""}" data-a="aseg" data-v="apps">Applications${apps().length ? `<span class="n">${apps().length}</span>` : ""}</button><button class="${S.aseg === "all" ? "on" : ""}" data-a="aseg" data-v="all">All</button><button class="${S.aseg === "rank" ? "on" : ""}" data-a="aseg" data-v="rank">Ranking</button></div>`;
@@ -897,7 +1016,7 @@
   // ===================================================================== tour
   function tour(u) {
     const steps = TOURS[u.role], i = S.tourI, [tab, title, text] = steps[i];
-    return `<div class="tour"><div class="tc">${astha(i === 0 ? (u.role === "teacher" ? "teach" : "hello") : ({ today: "diya", schedule: "calendar", replays: "cobra", progress: "glow", me: "hand", thome: "warrior", tclasses: "calendar", treviews: "heart", tprofile: "scroll", aover: "hello", ateachers: "tree", areports: "oops", ateam: "hand" })[tab] || "lotus", "pop float")}<span class="roletag">${u.role === "admin" ? "Admin" : u.role === "teacher" ? "Teacher" : "Student"} tour · ${i + 1} of ${steps.length}</span><h3>${title}</h3><p class="sub">${text}</p>${tab ? `<p class="hint">↓ ${TITLES[tab]} in the bar below</p>` : ""}
+    return `<div class="tour"><div class="tc">${astha(i === 0 ? (u.role === "teacher" ? "teach" : "hello") : ({ today: "diya", schedule: "calendar", library: "scroll", progress: "glow", me: "hand", thome: "warrior", tclasses: "calendar", treviews: "heart", tprofile: "scroll", aover: "hello", ateachers: "tree", areports: "oops", ateam: "hand" })[tab] || "lotus", "pop float")}<span class="roletag">${u.role === "admin" ? "Admin" : u.role === "teacher" ? "Teacher" : "Student"} tour · ${i + 1} of ${steps.length}</span><h3>${title}</h3><p class="sub">${text}</p>${tab ? `<p class="hint">↓ ${TITLES[tab]} in the bar below</p>` : ""}
       <div class="dots">${steps.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</div><div class="acts"><button class="btn ghost sm" data-a="tourskip">Skip</button><button class="btn sm" data-a="tournext">${i === steps.length - 1 ? "Let's begin" : "Next"}</button></div></div></div>`;
   }
 
@@ -931,9 +1050,9 @@
     else {
       if (!S.tab || !TABSETS[u.role].some(([k]) => k === S.tab)) S.tab = HOME[u.role];
       const tabs = TABSETS[u.role], touring = !u.toured, spot = touring ? TOURS[u.role][S.tourI][0] : null;
-      const views = { today, schedule, replays, progress, me: meS, thome, tclasses, treviews, tearn, tprofile, aover, ateachers, areports, amoney, ateam };
-      const layers = { wait, room, done, player, tprof, app: appView, tadmin: tadminView, report: reportView, plans: plansView, checkout: checkoutView, teach: teachRoom, set: setView };
-      const sheets = { report: reportSheet, newclass: newClassSheet, addteacher: addTeacherSheet, code: codeSheet, reply: replySheet, invite: inviteSheet, bookc: bookSheet };
+      const views = { today, schedule, library, progress, me: meS, thome, tclasses, treviews, tearn, tprofile, aover, ateachers, areports, amoney, ateam };
+      const layers = { course: coursePage, lesson: lessonPage, cert: certView, wait, room, done, player, tprof, app: appView, tadmin: tadminView, report: reportView, plans: plansView, checkout: checkoutView, teach: teachRoom, set: setView };
+      const sheets = { report: reportSheet, newclass: newClassSheet, addteacher: addTeacherSheet, code: codeSheet, reply: replySheet, invite: inviteSheet, bookc: bookSheet, quiz: quizSheet };
       const bell = u.role === "student" ? creditChip(u) + (S.tab === "today" ? `<button class="ib" data-a="set" data-v="notify" aria-label="Notifications">${ic("bell", 24)}<span class="pip"></span></button>` : "") : `<span class="roletag">${u.role}</span>`;
       html = `<header class="bar"><h1>${TITLES[S.tab]}</h1>${bell}</header><main id="main"><div class="screen">${views[S.tab]()}</div></main>
         <nav class="tabs ${touring ? "touring" : ""}" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(([k, l, i]) => `<button class="tab ${i ? "" : "center"} ${S.tab === k ? "on" : ""} ${spot === k ? "spot" : ""}" data-a="tab" data-v="${k}"><span class="pi">${i ? ic(i, 24) : octo()}</span><span>${l}</span></button>`).join("")}</nav>
@@ -975,6 +1094,7 @@
     S.err = "";
     if (k === "certs") { S.f.certs = [...(S.f.certs || myT()?.certs || []), ...files.map((f) => { S.blobs[f.name] = URL.createObjectURL(f); return { name: f.name, size: f.size, status: "review" }; })]; }
     if (k === "morecert") { const t = myT(); files.forEach((f) => { S.blobs[f.name] = URL.createObjectURL(f); t.certs.push({ name: f.name, size: f.size, status: "review" }); }); save(); toast("Certificate added. Our team will check it."); }
+    if (k === "practical") { const m = myCourse(me(), S.cid), f = files[0]; if (!m || !f) return; if (f.size > 500 * 1048576) { toast("That video is too big. Keep it under 5 minutes."); return; } m.practical = { status: "review", name: f.name, at: Date.now() }; save(); toast("Sent. A teacher will review it, usually within 3 days."); render(); return; }
     if (k === "photo") { S.f.photo = await shrink(files[0]); if (!S.f.photo) toast("That photo could not be read. Try a JPG or PNG."); }
     if (k === "video" || k === "video2") {
       const f = files[0], t = myT(); if (!t) return;
@@ -990,14 +1110,15 @@
 
   // what a successful payment gives the student (test or real)
   function grant(u, item, cur, method, refNo, test) {
-    const w = wallet(u), x = item === "replay" ? { INR: DB.plans.replay.INR, USD: DB.plans.replay.USD } : plan(item), price = priceIn(x, cur), gst = gstOf(price, cur), fee = feeOf(price, cur, method);
+    const w = wallet(u), x = itemOf(item), price = priceIn(x, cur), gst = gstOf(price, cur), fee = feeOf(price, cur, method);
     const r = { id: "s" + Date.now().toString(36), type: "sale", at: Date.now(), uid: u.id, who: short(u.name), item, cur, price, gst, fee, amount: price, inr: toInr(price, cur), ref: refNo, method, test: !!test };
     DB.ledger.push(r); u.cur = cur;
-    if (item === "replay") u.replays = true;
+    if (String(item).startsWith("course:")) { const [, cid, tier] = item.split(":"); u.courses = u.courses || {}; const m0 = u.courses[cid]; if (tier === "upgrade" && m0) m0.tier = "full"; else u.courses[cid] = { tier, done: m0 ? m0.done : [], quiz: m0 ? m0.quiz : {}, at: Date.now() }; S.afterPay = { layer: "course", cid }; }
+    else if (item === "replay") u.replays = true;
     else if (x.kind === "pack") w.packs.push({ id: "k" + Date.now().toString(36), item, left: x.n, exp: x.days ? Date.now() + x.days * day : 0, per: toInr(price, cur) / x.n });
     else { const from = Date.now(), cur0 = monthOn(u); w.month = { id: item, perDay: x.perDay, from: cur0 ? cur0.from : from, to: (cur0 ? cur0.to : from) + 30 * day, per: toInr(price, cur) / x.n }; }
     const pd = S.pending;
-    if (pd && item !== "replay") { const got = takeSession(u, pd.k); if (got) { bookings(u)[pd.k] = { ...got, tid: pd.tid, name: pd.name }; S.pendingDone = pd.name; S.pending = null; } }
+    if (pd && plan(item)) { const got = takeSession(u, pd.k); if (got) { bookings(u)[pd.k] = { ...got, tid: pd.tid, name: pd.name }; S.pendingDone = pd.name; S.pending = null; } }
     save(); S.receipt = r; S.paying = "ok";
   }
   const rzpLib = () => window.Razorpay ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://checkout.razorpay.com/v1/checkout.js"; sc.onload = res; sc.onerror = () => rej(new Error("lib")); document.head.appendChild(sc); });
@@ -1008,7 +1129,7 @@
       const o = await (await fetch("/api/pay/order", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ item, cur }) })).json();
       if (!o.orderId) return fail("Could not start the payment. Please try again.");
       await rzpLib();
-      const x = item === "replay" ? { name: "Replays add-on (1 month)" } : plan(item);
+      const x = itemOf(item);
       const rz = new window.Razorpay({
         key: o.keyId, order_id: o.orderId, amount: o.amount, currency: o.currency, name: "Yogenza", description: x.name,
         prefill: { name: u.name, email: u.email }, notes: { app: "yogenza", item }, theme: { color: "#4A6356" },
@@ -1101,6 +1222,17 @@
     plans: () => { S.pending = null; S.layer = "plans"; S.err = ""; S.sheet = null; },
     confirmbook: () => { const d = { ...S.bk, go: 1 }; A.book(d); if (bookings(me())[d.k]) { S.bkDone = true; const tt = document.querySelector(".toast"); if (tt) tt.hidden = true; if (S.bkIcs) URL.revokeObjectURL(S.bkIcs); S.bkIcs = URL.createObjectURL(new Blob([icsFor(d.n, new Date(Number(d.at)), Number(d.len || 60))], { type: "text/calendar" })); } else S.sheet = null; },
     ptab: (d) => { S.ptab = d.v; },
+    lseg: (d) => { S.lseg = d.v; }, lfil: (d) => { S.lfil = d.v; },
+    course: (d) => { S.cid = d.v; S.layer = "course"; S.ctier = null; S.sheet = null; const pg = document.querySelector(".page"); if (pg) pg.scrollTop = 0; },
+    ctier: (d) => { S.ctier = d.v; },
+    lesson: (d) => { S.lid = d.v; S.layer = "lesson"; S.sheet = null; },
+    ldone: (d) => { const [cid] = d.v.split("-"), m = myCourse(me(), cid); if (!m) return; if (m.done.includes(d.v)) m.done = m.done.filter((x) => x !== d.v); else { m.done.push(d.v); const c = course(cid), ls = lessonsOf(c), k = ls.findIndex((l) => l.id === d.v), nx = ls[k + 1]; save(); if (m.tier === "full" && (!nx || nx.mi !== ls[k].mi) && !m.quiz[ls[k].mi]) { toast("Module done. Time for the quiz."); return; } if (nx) { S.lid = nx.id; toast("Saved. Next lesson."); return; } toast("Course complete!"); } save(); },
+    quiz: (d) => { S.qmod = d.v; S.qans = null; S.err = ""; S.sheet = "quiz"; },
+    qans: (d) => { S.qans = Number(d.v); },
+    qsend: () => { if (S.qans == null) return (S.err = "Choose an answer."); const mi = Number(S.qmod); if (S.qans !== QUIZ[mi % QUIZ.length][2]) return (S.err = "Not quite. Think again and try once more."); const cid = (S.layer === "lesson" ? S.lid.split("-")[0] : S.cid), m = myCourse(me(), cid); m.quiz[mi] = Date.now(); save(); S.sheet = null; S.err = ""; toast("Quiz passed"); },
+    showcert: (d) => { S.cid = d.v; S.layer = "cert"; },
+    certok: (d) => { const x = DB.users.find((y) => y.id === d.u), m = x.courses[d.c]; DB.certSeq = (DB.certSeq || 0) + 1; m.practical.status = "ok"; m.cert = { no: `YZ-${new Date().getFullYear()}-${String(DB.certSeq).padStart(4, "0")}`, at: Date.now() }; save(); toast(`Certificate ${m.cert.no} issued to ${x.name}`); },
+    certredo: (d) => { const x = DB.users.find((y) => y.id === d.u); x.courses[d.c].practical.status = "redo"; save(); toast("Asked to record the practical again"); },
     notifyme: (d) => { const u = me(); u.waitlist = { ...(u.waitlist || {}), [d.v]: Date.now() }; save(); toast("You're on the list. We'll tell you when it's ready."); },
     pick: (d) => { S.buy = d.v; },
     cur: (d) => { S.cur = d.v; const u = me(); if (u) { u.cur = d.v; save(); } },
@@ -1151,7 +1283,7 @@
     mod: (d) => { if (d.m === "remove" && !confirm(`Remove ${d.n || "this student"} from the class?`)) return "noredraw"; YZLive.moderate(d.m, d.i, d.s).then((ok) => toast(ok ? ({ speak: "They can speak now", unspeak: "Muted", camoff: "Their camera is off", remove: "Removed from the class", muteall: "All students muted" })[d.m] : "That did not work. Try again.")); return "noredraw"; },
     tcam: () => { YZLive.camera(!YZLive.S.camOn); return "noredraw"; },
     say: () => { const m = (S.f.chatmsg || "").trim(); if (!m) return "noredraw"; S.f.chatmsg = ""; if (YZLive.S.state === "on") YZLive.chat(m); else toast("Chat works once live video is on"); },
-    close: () => { S.layer = null; S.err = ""; S.f = {}; S.reviewed = false; S.paying = ""; S.pending = null; },
+    close: () => { if (S.afterPay && S.layer === "checkout") { const a = S.afterPay; S.afterPay = null; S.paying = ""; S.layer = a.layer; S.cid = a.cid; return; } S.layer = null; S.err = ""; S.f = {}; S.reviewed = false; S.paying = ""; S.pending = null; },
     leave: () => {
       stopCam(); YZLive.leave(); S.cam = false; keepAwake(false); S.layer = "done"; S.streak = 15; S.f = {}; S.err = ""; S.reviewed = false; S.sheet = null;
       const u = me(), b = bookings(u).demo;
