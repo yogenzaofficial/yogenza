@@ -604,3 +604,7 @@ html[data-dark] .pcard.on .tick { background: var(--sage); }
 .wait .breath .astha { width: 240px; margin: 0 auto; }
 .tour .tc .astha { width: 150px; margin: 0 auto; }
 html[data-dark] .astha { filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .35)); }
+.oops { display: flex; align-items: center; gap: 10px; }
+.oops .err { margin: 0; }
+.nudge .astha { margin: -8px -4px -8px -6px; }
+.empty .astha + b { display: block; margin-top: 2px; }
