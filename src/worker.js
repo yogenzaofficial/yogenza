@@ -82,6 +82,51 @@ async function moderate(request, env) {
 // Secrets: RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET. Test keys (rzp_test_) first.
 // Prices are ALL-INCLUSIVE (owner, 2026-12-05): the student pays exactly this. The SERVER decides the amount,
 // never the browser. Keep in step with the app's seed plans ("Balanced" level).
+// ---------- Recorded-course videos: the same system as hariomonlineyogaclasses.com (lib/cloudfront.ts + app/api/video):
+// a private S3 bucket that only CloudFront may read; each play gets a short-lived CloudFront SIGNED URL (canned policy,
+// RSA-SHA1), issued here after the access check. Secrets, copied from the old site's Vercel settings (never in this repo):
+//   CLOUDFRONT_DOMAIN, CLOUDFRONT_KEY_PAIR_ID, CLOUDFRONT_PRIVATE_KEY (PEM, or base64 of the PEM), VIDEO_URL_TTL (optional).
+// Access, until Yogenza has real accounts: free-preview lessons play for anyone; every other lesson needs the TEST_CODE
+// (the owner's testing). With accounts (D1) this becomes "has bought the course", exactly like the old site's Purchase check.
+import CATALOG from "./catalog.json";
+const LESSONS = new Map();
+for (const c of CATALOG.courses || []) for (const m of c.modules) for (const l of m.lessons) LESSONS.set(l.id, { ...l, course: c.slug });
+const b64u = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/=/g, "_").replace(/\//g, "~"); // CloudFront's URL-safe base64
+const derLen = (n) => (n < 128 ? [n] : n < 256 ? [0x81, n] : n < 65536 ? [0x82, n >> 8, n & 255] : [0x83, n >> 16, (n >> 8) & 255, n & 255]);
+function pemToPkcs8(pem) { // accepts "BEGIN PRIVATE KEY" (PKCS#8) or "BEGIN RSA PRIVATE KEY" (PKCS#1, wrapped here into PKCS#8)
+  const body = Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "")), (ch) => ch.charCodeAt(0));
+  if (!/BEGIN RSA PRIVATE KEY/.test(pem)) return body;
+  const alg = [0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00], oct = [0x04, ...derLen(body.length)];
+  const inner = [0x02, 0x01, 0x00, ...alg, ...oct], total = inner.length + body.length;
+  const out = new Uint8Array([0x30, ...derLen(total), ...inner, ...body]); return out;
+}
+let cfKey = null;
+async function cloudfrontKey(env) {
+  if (cfKey) return cfKey;
+  let raw = env.CLOUDFRONT_PRIVATE_KEY.trim(); if (!raw.includes("-----BEGIN")) raw = atob(raw);
+  cfKey = await crypto.subtle.importKey("pkcs8", pemToPkcs8(raw), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-1" }, false, ["sign"]);
+  return cfKey;
+}
+async function signedVideoUrl(env, filePath) {
+  const url = `https://${env.CLOUDFRONT_DOMAIN.trim().replace(/^https?:\/\//, "").replace(/\/+$/, "")}/${filePath.replace(/^\/+/, "").split("/").map(encodeURIComponent).join("/")}`;
+  const exp = Math.floor(Date.now() / 1000) + (Number(env.VIDEO_URL_TTL) || 3600);
+  const policy = JSON.stringify({ Statement: [{ Resource: url, Condition: { DateLessThan: { "AWS:EpochTime": exp } } }] });
+  const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", await cloudfrontKey(env), new TextEncoder().encode(policy));
+  return `${url}?Expires=${exp}&Key-Pair-Id=${encodeURIComponent(env.CLOUDFRONT_KEY_PAIR_ID.trim())}&Signature=${b64u(sig)}`; // same order as AWS's signer
+}
+const videoConfigured = (env) => !!(env.CLOUDFRONT_DOMAIN && env.CLOUDFRONT_KEY_PAIR_ID && env.CLOUDFRONT_PRIVATE_KEY);
+async function videoUrl(request, env) {
+  if (!sameOrigin(request)) return json({ error: "bad_origin" }, 403);
+  if (!videoConfigured(env)) return json({ error: "not_configured" }, 503);
+  let b; try { b = await request.json(); } catch { return json({ error: "bad_request" }, 400); }
+  const l = LESSONS.get(String((b && b.lesson) || ""));
+  if (!l) return json({ error: "not_found" }, 404);
+  if (!l.filePath) return json({ error: "no_video" }, 404);
+  const tester = env.TEST_CODE && typeof b.code === "string" && b.code.trim() === env.TEST_CODE.trim();
+  if (!l.preview && !tester) return json({ error: "locked" }, 403);
+  return new Response(JSON.stringify({ url: await signedVideoUrl(env, l.filePath) }), { headers: { "content-type": "application/json", "cache-control": "private, no-store" } });
+}
+
 const PRICES = { // coins + membership (owner, 2026-12-06); same as the app's seed. All-inclusive.
   single: { INR: 399, USD: 7 }, c5: { INR: 1499, USD: 25 }, c12: { INR: 2999, USD: 55 }, c30: { INR: 5999, USD: 99 },
   w1: { INR: 1099, USD: 13 }, w2: { INR: 2099, USD: 22 }, w3: { INR: 3199, USD: 29 },
@@ -101,7 +146,8 @@ function customPrice(item) {
   const m = /^custom:(\d+):(\d+)$/.exec(item); if (!m) return null; const D = +m[1], K = +m[2]; if (D < 2 || D > 26 || K < 1 || K > 10) return null; // K up to 10: the app limits it to the live schedule
   const N = D * K; return { INR: Math.ceil(Math.max(175, 399 * Math.pow(N, -0.27)) * N / 10) * 10 - 1, USD: Math.ceil(Math.max(2, 7 * Math.pow(N, -0.37)) * N) };
 }
-const priceOf = (item) => PRICES[item] || customPrice(item);
+function catalogPrice(item) { const m = /^course:(r[a-z0-9]+):basic$/.exec(item); if (!m) return null; const c = (CATALOG.courses || []).find((x) => "r" + x.slug.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 40) === m[1]); return c ? { USD: c.priceUSD, INR: Math.max(99, Math.ceil((c.priceUSD * 93) / 100) * 100 - 1) } : null; }
+const priceOf = (item) => PRICES[item] || customPrice(item) || catalogPrice(item);
 const priceFor = (item, cur) => { const p = priceOf(item); return cur === "INR" ? p.INR : cur === "USD" ? p.USD : Math.ceil(p.USD * FX[cur]); };
 const payConfigured = (env) => !!(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET);
 const rzpAuth = (env) => "Basic " + btoa(env.RAZORPAY_KEY_ID.trim() + ":" + env.RAZORPAY_KEY_SECRET.trim());
@@ -156,7 +202,8 @@ async function payWebhook(request, env) {
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
-    if (pathname === "/api/status") return json({ video: configured(env), pay: payConfigured(env), payTest: payConfigured(env) && env.RAZORPAY_KEY_ID.trim().startsWith("rzp_test_") });
+    if (pathname === "/api/status") return json({ video: configured(env), lessons: videoConfigured(env), courses: (CATALOG.courses || []).length, pay: payConfigured(env), payTest: payConfigured(env) && env.RAZORPAY_KEY_ID.trim().startsWith("rzp_test_") });
+    if (pathname === "/api/video") return request.method === "POST" ? videoUrl(request, env) : json({ error: "method" }, 405);
     if (pathname === "/api/pay/order") return request.method === "POST" ? payOrder(request, env) : json({ error: "method" }, 405);
     if (pathname === "/api/pay/verify") return request.method === "POST" ? payVerify(request, env) : json({ error: "method" }, 405);
     if (pathname === "/api/pay/webhook") return request.method === "POST" ? payWebhook(request, env) : json({ error: "method" }, 405);

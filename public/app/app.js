@@ -378,8 +378,22 @@
   const watchOf = (m, lid) => ((m && m.watch) || {})[lid] || { sec: 0, pos: ((m && m.pos) || {})[lid] || 0, dur: 0 };
   const watchPct = (m, lid) => { const w = watchOf(m, lid); return w.dur > 0 ? Math.min(100, Math.round((w.sec / w.dur) * 100)) : 0; };
   const QUIZ = [["In meditation, the spine is usually…", ["Tall and relaxed", "Bent forward", "Twisted"], 0], ["Ujjayi breath is breathed through the…", ["Nose", "Mouth", "Both, alternately"], 0], ["How many limbs does Patanjali's yoga have?", ["Eight", "Six", "Ten"], 0], ["Before teaching a new student, first ask about…", ["Injuries", "Their job", "Their music"], 0]];
+  // REAL COURSES: scripts/export-catalog.mjs copies the published courses of hariomonlineyogaclasses.com (read only) into
+  // catalog.json. When it has courses they replace the samples above; their lesson videos come from the same private S3
+  // bucket through CloudFront signed URLs, issued by our Worker (/api/video) after the access check, as on the old site.
+  const cleanId = (slug) => "r" + String(slug).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 40);
+  function teacherFor(name) { const n = String(name || "").toLowerCase(); return (Object.values(DB.teachers).find((t) => n && (t.name.toLowerCase().includes(n.split(" ").slice(-1)[0]) || n.includes(t.name.toLowerCase().replace(/^yogi(ni)? /, "").split(" ")[0]))) || {}).id; }
+  function fromCatalog(cat) {
+    return cat.courses.map((c) => { const ids = [...new Set([c.instructor, ...c.teachers.map((t) => t.name)].map(teacherFor).filter(Boolean))], cover = ids[0] || "lakhi", hrs = (/(\d{2,3})\s*-?\s*hour/i.exec(c.title + " " + c.durationLabel) || [])[1];
+      const real = c.modules.map((m) => m.lessons);
+      return { id: cleanId(c.slug), slug: c.slug, type: c.category === "yttc" ? "ttc" : "single", title: c.title, sub: c.subtitle || c.durationLabel || "", hours: hrs ? Number(hrs) : undefined, cover, teachers: ids.length ? ids : [cover],
+        basic: { USD: c.priceUSD, INR: Math.max(99, Math.ceil((c.priceUSD * 93) / 100) * 100 - 1) }, full: null, learn: c.features || [],
+        mods: c.modules.map((m) => [m.title, m.lessons.length, Math.max(1, Math.round(m.lessons.reduce((a, l) => a + (l.sec || 0), 0) / 60 / Math.max(1, m.lessons.length)))]), real }; });
+  }
+  let REAL = false;
+  fetch("catalog.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((cat) => { if (!cat || !cat.courses || !cat.courses.length) return; LIB.splice(0, LIB.length, ...fromCatalog(cat)); REAL = true; render(); }).catch(() => {});
   const course = (id) => LIB.find((c) => c.id === id);
-  const lessonsOf = (c) => c.mods.flatMap(([m, n, mins], mi) => [...Array(n)].map((_, i) => ({ id: `${c.id}-${mi}-${i}`, mi, i, mod: m, title: i === 0 ? `${m}: introduction` : `${m} · part ${i + 1}`, mins: mins + ((i * 7) % 11) - 5, preview: mi === 0 && i === 0 })));
+  const lessonsOf = (c) => c.real ? c.real.flatMap((ls, mi) => ls.map((l, i) => ({ id: `${c.id}-${mi}-${i}`, mi, i, mod: c.mods[mi][0], title: l.title, mins: Math.max(1, Math.round((l.sec || 0) / 60)), sec: l.sec || 0, preview: l.preview, mid: l.id, hasVideo: l.hasVideo }))) : c.mods.flatMap(([m, n, mins], mi) => [...Array(n)].map((_, i) => ({ id: `${c.id}-${mi}-${i}`, mi, i, mod: m, title: i === 0 ? `${m}: introduction` : `${m} · part ${i + 1}`, mins: mins + ((i * 7) % 11) - 5, preview: mi === 0 && i === 0 })));
   const courseMins = (c) => lessonsOf(c).reduce((a, l) => a + l.mins, 0);
   const myCourse = (u, id) => (u && u.courses ? u.courses[id] : null);
   const coursePct = (u, c) => { const m = myCourse(u, c.id); return m ? Math.round((m.done.length / lessonsOf(c).length) * 100) : 0; };
@@ -720,12 +734,12 @@
     const vcls = ["vplayer", st.playing ? "playing" : "", st.buffering ? "buffering" : "", st.err ? "err" : "", YP.hide && st.playing ? "hidectl" : "", YP.menu ? "menuopen" : "", S.vfull ? "vfixed" : ""].join(" ");
     const pr = st.dur ? (st.cur / st.dur) * 100 : 0;
     const player = `<div class="${vcls}" data-vp tabindex="0" oncontextmenu="return false">
-        <div class="ytbox" data-keep="${l.id}" data-vid="${videoFor(c, l)}"></div>
+        <div class="ytbox" data-keep="${l.id}" ${l.mid ? `data-real="${l.mid}"` : `data-vid="${videoFor(c, l)}"`}></div>
         <div class="vtap" data-vtap></div>
         <div class="vtitle">${esc(l.title)}</div>
         <button class="vbig" data-a="vplay" aria-label="Play"><span>${ic("play", 30, 2.2)}</span></button>
         <div class="vspin" aria-hidden="true"></div>
-        <div class="verr"><b>This video couldn't be loaded.</b><button class="btn sm" data-a="vretry">Retry</button></div>
+        <div class="verr"><b class="verrt">${esc(YP.errMsg || "This video couldn't be loaded.")}</b><span class="row" style="gap:8px"><button class="btn sm" data-a="vretry">Retry</button>${l.mid ? '<button class="btn sm ghost light" data-a="sheet" data-v="code">Test code</button>' : ""}</span></div>
         <span class="wmark" aria-hidden="true">${esc(u.email)}<br>${new Date().toLocaleDateString()}</span>
         <div class="vctl">
           <div class="vscrub" data-scrub role="slider" aria-label="Seek" tabindex="0"><div class="vtrack"><i class="vbuf" style="width:${(st.buf || 0) * 100}%"></i><i class="vplayed" style="width:${pr}%"><b></b></i></div><span class="vtip"></span></div>
@@ -752,7 +766,7 @@
       <div class="studygrid"><div class="studymain">${player}${info}</div>
         ${m ? `<section class="card form studynotes"><b>My notes</b><textarea class="inp area" data-f="note" placeholder="Write what you want to remember from this lesson…" style="min-height:80px">${esc(S.f.note ?? (m.notes || {})[l.id] ?? "")}</textarea><button class="btn ghost sm" data-a="savenote" data-v="${l.id}">Save note</button></section>` : ""}
       <aside class="studyside">${content}</aside></div>
-      <p class="proto">Demo video from the school's YouTube channel · player and study area follow hariomonlineyogaclasses.com</p></div>`;
+      <p class="proto">${l.mid ? "Streamed securely from the school's video library" : "Demo video from the school's YouTube channel"} · player and study area follow hariomonlineyogaclasses.com</p></div>`;
   }
   const quizSheet = () => { const mi = Number(S.qmod), [q, opts] = QUIZ[mi % QUIZ.length]; return `<div class="scrim" data-a="closesheet"><div class="sheet" data-stop><div class="grab"></div><span class="roletag">Module ${mi + 1} quiz</span><b style="font-size:19px">${esc(q)}</b>
     ${opts.map((o, i) => `<button class="opt ${S.qans === i ? "on" : ""}" data-a="qans" data-v="${i}"><span>${esc(o)}</span><span class="rd"></span></button>`).join("")}${S.err ? `<div class="oops">${astha("oops", "pop", "width:64px;flex:none")}<p class="err">${esc(S.err)}</p></div>` : ""}<button class="btn" data-a="qsend">Check answer</button><p class="proto">Sample question</p></div></div>`; };
@@ -1316,16 +1330,39 @@
     const lid = YP.lid, [cid] = lid.split("-"), m = myCourse(me(), cid), w = watchOf(m, lid);
     const start = w.dur && w.pos > w.dur - 5 ? 0 : Math.floor(w.pos || 0); // finished last time: start again
     YP.cur = start; YP.dur = w.dur || 0; YP.last = start; YP.buf = 0;
+    YP.errMsg = "";
+    const ready = () => { YP.buffering = false; try { YP.p.setPlaybackRate(YP.speed); if (YP.muted) YP.p.mute(); YP.dur = YP.p.getDuration() || YP.dur; } catch {} YP.autoplay = false;
+      const m2 = myCourse(me(), cid); if (m2 && YP.dur) { m2.watch = m2.watch || {}; const w2 = (m2.watch[lid] = m2.watch[lid] || { sec: 0, pos: start, dur: 0 }); if (!w2.dur) { w2.dur = YP.dur; save(); render(); return; } } vpState(); };
+    const failed = (msg) => { YP.err = true; YP.errMsg = msg || ""; YP.buffering = false; YP.playing = false; vpState(); const t = document.querySelector(".verrt"); if (t) t.textContent = msg || "This video couldn't be loaded."; };
+    const stateIs = (code) => { YP.playing = code === 1; YP.buffering = code === 3; if (code === 1) showCtl(); else { YP.hide = false; } vpState(); if (code === 0) onEnded(); };
+    if (box.dataset.real) { // a real lesson: ask our Worker for a short-lived CloudFront signed URL, then play it in a native <video>
+      box.innerHTML = ""; vpState();
+      fetch("/api/video", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ lesson: box.dataset.real, code: lsGet("yz-testcode") || "" }) })
+        .then((r) => r.json().catch(() => ({})).then((j) => ({ ok: r.ok, j })))
+        .then(({ ok, j }) => { if (YP.lid !== lid) return;
+          if (!ok || !j.url) return failed(j.error === "locked" ? (m ? "This test version can't check purchases on the server yet, so only free previews stream. The team can open every lesson with the test code." : "This lesson opens once you own the course. Free preview lessons play now.") : j.error === "not_configured" ? "The video library is not connected yet." : j.error === "no_video" ? "This lesson has no video yet." : "This video couldn't be loaded.");
+          const v = document.createElement("video"); v.setAttribute("playsinline", ""); v.setAttribute("controlsList", "nodownload noremoteplayback"); v.disablePictureInPicture = true; v.preload = "metadata"; v.src = j.url;
+          box.appendChild(v); YP.p = nativePlayer(v, stateIs);
+          v.addEventListener("loadedmetadata", () => { if (start) v.currentTime = start; ready(); if (YP.autoplay) YP.p.playVideo(); }, { once: true });
+          v.addEventListener("error", () => failed("This video couldn't be loaded. Check your connection and try again."));
+          clearInterval(YP.timer); YP.timer = setInterval(tick, 250); })
+        .catch(() => failed("No connection. Try again when you are online."));
+      return;
+    }
     box.innerHTML = '<div id="ytp"></div>'; vpState();
     ytLib().then(() => { if (YP.lid !== lid) return;
       YP.p = new YT.Player("ytp", { host: "https://www.youtube-nocookie.com", videoId: box.dataset.vid, playerVars: { controls: 0, disablekb: 1, fs: 0, rel: 0, iv_load_policy: 3, modestbranding: 1, playsinline: 1, cc_load_policy: 0, start, autoplay: YP.autoplay ? 1 : 0 },
-        events: {
-          onReady: () => { YP.buffering = false; try { YP.p.setPlaybackRate(YP.speed); if (YP.muted) YP.p.mute(); YP.dur = YP.p.getDuration() || YP.dur; } catch {} YP.autoplay = false;
-            const m2 = myCourse(me(), cid); if (m2 && YP.dur) { m2.watch = m2.watch || {}; const w2 = (m2.watch[lid] = m2.watch[lid] || { sec: 0, pos: start, dur: 0 }); if (!w2.dur) { w2.dur = YP.dur; save(); render(); return; } } vpState(); },
-          onError: () => { YP.err = true; YP.buffering = false; YP.playing = false; vpState(); },
-          onStateChange: (e) => { YP.playing = e.data === 1; YP.buffering = e.data === 3; if (e.data === 1) showCtl(); else { YP.hide = false; } vpState(); if (e.data === 0) onEnded(); },
-        } });
+        events: { onReady: ready, onError: () => failed(), onStateChange: (e) => stateIs(e.data) } });
       clearInterval(YP.timer); YP.timer = setInterval(tick, 250); });
+  }
+  // a native <video> wearing the same small API as the YouTube player, so every control, the watch rule and resume work alike
+  function nativePlayer(v, onState) {
+    const st = () => (v.ended ? 0 : v.paused ? 2 : v.readyState < 3 ? 3 : 1);
+    for (const e of ["play", "playing", "pause", "waiting", "ended", "canplay"]) v.addEventListener(e, () => onState(st()));
+    return { getCurrentTime: () => v.currentTime, getDuration: () => (isFinite(v.duration) ? v.duration : 0), seekTo: (t) => { v.currentTime = t; }, playVideo: () => { v.play().catch(() => {}); }, pauseVideo: () => v.pause(), getPlayerState: st,
+      setPlaybackRate: (r) => { v.playbackRate = r; }, mute: () => { v.muted = true; }, unMute: () => { v.muted = false; }, getVolume: () => v.volume * 100, setVolume: (x) => { v.volume = Math.max(0, Math.min(1, x / 100)); },
+      getVideoLoadedFraction: () => { try { return v.buffered.length && v.duration ? v.buffered.end(v.buffered.length - 1) / v.duration : 0; } catch { return 0; } },
+      destroy: () => { try { v.pause(); v.removeAttribute("src"); v.load(); } catch {} v.remove(); } };
   }
   function tick() {
     if (!YP.p || !YP.p.getCurrentTime) return; let cur = 0, dur = 0;
@@ -1632,7 +1669,7 @@
     vmute: () => { YP.muted = !YP.muted; try { YP.muted ? YP.p.mute() : YP.p.unMute(); } catch {} },
     vmenu: () => { YP.menu = !YP.menu; vpState(); return "noredraw"; },
     vrate: (d) => { YP.speed = Number(d.v); YP.menu = false; try { YP.p.setPlaybackRate(YP.speed); } catch {} },
-    vretry: () => { YP.lid = null; YP.err = false; const b = document.querySelector(".ytbox"); if (b) b.innerHTML = ""; },
+    vretry: () => { YP.lid = null; YP.err = false; YP.errMsg = ""; const b = document.querySelector(".ytbox"); if (b) b.innerHTML = ""; },
     vfull: () => { const el = vp(); if (document.fullscreenElement || document.webkitFullscreenElement) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return "noredraw"; }
       if (el && (el.requestFullscreen || el.webkitRequestFullscreen)) { try { (el.requestFullscreen || el.webkitRequestFullscreen).call(el); return "noredraw"; } catch {} } S.vfull = !S.vfull; },
     cstar: (d) => { S.f.cstars = Number(d.v); },

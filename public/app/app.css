@@ -906,3 +906,7 @@ html[data-dark] .savebar { background: rgba(120, 190, 140, .15); color: #9BD3AE;
 .badge.yt { height: 18px; font-size: 10px; padding: 0 6px; vertical-align: 2px; }
 .cq .chips { flex-wrap: wrap; overflow: visible; justify-content: center; gap: 6px; }
 .cq .chips .chip { padding: 0 12px; height: 34px; }
+
+/* real lessons: native video from the school's library */
+.ytbox video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.verr b { max-width: 300px; line-height: 1.4; }
