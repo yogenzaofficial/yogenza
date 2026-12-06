@@ -141,19 +141,19 @@
     // Teacher pay = Rs 60 per student, at least Rs 100, at most Rs 1,200 a class. So the most one student can ever cost is Rs 106 a class
     // (alone in a class: 100 pay + video), and every price below brings in more than that per class even used to the full:
     // the school is in profit in every case and no class is ever cancelled. Admin > Money refuses a price that breaks this.
-    // TEACHER PAY (owner, 2026-12-06): 65% of what the class's students paid for it (after GST + fees), at least Rs 100,
-    // at most Rs 1,500 a class. The teacher reaches Rs 1,500 early (~12 typical students); every student after that is the school's.
-    const plans = { pay: { share: 65, min: 100, max: 1500 }, video: 3, fixed: 5300, gst: 18, rate: 93, fx: { EUR: 0.94, GBP: 0.81, AUD: 1.55, CAD: 1.4 }, fee: { INR: 2.36, USD: 3.54, PP: 4.4, PPFIX: 0.3 }, replay: { INR: 299, USD: 4 }, list: [
+    // TEACHER PAY (school owner, 2026-12-06): a fixed amount per class in steps by class size, Rs 130 up to Rs 700 at most.
+    // Rs 130 even for one student, so weekly/monthly prices were raised until every plan brings in more than Rs 136 a class.
+    const plans = { pay: { steps: [[1, 130], [5, 250], [9, 400], [13, 550], [17, 700]] }, video: 3, fixed: 5300, gst: 18, rate: 93, fx: { EUR: 0.94, GBP: 0.81, AUD: 1.55, CAD: 1.4 }, fee: { INR: 2.36, USD: 3.54, PP: 4.4, PPFIX: 0.3 }, replay: { INR: 299, USD: 4 }, list: [
       { id: "single", kind: "pack", name: "1 coin", n: 1, INR: 399, USD: 7, days: 30 },
       { id: "c5", kind: "pack", name: "Starter · 5 coins", n: 5, INR: 1499, USD: 25, days: 45 },
       { id: "c12", kind: "pack", name: "Bundle · 12 coins", n: 12, INR: 2999, USD: 55, days: 60 },
       { id: "c30", kind: "pack", name: "Treasure · 30 coins", n: 30, INR: 5999, USD: 99, days: 90 },
-      { id: "w1", kind: "week", perDay: 1, name: "Weekly · 1 class a day", n: 6, INR: 999, USD: 13 },
-      { id: "w2", kind: "week", perDay: 2, name: "Weekly · 2 classes a day", n: 12, INR: 1799, USD: 22 },
-      { id: "w3", kind: "week", perDay: 3, name: "Weekly · 3 classes a day", n: 18, INR: 2499, USD: 29, hidden: true },
-      { id: "m1", kind: "month", perDay: 1, name: "Membership · 1 class a day", n: 26, INR: 3999, USD: 49 },
-      { id: "m2", kind: "month", perDay: 2, name: "Membership · 2 classes a day", n: 52, INR: 7499, USD: 89 },
-      { id: "m3", kind: "month", perDay: 3, name: "Membership · 3 classes a day", n: 78, INR: 10999, USD: 129, hidden: true },
+      { id: "w1", kind: "week", perDay: 1, name: "Weekly · 1 class a day", n: 6, INR: 1099, USD: 13 },
+      { id: "w2", kind: "week", perDay: 2, name: "Weekly · 2 classes a day", n: 12, INR: 2099, USD: 22 },
+      { id: "w3", kind: "week", perDay: 3, name: "Weekly · 3 classes a day", n: 18, INR: 3199, USD: 29, hidden: true },
+      { id: "m1", kind: "month", perDay: 1, name: "Membership · 1 class a day", n: 26, INR: 4499, USD: 49 },
+      { id: "m2", kind: "month", perDay: 2, name: "Membership · 2 classes a day", n: 52, INR: 8999, USD: 89 },
+      { id: "m3", kind: "month", perDay: 3, name: "Membership · 3 classes a day", n: 78, INR: 13499, USD: 129, hidden: true },
     ] };
     users[0].wallet = { packs: [{ id: "k0", item: "c12", left: 5, exp: now + 20 * day, per: 250 }], month: null, freeUsed: true }; users[0].bookings = {}; users[0].cur = "USD";
     users[0].courses = { hatha30: { tier: "basic", done: ["hatha30-0-0", "hatha30-0-1", "hatha30-0-2", "hatha30-0-3", "hatha30-0-4", "hatha30-0-5", "hatha30-0-6", "hatha30-1-0", "hatha30-1-1", "hatha30-1-2", "hatha30-1-3", "hatha30-1-4"], quiz: {}, at: now - 14 * day } };
@@ -161,8 +161,8 @@
     const ledger = [];
     const names = ["Anna K.", "Mark T.", "Lucía R.", "Tom W.", "Aiko S.", "Ravi P."];
     [["c12", 2999, 1, "INR"], ["single", 7, 1, "USD"], ["m1", 49, 2, "USD"], ["c5", 1499, 3, "INR"], ["c12", 55, 4, "USD"], ["single", 399, 5, "INR"], ["m2", 7499, 6, "INR"]].forEach(([item, price, d, cur], i) => { const gst = cur === "USD" ? 0 : Math.round((price * 18) / 118), fee = cur === "USD" ? Math.round(price * plans.fee.USD) / 100 : Math.round((price * plans.fee.INR) / 100); ledger.push({ id: "s" + i, type: "sale", at: now - d * day, who: names[i % 6], item, cur, price, gst, fee, amount: price, inr: cur === "USD" ? price * plans.rate : price, ref: "TEST-" + (48210 + i) }); });
-    [["lakhi", "Morning Hatha Yoga", 1, 18], ["lakhi", "Morning Hatha Yoga", 2, 22], ["lakhi", "Morning Hatha Yoga", 3, 9], ["pramod", "Meditation", 1, 14], ["pramod", "Meditation", 2, 27], ["devendra", "Evening Hatha Yoga", 1, 11], ["devendra", "Evening Hatha Yoga", 2, 31], ["lakhi", "Morning Hatha Yoga", 8, 16], ["pramod", "Meditation", 9, 12]].forEach(([tid, cls, d, students], i) => ledger.push({ id: "c" + i, type: "class", at: now - d * day, tid, cls, students, val: students * 160, paid: d > 7, pay: d > 7 ? Math.min(1500, Math.max(100, Math.round(students * 160 * 0.65))) : 0 }));
-    return { v: 14, plans, ledger, teachers, complaints, reviews, slots, users, students: 1284 };
+    [["lakhi", "Morning Hatha Yoga", 1, 18], ["lakhi", "Morning Hatha Yoga", 2, 22], ["lakhi", "Morning Hatha Yoga", 3, 9], ["pramod", "Meditation", 1, 14], ["pramod", "Meditation", 2, 27], ["devendra", "Evening Hatha Yoga", 1, 11], ["devendra", "Evening Hatha Yoga", 2, 31], ["lakhi", "Morning Hatha Yoga", 8, 16], ["pramod", "Meditation", 9, 12]].forEach(([tid, cls, d, students], i) => ledger.push({ id: "c" + i, type: "class", at: now - d * day, tid, cls, students, val: students * 160, paid: d > 7, pay: d > 7 ? [[1, 130], [5, 250], [9, 400], [13, 550], [17, 700]].reduce((a, [m, v]) => (students >= m ? v : a), 0) : 0 }));
+    return { v: 15, plans, ledger, teachers, complaints, reviews, slots, users, students: 1284 };
   }
   const DBKEY = "yz-db-v7", SESSKEY = "yz-session-v5";
   let DB;
@@ -179,7 +179,9 @@
   if (DB && DB.v === 12) { DB.v = 13; const fresh = seed().plans; // v13: weekly + monthly, yearly retired
     const old = DB.plans.list.filter((x) => !fresh.list.some((y) => y.id === x.id)).map((x) => ({ ...x, retired: true })); DB.plans.list = [...fresh.list, ...old]; }
   if (DB && DB.v === 13) { DB.v = 14; DB.plans.pay = { share: 65, min: 100, max: 1500 }; DB.plans.fixed = 5300; DB.ledger.forEach((x) => { if (x.type === "class" && x.val === undefined) x.val = x.students * 160; }); } // v14: share-based teacher pay
-  if (!DB || DB.v !== 14) DB = seed();
+  if (DB && DB.v === 14) { DB.v = 15; const fresh = seed().plans; DB.plans.pay = fresh.pay; // v15: stepped teacher pay, plan prices raised to cover Rs 130
+    DB.plans.list = DB.plans.list.map((x) => { const y = fresh.list.find((z) => z.id === x.id); return y && !x.retired ? { ...x, INR: y.INR, USD: y.USD } : x; }); }
+  if (!DB || DB.v !== 15) DB = seed();
   const save = () => { try { localStorage.setItem(DBKEY, JSON.stringify(DB)); } catch {} };
   let session = null;
   try { session = localStorage.getItem(SESSKEY); } catch {}
@@ -231,14 +233,18 @@
   const bookings = (u) => (u.bookings = u.bookings || {});
   const ref = () => "TEST-" + Math.floor(10000 + Math.random() * 89999);
   const sales = () => DB.ledger.filter((x) => x.type === "sale");
-  // ---------- teacher pay = a share of the real money (owner, 2026-12-06)
+  // ---------- teacher pay (school owner, 2026-12-06): a fixed amount for the class, in steps by how many students came:
+  // Rs 130 for 1-4, 250 for 5-8, 400 for 9-12, 550 for 13-16, 700 for 17 or more (never more). Admin > Money edits the steps and
+  // refuses any that would make a plan lose money in the worst case. (Before: 65% of the class money, kept below for the record.)
   // Each student in a class brings the value of that class: what one coin cost them, or their plan's price over the classes it
   // allows (after GST and payment fees). The teacher gets SHARE% of the class's total, never under MIN, never over MAX.
   // Members are paid provisionally at the plan's full-use value (the lowest it can be); when the plan ends, a top-up adds the
   // difference if they came to fewer classes. The school always keeps the rest: in profit in every case (Admin > Money checks).
   const NETF = (1 - 18 / 118) * (1 - 0.0236); // gross Indian price -> what the school keeps (the dearer case)
-  const payVal = (val, n) => { if (!n) return 0; const P = DB.plans.pay; return Math.round(Math.min(P.max, Math.max(P.min, (P.share / 100) * val))); };
-  const tierText = () => `${DB.plans.pay.share}% of what your students paid for the class · at least ${rs(DB.plans.pay.min)} · at most ${rs(DB.plans.pay.max)}`;
+  const steps = () => DB.plans.pay.steps || [[1, 130]];
+  const payVal = (val, n) => (n ? steps().reduce((a, [m, v]) => (n >= m ? v : a), 0) : 0); // the value is kept for the record; pay depends on class size
+  const stepLabel = (i) => { const st = steps(), [m] = st[i], nx = st[i + 1]; return nx ? (nx[0] - 1 === m ? `${m}` : `${m}–${nx[0] - 1}`) : `${m}+`; };
+  const tierText = () => steps().map(([, v], i) => `${rs(v)} for ${stepLabel(i)} student${stepLabel(i) === "1" ? "" : "s"}`).join(" · ");
   const shown = (x) => x && !x.hidden && !x.retired;
   // what the school keeps per class from a plan used to the FULL, in the worse of India / abroad (PayPal = the dearest charge)
   const keepPerClass = (x) => Math.min(netInr(x.INR, "INR"), toInr(x.USD * (1 - DB.plans.fee.PP / 100) - (DB.plans.fee.PPFIX || 0), "USD")) / x.n;
@@ -251,6 +257,7 @@
   // when a weekly / monthly / custom plan ends: share out what it really earned per class attended
   function settlePlan(u, m) {
     if (!m || m.settled || !m.n) return; m.settled = true;
+    return; // stepped pay does not depend on what students paid, so there is nothing to top up (kept for a value-based rule)
     const att = (u.attend || []).filter((a) => a.mid === m.from); if (!att.length) return;
     const actual = m.net / att.length;
     for (const a of att) { const add = actual - a.val; if (add <= 0) continue; const c = DB.ledger.find((x) => x.id === a.cid); if (!c) continue;
@@ -282,14 +289,14 @@
   // live Razorpay needs the server-side wallet (D1) to price the order.
   const fromInr = (v, cur) => (cur === "INR" ? v : cur === "USD" ? v / DB.plans.rate : (v / DB.plans.rate) * FX()[cur]);
   // CUSTOMIZE MY PLAN (owner, 2026-12-06): the student picks D class days (2-26, Mon-Sat in a row) and K classes a day (1-3).
-  // Price per class falls as the plan grows but never below Rs 155 / $2.00, so the school keeps at least Rs 127 a class
+  // Price per class falls as the plan grows but never below Rs 175 / $2.00, so the school keeps at least Rs 144 a class
   // after GST and fees: more than the Rs 106 worst case. Always a little dearer than the matching fixed plan (the app says so).
   const CUSTOM = { minD: 2, maxD: 26, hardK: 10 };
   // Classes a day are NOT capped at 3: the most anyone can pick is the most live classes on any Monday-Saturday in the
   // schedule, so it grows by itself as teachers add classes. (Profit doesn't depend on it: the per-class floor covers every class.)
   const maxPerDay = () => { let m = 1; for (let d = 1; d <= 6; d++) m = Math.max(m, DB.slots.filter((x) => x.days.includes(d) && live(TT(x.tc))).length); return Math.min(CUSTOM.hardK, m); };
   function customPrice(D, K) {
-    const N = D * K, inr = Math.max(155, 399 * Math.pow(N, -0.27)) * N, usd = Math.max(2, 7 * Math.pow(N, -0.37)) * N;
+    const N = D * K, inr = Math.max(175, 399 * Math.pow(N, -0.27)) * N, usd = Math.max(2, 7 * Math.pow(N, -0.37)) * N;
     return { INR: Math.ceil(inr / 10) * 10 - 1, USD: Math.ceil(usd) };
   }
   const customOf = (id) => { const m = /^custom:(\d+):(\d+)$/.exec(String(id)); if (!m) return null; const D = +m[1], K = +m[2];
@@ -1153,7 +1160,7 @@
   function tearn() {
     const t = myT(), all = sessions(t.id).sort((a, b) => b.at - a.at), due = sum(all.filter((x) => !x.paid), "pay"), paid = sum(all.filter((x) => x.paid), "pay");
     return `<section class="card sage"><p class="sub">To be paid (weekly)</p><b style="font-size:38px;display:block">${rs(due)}</b><p class="sub">You are paid for every class you teach. More students, more pay.</p></section>
-      <section class="card" style="display:grid;gap:8px"><b>How you are paid</b><p class="sub">${tierText()}.</p><p class="hint" style="margin-top:-4px">A typical student brings about ₹200 a class, so for example:</p>${[1, 3, 5, 10, 12, 20].map((n) => `<div class="row"><span class="grow">${n} student${n === 1 ? "" : "s"}</span><b>${rs(payVal(n * 200, n))}</b></div>`).join("")}<p class="hint">Students on weekly or monthly plans are paid at their plan's lowest value first. When their plan ends you get a top-up if they came to fewer classes, so you never lose out.</p><p class="hint">Every booked class runs, even with one student. A class nobody has booked closes 30 minutes before the start, and you are told.</p></section>
+      <section class="card" style="display:grid;gap:8px"><b>How you are paid</b><p class="sub">A fixed amount for each class you teach, by how many students came:</p>${steps().map(([, v], i) => `<div class="row"><span class="grow">${stepLabel(i)} student${stepLabel(i) === "1" ? "" : "s"}</span><b>${rs(v)}</b></div>`).join("")}<p class="hint">The same whether students use coins or a plan.</p><p class="hint">Every booked class runs, even with one student. A class nobody has booked closes 30 minutes before the start, and you are told.</p></section>
       <div class="kpis"><div class="kpi"><b>${all.length}</b><span>Classes taught</span></div><div class="kpi"><b>${rs(paid)}</b><span>Already paid</span></div></div>
       <section class="card"><b>History</b>${all.map((x) => `<div class="rev"><div class="row"><span class="grow">${x.type === "topup" ? `Top-up · ${esc(x.cls)}` : `${esc(x.cls)} · ${x.students} student${x.students === 1 ? "" : "s"}`}</span><b>${rs(x.pay)}</b></div><span class="hint">${fmtDate(x.at)} · ${x.paid ? "paid" : "due"}</span></div>`).join("") || '<p class="sub" style="margin-top:6px">Teach a class to see earnings here.</p>'}</section><p class="proto">Test money</p>`;
   }
@@ -1175,10 +1182,9 @@
         ${(() => { const k = Math.min(...live.filter(shown).map(keepPerClass)), V = P.video, per = (n) => k * n - payVal(k * n, n) - V - V * n, slots = DB.slots.reduce((a, x) => a + x.days.filter((d) => d >= 1 && d <= 6).length, 0) * 26 / 6;
           return `<div class="row" style="gap:8px"><span class="hint" style="width:62px">Students</span><span class="hint grow">Per class</span><span class="hint grow">${Math.round(slots)} classes a month</span><span class="hint grow">Covers bills after</span></div>${[1, 2, 3, 5, 10, 20, 30].map((n) => { const pc = per(n), m = pc * slots - P.fixed; return `<div class="row" style="gap:8px;padding:6px 0;border-top:1px solid var(--line)"><b style="width:62px">${n}</b><span class="grow">${rs(pc)}</span><b class="grow" style="color:${m >= 0 ? "var(--sage)" : "var(--clay)"}">${rs(m)}</b><span class="grow">${Math.ceil(P.fixed / pc)} classes</span></div>`; }).join("")}`; })()}</section>
       <p class="sec">A class with…</p><section class="card"><p class="hint">Using your recent sales mix: about ${rs(avg)} per student per class.</p><div class="row" style="gap:8px;margin-top:8px"><span class="hint" style="width:70px">Students</span><span class="hint grow">Brings in</span><span class="hint grow">Teacher</span><span class="hint grow">School keeps</span></div>${[1, 2, 3, 5, 10, 12, 15, 20, 25, 30].map((n) => { const inn = n * avg, t = payVal(inn, n); return `<div class="row" style="gap:8px;padding:6px 0;border-top:1px solid var(--line)"><b style="width:70px">${n}</b><span class="grow">${rs(inn)}</span><span class="grow">${rs(t)}</span><b class="grow" style="color:${inn - t >= 0 ? "var(--sage)" : "var(--clay)"}">${rs(inn - t)}</b></div>`; }).join("")}</section>
-      <p class="sec">Teacher pay per class</p><section class="card" style="display:grid;gap:10px"><p class="hint">${tierText()}. Small classes cost little, so no class is ever cancelled; above the most, every extra student's money is the school's.</p>
-        <div class="row" style="gap:8px"><span class="grow" style="font-size:14px">Teacher's share of the class (%)</span><span style="width:96px">${inp("py-share", P.pay.share)}</span></div>
-        <div class="row" style="gap:8px"><span class="grow" style="font-size:14px">At least, per class (₹)</span><span style="width:96px">${inp("py-min", P.pay.min)}</span></div>
-        <div class="row" style="gap:8px"><span class="grow" style="font-size:14px">At most, per class (₹)</span><span style="width:96px">${inp("py-max", P.pay.max)}</span></div>
+      <p class="sec">Teacher pay per class</p><section class="card" style="display:grid;gap:10px"><p class="hint">${tierText()}. No class is ever cancelled; above the last step, every extra student's money is the school's.</p>
+        <div class="row" style="gap:8px"><span class="grow hint">From this many students</span><span class="hint" style="width:96px">Pay (₹)</span></div>
+        ${P.pay.steps.map(([m, v], i) => `<div class="row" style="gap:8px"><span class="grow">${i === 0 ? '<b>1</b> <span class="hint">(any class)</span>' : `<span style="display:inline-block;width:84px">${inp("st-" + i, m)}</span>`}</span><span style="width:96px">${inp("sp-" + i, v)}</span></div>`).join("")}
         <div class="row" style="gap:8px"><span class="grow" style="font-size:14px">Monthly bills (₹)</span><span style="width:96px">${inp("py-fixed", P.fixed)}</span></div>
         <button class="btn sage sm" data-a="savetiers">Save teacher pay</button></section>
       <p class="sec">Prices</p><section class="card" style="display:grid;gap:10px"><div class="row" style="gap:8px"><span class="grow hint">Plan</span><span class="hint" style="width:84px">₹ India</span><span class="hint" style="width:84px">$ Abroad</span></div>
@@ -1671,8 +1677,9 @@
     payout: (d) => { DB.ledger.filter((x) => (x.type === "class" || x.type === "topup") && x.tid === d.t && !x.paid).forEach((x) => { x.pay = classPay(x); x.paid = true; x.paidAt = Date.now(); }); save(); toast("Marked as paid (test)"); },
     savetiers: () => {
       const f = S.f, P = DB.plans, n = (k, cur) => (f[k] === undefined ? cur : Number(String(f[k]).replace(/[^0-9]/g, "")));
-      const pay = { share: n("py-share", P.pay.share), min: n("py-min", P.pay.min), max: n("py-max", P.pay.max) }, fixed = n("py-fixed", P.fixed);
-      if (!(pay.share > 0 && pay.share <= 90 && pay.min > 0 && pay.max >= pay.min && fixed >= 0)) return (S.err = "Teacher pay: share 1 to 90%, whole numbers, and the most must be at least the least.");
+      const st = P.pay.steps.map(([m, v], i) => [i === 0 ? 1 : n("st-" + i, m), n("sp-" + i, v)]), pay = { steps: st }, fixed = n("py-fixed", P.fixed);
+      if (st.some(([m, v]) => !(m >= 1) || !(v > 0)) || !(fixed >= 0)) return (S.err = "Teacher pay: whole numbers only.");
+      if (st.some(([m, v], i) => i && (m <= st[i - 1][0] || v < st[i - 1][1]))) return (S.err = "Each step needs more students than the one before, and pay that doesn't go down.");
       const was = P.pay; P.pay = pay; P.fixed = fixed; const bad = P.list.filter((x) => !x.retired && planWorst(x) <= 0);
       if (bad.length) { P.pay = was; return (S.err = `With this pay these plans would lose money in the worst case: ${bad.map((x) => x.name).join(", ")}. Raise their prices first.`); }
       save(); S.f = {}; S.err = ""; toast("Teacher pay saved");

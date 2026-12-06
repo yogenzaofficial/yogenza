@@ -84,8 +84,8 @@ async function moderate(request, env) {
 // never the browser. Keep in step with the app's seed plans ("Balanced" level).
 const PRICES = { // coins + membership (owner, 2026-12-06); same as the app's seed. All-inclusive.
   single: { INR: 399, USD: 7 }, c5: { INR: 1499, USD: 25 }, c12: { INR: 2999, USD: 55 }, c30: { INR: 5999, USD: 99 },
-  w1: { INR: 999, USD: 13 }, w2: { INR: 1799, USD: 22 }, w3: { INR: 2499, USD: 29 },
-  m1: { INR: 3999, USD: 49 }, m2: { INR: 7499, USD: 89 }, m3: { INR: 10999, USD: 129 }, replay: { INR: 299, USD: 4 },
+  w1: { INR: 1099, USD: 13 }, w2: { INR: 2099, USD: 22 }, w3: { INR: 3199, USD: 29 },
+  m1: { INR: 4499, USD: 49 }, m2: { INR: 8999, USD: 89 }, m3: { INR: 13499, USD: 129 }, replay: { INR: 299, USD: 4 },
 };
 // EUR/GBP/AUD/CAD = the dollar price at the school's rates (main site content/currency.ts), rounded UP. Same as the app.
 const FX = { EUR: 0.94, GBP: 0.81, AUD: 1.55, CAD: 1.4 };
@@ -96,10 +96,10 @@ for (const [id, [b, f]] of Object.entries(COURSES)) {
   PRICES[`course:${id}:basic`] = { INR: b[0], USD: b[1] };
   if (f) { PRICES[`course:${id}:full`] = { INR: f[0], USD: f[1] }; PRICES[`course:${id}:upgrade`] = { INR: f[0] - b[0], USD: f[1] - b[1] }; }
 }
-// Customize my plan: "custom:D:K" = D class days (2-26) x K classes a day (1 up to the schedule, max 10). Same formula as the app; never below Rs 155 / $2 a class.
+// Customize my plan: "custom:D:K" = D class days (2-26) x K classes a day (1 up to the schedule, max 10). Same formula as the app; never below Rs 175 / $2 a class.
 function customPrice(item) {
   const m = /^custom:(\d+):(\d+)$/.exec(item); if (!m) return null; const D = +m[1], K = +m[2]; if (D < 2 || D > 26 || K < 1 || K > 10) return null; // K up to 10: the app limits it to the live schedule
-  const N = D * K; return { INR: Math.ceil(Math.max(155, 399 * Math.pow(N, -0.27)) * N / 10) * 10 - 1, USD: Math.ceil(Math.max(2, 7 * Math.pow(N, -0.37)) * N) };
+  const N = D * K; return { INR: Math.ceil(Math.max(175, 399 * Math.pow(N, -0.27)) * N / 10) * 10 - 1, USD: Math.ceil(Math.max(2, 7 * Math.pow(N, -0.37)) * N) };
 }
 const priceOf = (item) => PRICES[item] || customPrice(item);
 const priceFor = (item, cur) => { const p = priceOf(item); return cur === "INR" ? p.INR : cur === "USD" ? p.USD : Math.ceil(p.USD * FX[cur]); };
