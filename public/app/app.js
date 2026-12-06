@@ -253,14 +253,28 @@
   const DEMO = { id: "demo", t: "Morning Hatha Flow", subj: "Hatha", len: 60, lvl: "All levels", tc: "lakhi", at: Date.now() + 4 * 60e3 + 20e3 };
   const keyDate = (k) => (k === "demo" ? startOf(0, 12).toISOString().slice(0, 10) : k.split(":")[1]);
   const dowOf = (date) => new Date(date + "T12:00:00Z").getUTCDay();
-  const periodOf = (m) => (m && String(m.id).startsWith("w") ? "weekly" : m && String(m.id).startsWith("y") ? "yearly" : "monthly");
-  const Period = (m) => ({ weekly: "Weekly", yearly: "Yearly", monthly: "Monthly" })[periodOf(m)];
+  const periodOf = (m) => (m && String(m.id).startsWith("custom") ? "custom" : m && String(m.id).startsWith("w") ? "weekly" : m && String(m.id).startsWith("y") ? "yearly" : "monthly");
+  const Period = (m) => ({ weekly: "Weekly", yearly: "Yearly", monthly: "Monthly", custom: "Custom" })[periodOf(m)];
   const memWord = (m) => `${periodOf(m)} plan`;
-  const isPeriodPlan = (x) => x && (x.kind === "month" || x.kind === "week" || x.kind === "year");
+  const isPeriodPlan = (x) => x && (x.kind === "month" || x.kind === "week" || x.kind === "year" || x.kind === "custom");
   // Upgrade credit: unused coins bought in the last 14 days are swapped into a monthly or yearly membership (whole coins, at what was paid
   // for them, never more than the price). The coins are taken out, so it is always a swap and never free classes. Test mode only for now:
   // live Razorpay needs the server-side wallet (D1) to price the order.
   const fromInr = (v, cur) => (cur === "INR" ? v : cur === "USD" ? v / DB.plans.rate : (v / DB.plans.rate) * FX()[cur]);
+  // CUSTOMIZE MY PLAN (owner, 2026-12-06): the student picks D class days (2-26, Mon-Sat in a row) and K classes a day (1-3).
+  // Price per class falls as the plan grows but never below Rs 155 / $2.00, so the school keeps at least Rs 127 a class
+  // after GST and fees: more than the Rs 106 worst case. Always a little dearer than the matching fixed plan (the app says so).
+  const CUSTOM = { minD: 2, maxD: 26, maxK: 3 };
+  function customPrice(D, K) {
+    const N = D * K, inr = Math.max(155, 399 * Math.pow(N, -0.27)) * N, usd = Math.max(2, 7 * Math.pow(N, -0.37)) * N;
+    return { INR: Math.ceil(inr / 10) * 10 - 1, USD: Math.ceil(usd) };
+  }
+  const customOf = (id) => { const m = /^custom:(\d+):(\d)$/.exec(String(id)); if (!m) return null; const D = +m[1], K = +m[2];
+    if (D < CUSTOM.minD || D > CUSTOM.maxD || K < 1 || K > CUSTOM.maxK) return null;
+    return { id, kind: "custom", D, perDay: K, n: D * K, name: `Custom plan · ${D} days, ${K} a day`, ...customPrice(D, K) }; };
+  // the date the D-th class day (Mon-Sat) ends, counting from the start day
+  function classDaysEnd(from, D) { let t = from, left = D; // a day whose last class (4 pm IST) is over doesn't count
+    for (let i = 0; i < 60 && left > 0; i++) { const d = new Date(t + IST); if (d.getUTCDay() !== 0 && !(i === 0 && d.getUTCHours() >= 17)) left--; if (left > 0) t += day; } const e = new Date(t + IST); return Date.UTC(e.getUTCFullYear(), e.getUTCMonth(), e.getUTCDate(), 23, 59) - IST; }
   function upgradeCredit(u, x, cur) {
     const none = { amt: 0, coins: 0, take: [] };
     if (!u || !x || !(x.kind === "month" || x.kind === "year") || S.payLive) return none;
@@ -331,7 +345,7 @@
     if (String(id).startsWith("course:")) { const [, cid, tier] = id.split(":"), c = course(cid); if (!c) return { name: id, INR: 0, USD: 0 };
       if (tier === "upgrade") return { name: `${c.title}: certificate`, INR: c.full.INR - c.basic.INR, USD: c.full.USD - c.basic.USD, course: c };
       const pr = tier === "full" ? c.full : c.basic; return { name: `${c.title}${tier === "full" ? " + certificate" : ""}`, INR: pr.INR, USD: pr.USD, course: c }; }
-    return plan(id) || { name: id, INR: 0, USD: 0 };
+    return plan(id) || customOf(id) || { name: id, INR: 0, USD: 0 };
   }
   const COURSES = [{ t: "Yoga for Beginners: 30 days", tc: "abhishek", pct: 40, n: "12 of 30 lessons" }, { t: "The Breath: a Pranayama course", tc: "pramod", pct: 100, n: "Completed" }];
   const LIMBS = [["Yama", "Ethics with others"], ["Niyama", "Discipline with yourself"], ["Asana", "Posture"], ["Pranayama", "Breath"], ["Pratyahara", "Turning inward"], ["Dharana", "Concentration"], ["Dhyana", "Meditation"], ["Samadhi", "Stillness"]];
@@ -517,7 +531,7 @@
       ${isBooked("demo") ? `<button class="btn" data-a="layer" data-l="wait" ${canJoin ? "" : "disabled"}>${canJoin ? "Join class" : "Booked ✓ · join opens 10 min before"}</button>` : `<button class="btn" data-a="book" data-k="demo" data-at="${DEMO.at}" data-len="${DEMO.len}" data-t="${t.id}" data-n="${DEMO.t}">Book · ${!wallet(u0).freeUsed ? "your first is free" : monthCovers(u0, "demo") ? `in your ${memWord(monthOn(u0))}` : "1 coin"}</button>`}</section>
     <section class="card streak2">${astha("diya", "", "width:38px;flex:none")}<span class="sk"><b>${S.streak}-day streak</b><span class="sub">${done} of 6 this week</span></span><span class="days">${wk.map((d, i) => `<i class="${i < todayIdx ? "on" : i === todayIdx ? "today" : ""}">${d}</i>`).join("")}</span></section>
     <div class="sech"><p class="sec">Coming up</p><button class="link" data-a="tab" data-v="schedule">Full schedule</button></div>
-    <div class="list">${later.map(({ s, at, off }) => { const k = bkey(s.id, off), b = isBooked(k); return `<div class="card mini"><span class="tm">${local(at)}<small>${off === 0 ? "Today" : off === 1 ? "Tomorrow" : at.toLocaleDateString([], { weekday: "short" })}</small></span><span><div class="t">${s.t}</div><div class="sub">${TT(s.tc).name} · ${s.len} min</div></span><button class="btn book ${b ? "booked" : ""}" data-a="book" data-k="${k}" data-at="${at.getTime()}" data-len="${s.len}" data-t="${s.tc}" data-n="${esc(s.t)}">${b ? ic("check", 18, 2.2) + "Booked" : "Book"}</button></div>`; }).join("")}</div>
+    <div class="list">${later.map(({ s, at, off }) => { const k = bkey(s.id, off), b = isBooked(k), mine = ((u0.profile && u0.profile.slots) || []).includes(s.id); return `<div class="card mini ${mine ? "mine" : ""}"><span class="tm">${local(at)}<small>${off === 0 ? "Today" : off === 1 ? "Tomorrow" : at.toLocaleDateString([], { weekday: "short" })}</small></span><span><div class="t">${s.t}${mine ? ' <span class="badge ok yt">Your time</span>' : ""}</div><div class="sub">${TT(s.tc).name} · ${s.len} min</div></span><button class="btn book ${b ? "booked" : ""}" data-a="book" data-k="${k}" data-at="${at.getTime()}" data-len="${s.len}" data-t="${s.tc}" data-n="${esc(s.t)}">${b ? ic("check", 18, 2.2) + "Booked" : "Book"}</button></div>`; }).join("")}</div>
     ${cl ? `<div class="sech"><p class="sec">Continue learning</p><button class="link" data-a="tab" data-v="library">Library</button></div><button class="mycourse" data-a="lesson" data-v="${nl.id}"><img src="${TT(cl.cover).photo}" alt=""><span class="grow"><b>${esc(cl.title)}</b><span class="sub">${esc(nl.title)} · ${nl.mins} min</span><span class="meter"><i style="width:${coursePct(u0, cl)}%"></i></span></span><span class="pctn">${ic("play", 18, 2.4)}</span></button>` : ""}`;
   }
   function creditChip(u) {
@@ -584,7 +598,7 @@
     return seg + mineHtml + `<p class="sec">Recorded courses</p>
       <div class="chips">${[["all", "All"], ["ttc", "Teacher training"], ["single", "Single subjects"]].map(([k, l]) => `<button class="chip ${fil === k ? "on" : ""}" data-a="lfil" data-v="${k}">${l}</button>`).join("")}</div>
       <div class="ccards">${list.map((c) => { const t = TT(c.cover), owned = myCourse(u, c.id), n = lessonsOf(c).length;
-        return `<button class="ccard" data-a="course" data-v="${c.id}"><span class="cimg"><img src="${t.photo}" alt=""><span class="ctag">${c.type === "ttc" ? `${c.hours} hours · teacher training` : hm2(courseMins(c))}</span></span>
+        return `<button class="ccard" data-a="course" data-v="${c.id}"><span class="cimg"><img src="${t.photo}" alt="">${forYou(u).includes(c.id) ? '<span class="fyou">For you</span>' : ""}<span class="ctag">${c.type === "ttc" ? `${c.hours} hours · teacher training` : hm2(courseMins(c))}</span></span>
           <span class="cbody"><b>${esc(c.title)}</b><span class="sub">${esc(c.sub)}</span>
           <span class="cmeta"><span class="avs">${c.teachers.slice(0, 4).map((id) => av(TT(id), "", "width:24px;height:24px")).join("")}</span>${n} lessons</span>
           <span class="cfoot">${owned ? `<span class="badge ok">${owned.cert ? "Certificate earned" : `Yours · ${coursePct(u, c)}%`}</span>` : `<b>${money(priceIn(c.basic, cur), cur)}</b>`}${c.full ? `<span class="badge mute">${ic("award", 13, 2)} Certificate available</span>` : ""}</span></span></button>`; }).join("")}</div>
@@ -722,7 +736,7 @@
     ${u.parent ? `<p class="sub">Parent: ${esc(u.parent.name)} gets a copy of bookings and receipts.</p>` : ""}
     <section class="card"><b>Receipts</b>${sales().filter((x) => x.uid === u.id).sort((a, b) => b.at - a.at).map((x) => `<div class="rev"><div class="row"><span class="grow">${x.item === "replay" ? "Replays add-on" : itemOf(x.item).name}</span><b>${money(x.amount, x.cur || "INR")}</b></div><span class="hint">${fmtDate(x.at)} · ${x.ref} · test payment</span></div>`).join("") || '<p class="sub" style="margin-top:6px">Nothing bought yet.</p>'}</section>
     <section class="card menu">${srow("me", "Edit profile", u.parent ? "Name and parent's details" : "Your name", "profile")}${row("cal", "My bookings", `${Object.keys(bookings(u)).length} booked`, 'data-a="tab" data-v="schedule"')}${srow("star", "My reviews and reports", `${mine} reviews · ${reps} reports`, "myrev")}</section>
-    <section class="card menu">${srow("bell", "Notifications", notifySum(u), "notify")}${srow("eye", "Appearance", ({ system: "System", light: "Light", dark: "Dark" })[lsGet("yz-appearance") || "system"], "appearance")}${srow("globe", "Time zone", myTz(), "tz")}${srow("shield", "Account and password", u.provider === "google" ? "Google sign-in" : "Email and password", "account")}</section>
+    <section class="card menu">${srow("leaf", "My practice", u.profile ? `${u.profile.k} a day · ${({ 2: "1–2", 4: "3–4", 6: "5–6" })[u.profile.dpw]} days a week` : "Answer 5 quick questions", "practice")}${srow("bell", "Notifications", notifySum(u), "notify")}${srow("eye", "Appearance", ({ system: "System", light: "Light", dark: "Dark" })[lsGet("yz-appearance") || "system"], "appearance")}${srow("globe", "Time zone", myTz(), "tz")}${srow("shield", "Account and password", u.provider === "google" ? "Google sign-in" : "Email and password", "account")}</section>
     <section class="card menu">${lrow("help", "Help on WhatsApp", `${HELP_WA} · in English`, WA_LINK)}${lrow("leaf", "Come to Rishikesh", "Trainings and retreats at Hariom Yoga Vidya School", "https://hariomyogavidyaschool.com/")}${srow("file", "Terms and privacy", "", "legal")}${row("play", "Replay the app tour", "", 'data-a="retour"')}</section>
     <button class="btn ghost" data-a="signout">${ic("out", 20)}Sign out</button><p class="proto">Test version · sample data</p>`;
   }
@@ -741,16 +755,18 @@
   };
   function plansView() {
     const cur = curOf(), u = me(), c = credits(u), m = monthOn(u), w = wallet(u), tab = S.ptab || "pack";
-    const KINDS = { pack: ["pack"], week: ["week"], month: ["month"] };
+    const KINDS = { pack: ["pack"], week: ["week"], month: ["month"], custom: [] };
+    if (tab === "custom") { const D = S.cD || (u.profile && u.profile.dpw >= 4 ? 6 : 3), K = S.cK || (u.profile && u.profile.k) || 1; S.cD = D; S.cK = K; S.buy = `custom:${D}:${K}`; }
     const single = perClass(plan("single"), cur), save = (x) => Math.round((1 - perClass(x, cur) / single) * 100);
     const inTab = (k) => DB.plans.list.filter((x) => shown(x) && KINDS[k].includes(x.kind)), list = inTab(tab), maxSave = (k) => Math.max(0, ...inTab(k).map(save));
     const best = list.filter((x) => x.n > 1 && x.kind !== "week").sort((a, b) => perClass(a, cur) - perClass(b, cur))[0];
-    const def = (tab === "month" && list.find((x) => x.id === "m1")) || (tab === "week" && list.find((x) => x.id === "w1")) || best || list[0];
-    if (!list.some((x) => x.id === S.buy)) S.buy = def.id;
-    const sel = plan(S.buy);
+    const recId = u.profile ? recommend(u.profile, cur).id : null;
+    const def = list.find((x) => x.id === recId) || (tab === "month" && list.find((x) => x.id === "m1")) || (tab === "week" && list.find((x) => x.id === "w1")) || best || list[0];
+    if (tab !== "custom" && !list.some((x) => x.id === S.buy)) S.buy = def.id;
+    const sel = itemOf(S.buy), rec = u.profile ? recommend(u.profile, cur).id : null;
     const card = (x) => { const on = x.id === S.buy, sv = save(x), hl = best && x.id === best.id;
       return `<button class="pcard ${on ? "on" : ""} ${hl ? "hl" : ""}" data-a="pick" data-v="${x.id}" aria-pressed="${on}">
-        <span class="ph">${x.kind === "pack" ? `<span class="coinstack">${'<img src="img/coin-s.webp" alt="">'.repeat(Math.min(3, x.n))}</span>` : ""}<b>${x.name.replace(/^(Membership|Weekly|Monthly) · /, "")}</b>${hl ? `<span class="badge hariom">${tab === "pack" ? "Best value" : "Lowest per class"}</span>` : ""}<span class="tick">${on ? ic("check", 16, 3) : ""}</span></span>
+        <span class="ph">${x.kind === "pack" ? `<span class="coinstack">${'<img src="img/coin-s.webp" alt="">'.repeat(Math.min(3, x.n))}</span>` : ""}<b>${x.name.replace(/^(Membership|Weekly|Monthly) · /, "")}</b>${x.id === rec ? '<span class="badge hariom">For you</span>' : hl ? `<span class="badge mute">${tab === "pack" ? "Best value" : "Lowest per class"}</span>` : ""}<span class="tick">${on ? ic("check", 16, 3) : ""}</span></span>
         <span class="pp"><b>${money(priceIn(x, cur), cur)}</b><span>${x.kind === "month" ? "a month" : x.kind === "year" ? "a year" : x.kind === "week" ? "for 7 days" : x.n === 1 ? "one class" : `${x.n} classes`}</span></span>
         <span class="pc">${isPeriodPlan(x) ? "as low as " : ""}${money(perClass(x, cur), cur)} a class${sv > 0 ? `<i class="save">Save ${sv}%</i>` : ""}</span>
         <span class="inc">${INCLUDED[x.kind](x).map((t) => `<span>${ic("check", 15, 2.6)}${t}</span>`).join("")}</span></button>`; };
@@ -761,13 +777,15 @@
       <div class="phead"><span class="roletag">Test mode · no real money</span><select class="cursel" data-cur aria-label="Currency">${CURS.map(([cc, sy]) => `<option value="${cc}" ${cc === cur ? "selected" : ""}>${sy} ${cc}</option>`).join("")}</select></div>
       <b class="pt">Choose your practice</b>
       <p class="sub" style="margin-top:-8px">Live classes from Rishikesh with all our teachers. Pay per class with coins, or take a weekly or monthly plan. ${m ? `Your ${memWord(m)} runs until ${fmtDate(m.to)}.` : c ? `You have ${c} coin${c === 1 ? "" : "s"}.` : !w.freeUsed ? "Your first class is free." : ""}</p>
+      ${rec && tab !== "custom" ? `<p class="hint forline">${ic("spark", 14, 2)} Recommended for you: <b>${esc(itemOf(rec).name)}</b>, from your answers.</p>` : ""}
       <div class="seg ptog" role="radiogroup">${[["pack", "Coins", ""], ["week", "Weekly", maxSave("week")], ["month", "Monthly", maxSave("month")]].map(([k, l, sv]) => `<button class="${tab === k ? "on" : ""}" data-a="ptab" data-v="${k}" role="radio" aria-checked="${tab === k}">${l}${sv ? ` <span class="savechip">−${sv}%</span>` : ""}</button>`).join("")}</div>
-      ${tab === "pack" ? '<p class="hint coinline" style="margin:-4px 2px 0"><img class="coinic" src="img/coin-s.webp" alt="">1 coin = 1 live class with any teacher. Good for now and then, Sundays and extra classes.</p>' : tab === "week" ? '<p class="hint" style="margin:-4px 2px 0">7 days. Join up to your number of classes each day, any teacher, Monday to Saturday. A busy day? Use a coin for more.</p>' : '<p class="hint" style="margin:-4px 2px 0">30 days, the lowest price per class. Join up to your number of classes each day, any teacher, Monday to Saturday.</p>'}
+      ${tab === "custom" ? "" : tab === "pack" ? '<p class="hint coinline" style="margin:-4px 2px 0"><img class="coinic" src="img/coin-s.webp" alt="">1 coin = 1 live class with any teacher. Good for now and then, Sundays and extra classes.</p>' : tab === "week" ? '<p class="hint" style="margin:-4px 2px 0">7 days. Join up to your number of classes each day, any teacher, Monday to Saturday. A busy day? Use a coin for more.</p>' : '<p class="hint" style="margin:-4px 2px 0">30 days, the lowest price per class. Join up to your number of classes each day, any teacher, Monday to Saturday.</p>'}
       ${tab === "month" ? (() => { const cr = upgradeCredit(u, plan("m1"), cur); return cr.coins ? `<div class="nudge" style="padding:10px 12px">${astha("ticket", "", "width:44px;flex:none")}<span class="grow"><b>Your coins count</b><span>Unused coins bought in the last 14 days are taken off a monthly plan.</span></span></div>` : ""; })() : ""}
-      <div class="pcards">${list.map(card).join("")}</div>
+      ${tab === "custom" ? customBuilder(cur) : `<button class="custbtn" data-a="ptab" data-v="custom"><span class="ai">${ic("spark", 22)}</span><span class="grow"><b>Customize my plan</b><span class="sub">Choose how many days and how many classes a day</span></span>${ic("chev", 18)}</button>
+      <div class="pcards">${list.map(card).join("")}</div>`}
       <p class="sec">Add-ons</p><div class="addons">${ADDONS.map(addon).join("")}</div>
       <p class="hint">Prices include all taxes and charges: you pay exactly what you see. Every class runs, even with one student. Secure payment by Razorpay.</p>
-      <div class="paybar"><span class="grow"><b>${money(priceIn(sel, cur), cur)}</b><span>${sel.name.replace(" · ", ", ")}</span></span><button class="btn" data-a="checkout" data-v="${sel.id}">Continue</button></div></div>`;
+      <div class="paybar"><span class="grow"><b>${money(priceIn(sel, cur), cur)}</b><span>${esc(sel.name.replace(" · ", ", "))}</span></span><button class="btn" data-a="checkout" data-v="${esc(S.buy)}">Continue</button></div></div>`;
   }
   // Before paying: "make it bigger" + add-ons, like Zomato / Swiggy's "complete your meal" (owner, 2026-12-06). Kept honest on purpose:
   // nothing is pre-ticked or added without a tap (India's 2023 dark-pattern guidelines ban "basket sneaking"), the way past is plain,
@@ -786,8 +804,23 @@
     if (!out.length && !adds.length) return "";
     return `${out.join("")}${adds.length ? `<p class="sec" style="margin-bottom:-4px">Complete your practice</p>${adds.join("")}` : ""}`;
   }
+  function customBuilder(cur) {
+    const D = S.cD, K = S.cK, x = customOf(`custom:${D}:${K}`), price = priceIn(x, cur), start = monthOn(me()) ? monthOn(me()).to + 60e3 : Date.now(), end = classDaysEnd(start, D);
+    // honest nudge: a fixed plan that gives at least as many classes a day for at least as many days, for less
+    const better = DB.plans.list.filter((y) => shown(y) && (y.kind === "week" || y.kind === "month") && y.perDay >= K && (y.kind === "week" ? 6 : 26) >= D && priceIn(y, cur) <= price).sort((a, b) => priceIn(a, cur) - priceIn(b, cur))[0];
+    const step = (v, act) => `<button class="stepb" data-a="${act}" data-v="${v}" aria-label="${v < 0 ? "Fewer" : "More"} days">${v < 0 ? "−" : "+"}</button>`;
+    return `<div class="cust"><button class="link" data-a="ptab" data-v="${S.ptabPrev || "pack"}">${ic("back", 14, 2)} Back to plans</button><b class="pt" style="font-size:22px">Customize my plan</b>
+      <section class="card cq"><b>How many days will you practise?</b><span class="sub">Class days in a row, Monday to Saturday</span>
+        <div class="stepper">${step(-1, "cday")}<span class="sv"><b>${D}</b> day${D === 1 ? "" : "s"}</span>${step(1, "cday")}</div>
+        <div class="chips">${[[3, "3 days"], [6, "1 week"], [12, "2 weeks"], [18, "3 weeks"], [26, "1 month"]].map(([v, l]) => `<button class="chip ${D === v ? "on" : ""}" data-a="cdayset" data-v="${v}">${l}</button>`).join("")}</div></section>
+      <section class="card cq"><b>How many classes a day?</b><div class="seg">${[1, 2, 3].map((k) => `<button class="${K === k ? "on" : ""}" data-a="cclass" data-v="${k}">${k} class${k > 1 ? "es" : ""}</button>`).join("")}</div></section>
+      <section class="card csum"><div class="row"><span class="grow"><span class="sub">Your plan</span><b class="cbig">${money(price, cur)}</b></span><span class="cnum"><b>${x.n}</b><span class="sub">classes</span></span></div>
+        <div class="crow"><span>${ic("cal", 16)} ${fmtDate(start)} to ${fmtDate(end)}</span><span>${money(price / x.n, cur)} a class</span></div>
+        <span class="inc">${[`Up to ${K} live class${K > 1 ? "es" : ""} a day, any teacher`, "Extra classes or Sundays: 1 coin each", "Prices include all taxes and charges"].map((t) => `<span>${ic("check", 15, 2.6)}${t}</span>`).join("")}</span>
+        ${better ? `<div class="better">${ic("spark", 16, 2)}<span class="grow"><b>Better deal:</b> ${esc(better.name)} is ${money(priceIn(better, cur), cur)} for ${better.kind === "week" ? "7" : "30"} days.</span><button class="chip on" data-a="pickfixed" data-v="${better.id}">Switch</button></div>` : ""}</section></div>`;
+  }
   function checkoutView() {
-    const cur = curOf(), x = itemOf(S.item), isPlan = !!plan(S.item);
+    const cur = curOf(), x = itemOf(S.item), isPlan = !!plan(S.item) || !!customOf(S.item);
     const methods = cur === "INR" ? ["UPI", "Card", "Net banking"] : ["Card", "PayPal"], meth = methods.includes(S.method) ? S.method : methods[0];
     const items = isPlan ? cartOf() : [S.item], lines = items.map((id) => ({ id, x: itemOf(id), price: priceIn(itemOf(id), cur) }));
     const cr = upgradeCredit(me(), x, cur), sub = lines.reduce((a, l) => a + l.price, 0), total = Math.round((sub - cr.amt) * 100) / 100;
@@ -813,7 +846,7 @@
   const lrow = (icn, t, s, href) => `<a class="item" href="${href}" target="_blank" rel="noopener"><span class="di">${ic(icn, 20)}</span><span><div class="t">${t}</div><div class="s">${s}</div></span><span class="chev">${ic("chev", 20)}</span></a>`;
   const srow = (icn, t, s, page) => row(icn, t, s, `data-a="set" data-v="${page}"`);
   const togRow = (k, t, s) => { const on = prefs(me())[k]; return `<div class="check"><span><b>${t}</b><div class="sub">${s}</div></span><button class="tog ${on ? "on" : ""}" data-a="pref" data-k="${k}" aria-label="${esc(t)}" aria-pressed="${on}"></button></div>`; };
-  const SET_TITLES = { appearance: "Appearance", details: "Personal details", notify: "Notifications", tz: "Time zone", account: "Account and password", away: "Take a break", rules: "Teaching guidelines", myrev: "My reviews and reports", profile: "Edit profile", legal: "Terms and privacy", users: "All users" };
+  const SET_TITLES = { practice: "My practice", appearance: "Appearance", details: "Personal details", notify: "Notifications", tz: "Time zone", account: "Account and password", away: "Take a break", rules: "Teaching guidelines", myrev: "My reviews and reports", profile: "Edit profile", legal: "Terms and privacy", users: "All users" };
   const err1 = () => (S.err ? `<p class="err" role="alert">${esc(S.err)}</p>` : "");
   function setView() {
     const u = me(), t = u.tid ? TT(u.tid) : null, f = S.f, k = S.set;
@@ -832,6 +865,7 @@
     if (k === "profile") body = `<div class="form"><label class="lbl">Your name<input class="inp" data-f="dname" value="${val("dname", u.name)}"></label>
         ${u.parent ? `<label class="lbl">Parent or guardian<input class="inp" data-f="dpname" value="${val("dpname", u.parent.name)}"></label><label class="lbl">Their email<input class="inp" data-f="dpemail" type="email" value="${val("dpemail", u.parent.email)}"></label><p class="hint" style="margin-top:-8px">They get a copy of every booking and receipt.</p>` : ""}
         ${err1()}<button class="btn" data-a="saveprofile">Save</button></div>`;
+    if (k === "practice") { const pf = u.profile; body = pf ? `<section class="card menu">${[["Goals", (pf.goals || []).map((g) => (GOALS.find((x) => x[0] === g) || [])[1]).join(", ")], ["Experience", (LEVELS.find((x) => x[0] === pf.level) || [])[1]], ["How often", (DPW.find((x) => x[0] === pf.dpw) || [])[1]], ["Classes a day", String(pf.k)], ["Class times", (pf.slots || []).map((id) => (DB.slots.find((x) => x.id === id) || {}).t).filter(Boolean).join(", ") || "Any"]].map(([a2, b2]) => `<div class="qrow" style="grid-template-columns:1fr"><span><div class="sub">${a2}</div><div class="t">${esc(b2 || "")}</div></span></div>`).join("")}</section><button class="btn" data-a="onbredo">Change my answers</button><p class="hint">Your answers pick the courses marked "For you", the plan we recommend and the class times marked in Coming up. Only you see them.</p>` : `<p class="sub">Five quick questions help us pick classes, courses and a plan for you.</p><button class="btn" data-a="onbredo">Answer now</button>`; }
     if (k === "notify") body = `<p class="sub">Choose what Yogenza tells you about, and how.</p>
       <p class="sec">Class reminders</p><section class="card" style="padding:6px 18px">${togRow("r24", "24 hours before", "A reminder the day before each booked class")}${togRow("r15", "15 minutes before", "Time to roll out your mat")}</section>
       ${u.role === "teacher" ? `<p class="sec">Your teaching</p><section class="card" style="padding:6px 18px">${togRow("nbook", "New bookings", "When a student books one of your classes")}${togRow("nrev", "New reviews", "When a student reviews your class")}${togRow("nrep", "Reports and team messages", "Always recommended")}</section>` : ""}
@@ -1273,6 +1307,7 @@
     let html;
     if (S.join && (!u || (u.role === "teacher" && (TT(u.tid)?.status === "draft" || S.js === 6)))) html = join() + (S.sheet === "google" ? googleSheet() : "");
     else if (!u) html = auth() + (S.sheet === "google" ? googleSheet() : "");
+    else if (u.role === "student" && (!u.profile || S.ob >= ONB_STEPS) && !u.onbSkip && !S.obDone) html = onbView() + popView();
     else {
       if (!S.tab || !TABSETS[u.role].some(([k]) => k === S.tab)) S.tab = HOME[u.role];
       const tabs = TABSETS[u.role], touring = !u.toured, spot = touring ? TOURS[u.role][S.tourI][0] : null;
@@ -1344,9 +1379,10 @@
     if (String(item).startsWith("course:")) { const [, cid, tier] = item.split(":"); u.courses = u.courses || {}; const m0 = u.courses[cid]; if (tier === "upgrade" && m0) m0.tier = "full"; else u.courses[cid] = { tier, done: m0 ? m0.done : [], quiz: m0 ? m0.quiz : {}, at: Date.now() }; S.afterPay = { layer: "course", cid }; }
     else if (item === "replay") u.replays = true;
     else if (x.kind === "pack") w.packs.push({ id: "k" + Date.now().toString(36), item, left: x.n, exp: x.days ? Date.now() + x.days * day : 0, per: toInr(price, cur) / x.n, at: Date.now() });
+    else if (x.kind === "custom") { const cur0 = monthOn(u), from = cur0 ? cur0.to + 60e3 : Date.now(); w.month = { id: item, perDay: x.perDay, from, to: classDaysEnd(from, x.D), per: toInr(price, cur) / x.n }; }
     else { const from = Date.now(), cur0 = monthOn(u); w.month = { id: item, perDay: x.perDay, from: cur0 ? cur0.from : from, to: (cur0 ? cur0.to : from) + (x.kind === "week" ? 7 : x.kind === "year" ? 365 : 30) * day, per: toInr(price, cur) / x.n }; }
     const pd = S.pending;
-    if (pd && plan(item)) { const got = takeSession(u, pd.k); if (got) { bookings(u)[pd.k] = { ...got, tid: pd.tid, name: pd.name }; S.pendingDone = pd.name; S.pending = null; } }
+    if (pd && (plan(item) || customOf(item))) { const got = takeSession(u, pd.k); if (got) { bookings(u)[pd.k] = { ...got, tid: pd.tid, name: pd.name }; S.pendingDone = pd.name; S.pending = null; } }
     save(); S.receipt = r; S.paying = "ok"; return r;
   }
   // Pop-up cards for moments that need attention (payment failed, booking closed...): centred card, Astha, one clear next step.
@@ -1358,6 +1394,47 @@
       <b class="pt2">${esc(p.title)}</b><p class="sub">${esc(p.text)}</p>
       ${p.act ? `<button class="btn" data-a="${p.act}" ${p.v ? `data-v="${esc(p.v)}"` : ""}>${esc(p.btn || "OK")}</button><button class="btn ghost sm" data-a="popclose">${esc(p.btn2 || "Close")}</button>` : `<button class="btn" data-a="popclose">${esc(p.btn || "OK")}</button>`}
       ${p.help ? `<a class="link" href="${WA_LINK}" target="_blank" rel="noopener">Need help? WhatsApp us</a>` : ""}</div></div>`;
+  }
+  // ---------- first-run questions (owner, 2026-12-06: like Duolingo, but few). Each answer changes something real:
+  // goals + level -> "For you" courses; days a week + classes a day -> the plan we recommend; class times -> "Your time" in Coming up.
+  const GOALS = [["flex", "Flexibility and strength"], ["calm", "Calm and less stress"], ["sleep", "Better sleep"], ["back", "Back and posture"], ["fit", "Fitness and weight"], ["spirit", "Meditation and inner growth"], ["teach", "Become a yoga teacher"]];
+  const LEVELS = [["new", "New to yoga", "Never or only a few times"], ["some", "Some practice", "On and off, or a while ago"], ["reg", "Regular", "I practise most weeks"], ["teach", "I teach yoga", "Looking to go deeper"]];
+  const DPW = [[2, "1 to 2 days a week", "Gently, around a busy life"], [4, "3 to 4 days a week", "A steady habit"], [6, "5 to 6 days a week", "Every class day"]];
+  const GOAL_COURSES = { flex: "hatha30", fit: "hatha30", calm: "meditate", sleep: "breath", back: "anatomy", spirit: "sutras", teach: "ytt200" };
+  const forYou = (u) => { const p = u && u.profile; if (!p) return []; const ids = (p.goals || []).map((g) => GOAL_COURSES[g]).filter(Boolean); if (p.level === "teach") ids.push("ytt300"); return [...new Set(ids)]; };
+  const ONB_STEPS = 5;
+  function onbView() {
+    const u = me(), i = S.ob || 0, a = (S.obA = S.obA || { goals: [], slots: [] }), slotsS = [...DB.slots].sort((x, y) => x.h - y.h);
+    const opt = (on, act, v, title, sub2) => `<button class="obopt ${on ? "on" : ""}" data-a="${act}" data-v="${v}" aria-pressed="${on}"><span class="grow"><b>${title}</b>${sub2 ? `<span class="sub">${sub2}</span>` : ""}</span><span class="rd">${on ? ic("check", 14, 3) : ""}</span></button>`;
+    const steps = [
+      ["What brings you to yoga?", "Pick up to 3.", "hello", GOALS.map(([k, l]) => opt(a.goals.includes(k), "obgoal", k, l)).join(""), a.goals.length > 0],
+      ["How much yoga have you done?", "So teachers know where you are starting.", "lotus", LEVELS.map(([k, l, d]) => opt(a.level === k, "obset", "level:" + k, l, d)).join(""), !!a.level],
+      ["How often would you like to practise?", "You can change this any time.", "calendar", DPW.map(([k, l, d]) => opt(a.dpw === k, "obset", "dpw:" + k, l, d)).join(""), !!a.dpw],
+      ["How many classes on a practice day?", "Most people start with one.", "warrior", [[1, "1 class", "About an hour"], [2, "2 classes", "Morning and evening, or two styles"], [3, "3 classes", "Go all in"]].map(([k, l, d]) => opt(a.k === k, "obset", "k:" + k, l, d)).join(""), !!a.k],
+      ["Which class times suit you?", `Shown in your time (${esc(myTz())}). Pick any.`, "diya", slotsS.map((x) => opt(a.slots.includes(x.id), "obslot", x.id, `${local(startOf(1, x.h))} · ${esc(x.t)}`, `${istLabel(x.h)} · ${esc(TT(x.tc).name)}`)).join(""), true],
+    ];
+    if (i >= ONB_STEPS) { // the result: what we recommend and why
+      const cur = curOf(), r = recommend(u.profile, cur), x = itemOf(r.id);
+      return `<div class="onb"><div class="obtop"><span class="grow"></span></div>${astha("yes", "pop", "width:150px;margin:0 auto")}
+        <b class="obq">Your practice is ready</b><p class="sub" style="text-align:center">About <b>${r.M} classes a month</b>, ${u.profile.k} a day on ${u.profile.dpw === 6 ? "every class day" : `${u.profile.dpw === 2 ? "1 to 2" : "3 to 4"} days a week`}.</p>
+        <section class="card obrec"><span class="badge hariom">Recommended for you</span><b>${esc(x.name)}</b><span class="obp">${money(priceIn(x, cur), cur)} <span class="sub">${r.times > 1 ? `× ${r.times} · ` : ""}≈ ${money(r.cost / r.M, cur)} a class</span></span><span class="sub">${r.why}</span></section>
+        <button class="btn" data-a="obdone" data-v="free">${wallet(u).freeUsed ? "Go to my classes" : "Start with my free class"}</button>
+        <button class="btn ghost" data-a="obdone" data-v="plans">See plans, or build my own</button></div>`;
+    }
+    const [q, hint, pose, body, ok] = steps[i];
+    return `<div class="onb"><div class="obtop">${i ? `<button class="ib" data-a="obback" aria-label="Back">${ic("back", 22, 2)}</button>` : "<span></span>"}<div class="obbar"><i style="width:${((i + 1) / ONB_STEPS) * 100}%"></i></div><button class="link" data-a="obskip">Skip</button></div>
+      <div class="obhead">${astha(pose, "float", "width:86px;flex:none")}<span class="grow"><b class="obq">${q}</b><span class="sub">${hint}</span></span></div>
+      <div class="obopts">${body}</div><button class="btn obnext" data-a="obnext" ${ok ? "" : "disabled"}>${i === ONB_STEPS - 1 ? "See my plan" : "Continue"}</button></div>`;
+  }
+  // cheapest way to get the classes they said they want, for a month (counts buying a pack more than once)
+  function recommend(pf, cur) {
+    const K = (pf && pf.k) || 1, dpw = (pf && pf.dpw) || 2, M = Math.max(1, Math.round(dpw * 4.33 * K)), opts = [];
+    for (const x of DB.plans.list.filter(shown)) {
+      if (x.kind === "pack") { const times = Math.ceil(M / x.n); opts.push({ id: x.id, times, cost: priceIn(x, cur) * times, why: times > 1 ? `Buy it ${times} times a month. Coins suit practice on some days.` : "Coins suit practice on some days, not every day." }); }
+      if (x.kind === "month" && x.perDay >= K && dpw >= 4) opts.push({ id: x.id, times: 1, cost: priceIn(x, cur), why: `Up to ${x.perDay} a day, Monday to Saturday, the lowest price per class.` });
+    }
+    const best = opts.sort((a, b) => a.cost - b.cost)[0];
+    return { ...best, M };
   }
   function grantAll(u, items, cur, method, refNo, test) {
     const lines = items.map((it) => grant(u, it, cur, method, refNo, test)), sumOf = (k) => Math.round(lines.reduce((a, y) => a + (y[k] || 0), 0) * 100) / 100;
@@ -1464,7 +1541,19 @@
     },
     plans: () => { S.pending = null; S.layer = "plans"; S.err = ""; S.sheet = null; },
     confirmbook: () => { const d = { ...S.bk, go: 1 }; A.book(d); if (bookings(me())[d.k]) { S.bkDone = true; const tt = document.querySelector(".toast"); if (tt) tt.hidden = true; if (S.bkIcs) URL.revokeObjectURL(S.bkIcs); S.bkIcs = URL.createObjectURL(new Blob([icsFor(d.n, new Date(Number(d.at)), Number(d.len || 60))], { type: "text/calendar" })); } else S.sheet = null; },
-    ptab: (d) => { S.ptab = d.v; },
+    ptab: (d) => { if (d.v === "custom") S.ptabPrev = S.ptab && S.ptab !== "custom" ? S.ptab : "pack"; S.ptab = d.v; },
+    cday: (d) => { S.cD = Math.min(CUSTOM.maxD, Math.max(CUSTOM.minD, (S.cD || 3) + Number(d.v))); },
+    cdayset: (d) => { S.cD = Number(d.v); },
+    cclass: (d) => { S.cK = Number(d.v); },
+    pickfixed: (d) => { const x = plan(d.v); S.ptab = x.kind; S.buy = x.id; },
+    obgoal: (d) => { const g = S.obA.goals, i = g.indexOf(d.v); if (i >= 0) g.splice(i, 1); else if (g.length < 3) g.push(d.v); else toast("Up to 3: take one off first"); },
+    obset: (d) => { const [k, v] = d.v.split(":"); S.obA[k] = k === "level" ? v : Number(v); },
+    obslot: (d) => { const g = S.obA.slots, i = g.indexOf(d.v); if (i >= 0) g.splice(i, 1); else g.push(d.v); },
+    obnext: () => { S.ob = (S.ob || 0) + 1; if (S.ob >= ONB_STEPS) { const u = me(); u.profile = { ...S.obA, at: Date.now() }; save(); } },
+    obback: () => { S.ob = Math.max(0, (S.ob || 0) - 1); },
+    obskip: () => { const u = me(); u.onbSkip = true; save(); S.ob = 0; },
+    obdone: (d) => { S.obDone = true; S.ob = 0; if (d.v === "plans") { S.layer = "plans"; S.ptab = (itemOf(recommend(me().profile, curOf()).id).kind) || "pack"; } },
+    onbredo: () => { const u = me(); S.obA = { goals: [], slots: [], ...(u.profile || {}) }; S.obA.goals = [...(S.obA.goals || [])]; S.obA.slots = [...(S.obA.slots || [])]; S.ob = 0; S.obDone = false; u.onbSkip = false; delete u.profile; S.layer = null; S.set = null; },
     lseg: (d) => { S.lseg = d.v; }, lfil: (d) => { S.lfil = d.v; },
     course: (d) => { S.cid = d.v; S.layer = "course"; S.ctier = null; S.sheet = null; const pg = document.querySelector(".page"); if (pg) pg.scrollTop = 0; },
     ctier: (d) => { S.ctier = d.v; },
@@ -1510,7 +1599,7 @@
     payfail: () => { popup("fail", "Payment failed", "No money was taken. Check your card or UPI details, or try another way to pay.", { btn: "Try again", act: "popclose", btn2: "Change payment method", help: true }); },
     popclose: (d, e) => { S.pop = null; },
     pay: () => {
-      const u = me(), items = plan(S.item) ? cartOf() : [S.item], cur = curOf();
+      const u = me(), items = plan(S.item) || customOf(S.item) ? cartOf() : [S.item], cur = curOf();
       const methods = cur === "INR" ? ["UPI", "Card", "Net banking"] : ["Card", "PayPal"], method = methods.includes(S.method) ? S.method : methods[0];
       S.err = "";
       if (S.payLive && method !== "PayPal") { razorpay(u, items, cur, method); return; }

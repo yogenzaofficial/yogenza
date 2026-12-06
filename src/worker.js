@@ -96,7 +96,13 @@ for (const [id, [b, f]] of Object.entries(COURSES)) {
   PRICES[`course:${id}:basic`] = { INR: b[0], USD: b[1] };
   if (f) { PRICES[`course:${id}:full`] = { INR: f[0], USD: f[1] }; PRICES[`course:${id}:upgrade`] = { INR: f[0] - b[0], USD: f[1] - b[1] }; }
 }
-const priceFor = (item, cur) => (cur === "INR" ? PRICES[item].INR : cur === "USD" ? PRICES[item].USD : Math.ceil(PRICES[item].USD * FX[cur]));
+// Customize my plan: "custom:D:K" = D class days (2-26) x K classes a day (1-3). Same formula as the app; never below Rs 155 / $2 a class.
+function customPrice(item) {
+  const m = /^custom:(\d+):(\d)$/.exec(item); if (!m) return null; const D = +m[1], K = +m[2]; if (D < 2 || D > 26 || K < 1 || K > 3) return null;
+  const N = D * K; return { INR: Math.ceil(Math.max(155, 399 * Math.pow(N, -0.27)) * N / 10) * 10 - 1, USD: Math.ceil(Math.max(2, 7 * Math.pow(N, -0.37)) * N) };
+}
+const priceOf = (item) => PRICES[item] || customPrice(item);
+const priceFor = (item, cur) => { const p = priceOf(item); return cur === "INR" ? p.INR : cur === "USD" ? p.USD : Math.ceil(p.USD * FX[cur]); };
 const payConfigured = (env) => !!(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET);
 const rzpAuth = (env) => "Basic " + btoa(env.RAZORPAY_KEY_ID.trim() + ":" + env.RAZORPAY_KEY_SECRET.trim());
 async function hmacHex(secret, msg) {
@@ -112,7 +118,7 @@ async function payOrder(request, env) {
   let b; try { b = await request.json(); } catch { return json({ error: "bad_request" }, 400); }
   // one order can hold the plan plus add-ons chosen at checkout (max 5, no repeats); every price is set here, never by the browser
   const items = (Array.isArray(b && b.items) ? b.items : [b && b.item]).map((x) => String(x || "")).slice(0, 5), cur = CURRENCIES.includes(b && b.cur) ? b.cur : "INR";
-  if (!items.length || items.some((x) => !PRICES[x]) || new Set(items).size !== items.length) return json({ error: "bad_item" }, 400);
+  if (!items.length || items.some((x) => !priceOf(x)) || new Set(items).size !== items.length) return json({ error: "bad_item" }, 400);
   const item = items.join(","), amount = Math.round(items.reduce((a, x) => a + priceFor(x, cur), 0) * 100); // paise / cents
   const r = await fetch("https://api.razorpay.com/v1/orders", { method: "POST", headers: { authorization: rzpAuth(env), "content-type": "application/json" },
     body: JSON.stringify({ amount, currency: cur, receipt: "yz_" + crypto.randomUUID().slice(0, 12), notes: { app: "yogenza", item } }) });
