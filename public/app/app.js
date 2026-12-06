@@ -42,6 +42,14 @@
     file: "M6 3h8l4 4v14H6z M14 3v4h4",
     upload: "M12 16V4 M7 9l5-5 5 5 M5 20h14",
     trash: "M5 7h14 M10 11v6 M14 11v6 M7 7l1 13h8l1-13 M9 7V4h6v3",
+    pause: "M8 5v14 M16 5v14",
+    vol: "M4 9.5h3.5L12 5.5v13l-4.5-4H4z M15.5 9a4 4 0 0 1 0 6 M18 6.5a7.5 7.5 0 0 1 0 11",
+    mute: "M4 9.5h3.5L12 5.5v13l-4.5-4H4z M16 9.5l5 5 M21 9.5l-5 5",
+    fs: "M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5",
+    fsx: "M9 4v5H4 M20 9h-5V4 M15 20v-5h5 M4 15h5v5",
+    rew: "M4 12a8 8 0 1 0 2.4-5.7 M4 4v4h4",
+    fwd: "M20 12a8 8 0 1 1-2.4-5.7 M20 4v4h-4",
+    gauge: "M12 20a8 8 0 1 1 8-8 M12 12l4-3",
     eye: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z",
     book: "M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z",
     lock: "M6.5 11h11v9h-11z M8.5 11V8a3.5 3.5 0 0 1 7 0v3",
@@ -277,6 +285,11 @@
     const pool = /pranayama|breath|techniques|daily/.test(k) && c.id !== "meditate" ? ["pranayama"] : /meditat|sitting|your practice|the mind/.test(k) ? ["meditation", "mind"] : /philosoph|sutra|limb|introduction/.test(k) ? ["philosophy", "mind"]
       : /advanced asana|adjust/.test(k) ? ["ashtanga", "chaturanga"] : /hatha|asana|week/.test(k) ? ["hatha", "warrior", "camel", "chaturanga"] : ["warrior", "camel", "chaturanga", "hatha"];
     return YTV[pool[l.i % pool.length]]; };
+  // Watch rule ported from hariomonlineyogaclasses.com (lib/lesson-progress.ts): a lesson is earned by WATCHING
+  // 60% of it. Only genuine playback counts: gaps over 2 s between samples (seeks, stalls) earn nothing.
+  const COMPLETE_RATIO = 0.6, MAX_DELTA = 2;
+  const watchOf = (m, lid) => ((m && m.watch) || {})[lid] || { sec: 0, pos: ((m && m.pos) || {})[lid] || 0, dur: 0 };
+  const watchPct = (m, lid) => { const w = watchOf(m, lid); return w.dur > 0 ? Math.min(100, Math.round((w.sec / w.dur) * 100)) : 0; };
   const QUIZ = [["In meditation, the spine is usually…", ["Tall and relaxed", "Bent forward", "Twisted"], 0], ["Ujjayi breath is breathed through the…", ["Nose", "Mouth", "Both, alternately"], 0], ["How many limbs does Patanjali's yoga have?", ["Eight", "Six", "Ten"], 0], ["Before teaching a new student, first ask about…", ["Injuries", "Their job", "Their music"], 0]];
   const course = (id) => LIB.find((c) => c.id === id);
   const lessonsOf = (c) => c.mods.flatMap(([m, n, mins], mi) => [...Array(n)].map((_, i) => ({ id: `${c.id}-${mi}-${i}`, mi, i, mod: m, title: i === 0 ? `${m}: introduction` : `${m} · part ${i + 1}`, mins: mins + ((i * 7) % 11) - 5, preview: mi === 0 && i === 0 })));
@@ -570,7 +583,7 @@
         <div class="wkbars">${st.wk.map((d) => `<span><i style="height:${Math.round(((st.days[d] || 0) / maxD) * 100)}%"></i><small>${"SMTWTFS"[new Date(d + "T12:00:00Z").getUTCDay()]}</small></span>`).join("")}</div></section>
       <div class="kpis"><div class="kpi"><b>${st.streak}</b><span>day learning streak</span></div><div class="kpi"><b>${st.totalH.toFixed(1)} h</b><span>watched</span></div><div class="kpi"><b>${st.lessons}</b><span>lessons done</span></div><div class="kpi"><b>${st.certs.length}</b><span>certificate${st.certs.length === 1 ? "" : "s"}</span></div></div>
       <p class="sec">Continue learning</p><div class="mylib">${st.owned.map((c) => { const pct2 = coursePct(u, c), m = myCourse(u, c.id), nl = nextLesson(u, c);
-        return `<div class="mycourse"><img src="${TT(c.cover).photo}" alt=""><button class="grow" style="text-align:left" data-a="course" data-v="${c.id}"><b>${esc(c.title)}</b><span class="sub">${m.cert ? "Certificate earned" : pct2 === 100 ? "All lessons done" : `Next: ${esc(nl.title)}`}</span><span class="meter"><i style="width:${pct2}%"></i></span></button><button class="playc" data-a="lesson" data-v="${nl.id}" aria-label="Play next lesson">${ic("play", 18, 2.4)}</button></div>`; }).join("")}</div>
+        return `<div class="mycourse"><img src="${TT(c.cover).photo}" alt=""><button class="grow" style="text-align:left" data-a="course" data-v="${c.id}"><b>${esc(c.title)}</b><span class="sub">${m.cert ? "Certificate earned" : pct2 === 100 ? "All lessons done" : `Next: ${esc(nl.title)}`}</span><span class="meter"><i style="width:${pct2}%"></i></span><span class="hint">${m.done.length} of ${lessonsOf(c).length} lessons completed</span></button><button class="btn sm rsr ${pct2 === 100 ? "ghost" : ""}" data-a="lesson" data-v="${nl.id}">${ic(pct2 === 100 ? "rew" : "play", 15, 2.4)}${pct2 === 100 ? "Review" : m.done.length || Object.keys(m.watch || {}).length ? "Resume" : "Start"}</button></div>`; }).join("")}</div>
       ${st.certs.length ? `<p class="sec">Certificates</p><div class="mylib">${st.certs.map((c) => `<button class="certbtn" data-a="showcert" data-v="${c.id}">${astha("yes", "", "width:54px;flex:none")}<span class="grow"><b>${esc(c.title)}</b><span class="sub">No. ${myCourse(u, c.id).cert.no}</span></span>${ic("chev", 18)}</button>`).join("")}</div>` : ""}
       <p class="sec">Your notes</p>${(() => { const notes = st.owned.flatMap((c) => Object.entries(myCourse(u, c.id).notes || {}).map(([lid, t]) => ({ c, l: lessonsOf(c).find((x) => x.id === lid), t }))).filter((x) => x.l && x.t.trim()); return notes.length ? `<section class="card menu">${notes.slice(0, 6).map((x) => `<button class="qrow" style="grid-template-columns:1fr auto" data-a="lesson" data-v="${x.l.id}"><span><div class="t">${esc(x.l.title)}</div><div class="sub">${esc(x.t.slice(0, 90))}</div></span>${ic("chev", 18)}</button>`).join("")}</section>` : '<p class="hint" style="margin:0 2px">Notes you write under a lesson show up here.</p>'; })()}
       <p class="proto">Demo lessons use the school's YouTube lectures</p>`;
@@ -586,7 +599,7 @@
       return `<details class="mod" ${mi === (m ? nl.mi : 0) ? "open" : ""}><summary><span class="grow"><b>${mi + 1}. ${esc(name)}</b><span class="sub">${lm.length} lessons · ${hm2(lm.reduce((a, l) => a + l.mins, 0))}${m ? ` · ${dn} done` : ""}</span></span>${ic("chev", 18)}</summary>
         ${lm.map((l) => { const ok = m || l.preview, d = m && m.done.includes(l.id); return `<button class="lrow ${ok ? "" : "locked"}" ${ok ? `data-a="lesson" data-v="${l.id}"` : 'data-a="toast" data-m="Buy the course to open every lesson"'}><span class="lst ${d ? "done" : ""}">${d ? ic("check", 14, 3) : ok ? ic("play", 13, 2.4) : ic("lock", 14, 2)}</span><span class="grow">${esc(l.title)}${l.preview && !m ? ' <span class="badge ok">Free preview</span>' : ""}</span><span class="sub">${l.mins} min</span></button>`; }).join("")}
         ${m && m.tier === "full" ? `<button class="lrow" data-a="quiz" data-v="${mi}"><span class="lst ${m.quiz[mi] ? "done" : ""}">${m.quiz[mi] ? ic("check", 14, 3) : ic("award", 14, 2)}</span><span class="grow">Module quiz</span><span class="sub">${m.quiz[mi] ? "Passed" : "1 question"}</span></button>` : ""}</details>`; }).join("");
-    const bar = m ? `<div class="paybar"><span class="grow"><b style="font-size:16px">${pct === 100 ? "All lessons done" : "Up next"}</b><span>${pct === 100 ? "Start again from lesson 1" : esc(nl.title)}</span></span><button class="btn" data-a="lesson" data-v="${nl.id}">${pct === 100 ? "Watch again" : m.done.length ? "Continue" : "Start"}</button></div>`
+    const bar = m ? `<div class="paybar"><span class="grow"><b style="font-size:16px">${pct === 100 ? "All lessons done" : "Up next"}</b><span>${pct === 100 ? "Start again from lesson 1" : esc(nl.title)}</span></span><button class="btn" data-a="lesson" data-v="${nl.id}">${pct === 100 ? "Review" : m.done.length ? "Resume" : "Start"}</button></div>`
       : `<div class="paybar"><span class="grow"><b>${money(priceIn(tier === "full" ? c.full : c.basic, cur), cur)}</b><span>${tier === "full" ? "Course + certificate" : "Course only"}</span></span><button class="btn" data-a="checkout" data-v="course:${c.id}:${tier}">Buy course</button></div>`;
     return `<div class="full page course"><button class="x" data-a="close" aria-label="Close">${ic("x", 24, 2)}</button>
       <div class="chero"><img src="${t.photo}" alt=""><span class="ctag">${c.type === "ttc" ? `${c.hours} hours · teacher training` : "Single subject"}</span></div>
@@ -613,24 +626,45 @@
   // ---------- lesson player
   function lessonPage() {
     const [cid] = S.lid.split("-"), c = course(cid), u = me(), m = myCourse(u, c.id), ls = lessonsOf(c), k = ls.findIndex((l) => l.id === S.lid), l = ls[k], t = TT(c.teachers[l.mi % c.teachers.length] || c.cover), done = m && m.done.includes(l.id);
-    const prev = ls[k - 1], next = ls[k + 1], endOfMod = !next || next.mi !== l.mi, quizDue = m && m.tier === "full" && endOfMod && !m.quiz[l.mi];
-    const wm = esc(u.email);
-    return `<div class="full page lesson ${S.vfull ? "vfullon" : ""}"><button class="back2" data-a="course" data-v="${c.id}">${ic("back", 20, 2)}<span>${esc(c.title)}</span></button>
-      <div class="vplayer" oncontextmenu="return false">
+    const next = ls[k + 1], endOfMod = !next || next.mi !== l.mi, quizDue = m && m.tier === "full" && endOfMod && !m.quiz[l.mi];
+    const playable = (x) => !!m || x.preview, w = watchOf(m, l.id), lp = watchPct(m, l.id), pct = m ? coursePct(u, c) : 0;
+    const st = YP.lid === l.id ? YP : { playing: false, buffering: false, err: false, cur: w.pos || 0, dur: w.dur || 0, buf: 0 };
+    const vcls = ["vplayer", st.playing ? "playing" : "", st.buffering ? "buffering" : "", st.err ? "err" : "", YP.hide && st.playing ? "hidectl" : "", YP.menu ? "menuopen" : "", S.vfull ? "vfixed" : ""].join(" ");
+    const pr = st.dur ? (st.cur / st.dur) * 100 : 0;
+    const player = `<div class="${vcls}" data-vp tabindex="0" oncontextmenu="return false">
         <div class="ytbox" data-keep="${l.id}" data-vid="${videoFor(c, l)}"></div>
-        <button class="vshield" data-a="vplay" aria-label="Play or pause"></button>
-        <span class="wmark" aria-hidden="true">${wm}<br>${new Date().toLocaleDateString()}</span>
-        <div class="vbar"><button data-a="vback" aria-label="Back 10 seconds">−10</button><button class="vpp" data-a="vplay" aria-label="Play">${ic("play", 18, 2.4)}</button><button data-a="vfwd" aria-label="Forward 10 seconds">+10</button>
-          <input class="vseek" type="range" min="0" max="1000" value="0" data-seek aria-label="Seek"><span class="vtime">0:00</span><button data-a="vspeed" class="vsp">1×</button><button data-a="vfull" aria-label="Full screen">${ic(S.vfull ? "x" : "eye", 16, 2.2)}</button></div>
-      </div>
-      <span class="roletag">${esc(l.mod)} · lesson ${k + 1} of ${ls.length}</span><b class="pt" style="font-size:22px">${esc(l.title)}</b>
-      <p class="sub">With ${esc(t.name)}. ${m ? "The lesson is marked complete by itself when you have watched nearly all of it." : ""}</p>
-      ${m ? `<button class="btn ${done ? "ghost" : "sage"}" data-a="ldone" data-v="${l.id}">${done ? `${ic("check", 18, 2.4)}Completed` : "Mark as complete"}</button>` : `<section class="nudge">${astha("ticket", "", "width:54px;flex:none")}<span class="grow"><b>Enjoy this free preview</b><span>Buy the course to open all ${ls.length} lessons.</span></span><button class="chip on" data-a="course" data-v="${c.id}">See options</button></section>`}
-      ${quizDue && done ? `<button class="btn" data-a="quiz" data-v="${l.mi}">Take the module quiz</button>` : ""}
-      ${m ? `<div class="acts"><button class="btn ghost sm" ${prev ? `data-a="lesson" data-v="${prev.id}"` : "disabled"}>${ic("back", 18, 2)}Previous</button><button class="btn ghost sm" ${next ? `data-a="lesson" data-v="${next.id}"` : "disabled"}>Next${ic("chev", 18, 2)}</button></div>
-      <section class="card form"><b>My notes</b><textarea class="inp area" data-f="note" placeholder="Write what you want to remember from this lesson…" style="min-height:90px">${esc(S.f.note ?? (m.notes || {})[l.id] ?? "")}</textarea><button class="btn ghost sm" data-a="savenote" data-v="${l.id}">Save note</button></section>
-      <section class="card menu">${[["file", "Lesson handout (PDF)", "Sequence, key points and references"], ["help", "Ask the teacher", "Questions go to the course teachers"]].map(([i, tt, ss]) => row(i, tt, ss, `data-a="toast" data-m="Comes with the real lessons"`)).join("")}</section>` : ""}
-      <p class="proto">Demo video from the school's YouTube channel</p></div>`;
+        <div class="vtap" data-vtap></div>
+        <div class="vtitle">${esc(l.title)}</div>
+        <button class="vbig" data-a="vplay" aria-label="Play"><span>${ic("play", 30, 2.2)}</span></button>
+        <div class="vspin" aria-hidden="true"></div>
+        <div class="verr"><b>This video couldn't be loaded.</b><button class="btn sm" data-a="vretry">Retry</button></div>
+        <span class="wmark" aria-hidden="true">${esc(u.email)}<br>${new Date().toLocaleDateString()}</span>
+        <div class="vctl">
+          <div class="vscrub" data-scrub role="slider" aria-label="Seek" tabindex="0"><div class="vtrack"><i class="vbuf" style="width:${(st.buf || 0) * 100}%"></i><i class="vplayed" style="width:${pr}%"><b></b></i></div><span class="vtip"></span></div>
+          <div class="vrow"><button data-a="vplay" class="vpp" aria-label="${st.playing ? "Pause" : "Play"}">${ic(st.playing ? "pause" : "play", 20, 2.4)}</button>
+            <button data-a="vback" aria-label="Back 10 seconds">${ic("rew", 18, 2)}</button><button data-a="vfwd" aria-label="Forward 10 seconds">${ic("fwd", 18, 2)}</button>
+            <button data-a="vmute" class="vmuteb" aria-label="${YP.muted ? "Unmute" : "Mute"}">${ic(YP.muted ? "mute" : "vol", 19, 2)}</button>
+            <span class="vtime">${fmtT(st.cur)} / ${fmtT(st.dur)}</span><span class="grow"></span>
+            <button data-a="vmenu" class="vsp" aria-label="Playback speed">${ic("gauge", 16, 2)}${YP.speed}x</button>
+            <button data-a="vfull" aria-label="Full screen">${ic(S.vfull || YP.fs ? "fsx" : "fs", 18, 2)}</button></div>
+        </div>
+        <div class="vmenu" role="menu">${[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((r) => `<button role="menuitemradio" aria-checked="${YP.speed === r}" data-a="vrate" data-v="${r}" class="${YP.speed === r ? "on" : ""}">${r === 1 ? "Normal" : `${r}x`}</button>`).join("")}</div>
+      </div>`;
+    const info = `<section class="card linfo"><div class="row" style="align-items:flex-start;gap:12px"><span class="grow"><b class="lt">${esc(l.title)}</b><span class="sub">${esc(c.title)} · ${esc(t.name)}</span></span>
+        ${m ? (done ? `<span class="badge ok">${ic("check", 13, 3)} Completed</span>` : "") : ""}</div>
+        ${m && !done ? (w.dur ? `<div class="lprog"><div class="meter"><i style="width:${lp}%"></i></div><b>${lp}%</b></div><span class="hint">Watch ${Math.round(COMPLETE_RATIO * 100)}% to complete this lesson</span>` : `<button class="btn sm sage" data-a="ldone" data-v="${l.id}">Mark as complete</button>`) : ""}
+        <p class="sub">Practise along with ${esc(t.name.replace(/^Yogi(ni)? /, ""))}. ${esc(l.mod)}, lesson ${k + 1} of ${ls.length}.</p>
+        ${quizDue && done ? `<button class="btn" data-a="quiz" data-v="${l.mi}">Take the module quiz</button>` : ""}</section>`;
+    const content = `<section class="card ccontent"><b>Course content</b>${m ? `<div class="lprog"><div class="meter"><i style="width:${pct}%"></i></div><b>${pct}%</b></div><span class="hint">${m.done.length} of ${ls.length} lessons completed</span>` : ""}
+        <div class="cmods">${c.mods.map(([name], mi) => { const lm = ls.filter((x) => x.mi === mi);
+          return `<details class="cmod" ${mi === l.mi ? "open" : ""}><summary><b>${mi + 1}. ${esc(name)}</b>${ic("chev", 16)}</summary>${lm.map((x) => { const cur = x.id === l.id, d = m && m.done.includes(x.id), ok = playable(x), wp = m && !d ? watchPct(m, x.id) : 0, du = watchOf(m, x.id).dur;
+            return `<button class="clrow ${cur ? "cur" : ""} ${ok ? "" : "locked"}" ${ok ? `data-a="lesson" data-v="${x.id}"` : "disabled"}><span class="ci">${d ? ic("check", 14, 3) : !ok ? ic("lock", 13, 2) : cur ? ic("play", 13, 2.4) : ""}</span><span class="grow">${esc(x.title)}${wp > 0 ? `<i class="cbar"><i style="width:${wp}%"></i></i>` : ""}</span><span class="sub">${du ? fmtT(du) : `${x.mins} min`}</span></button>`; }).join("")}</details>`; }).join("")}</div></section>`;
+    return `<div class="full page lesson study"><button class="back2" data-a="course" data-v="${c.id}">${ic("back", 20, 2)}<span>${esc(c.title)}</span></button>
+      ${!m ? `<div class="nudge" style="padding:10px 12px"><span class="grow"><b>You're watching a free preview</b><span>Buy the course to open all ${ls.length} lessons.</span></span><button class="chip on" data-a="course" data-v="${c.id}">Enroll</button></div>` : ""}
+      <div class="studygrid"><div class="studymain">${player}${info}</div>
+        ${m ? `<section class="card form studynotes"><b>My notes</b><textarea class="inp area" data-f="note" placeholder="Write what you want to remember from this lesson…" style="min-height:80px">${esc(S.f.note ?? (m.notes || {})[l.id] ?? "")}</textarea><button class="btn ghost sm" data-a="savenote" data-v="${l.id}">Save note</button></section>` : ""}
+      <aside class="studyside">${content}</aside></div>
+      <p class="proto">Demo video from the school's YouTube channel · player and study area follow hariomonlineyogaclasses.com</p></div>`;
   }
   const quizSheet = () => { const mi = Number(S.qmod), [q, opts] = QUIZ[mi % QUIZ.length]; return `<div class="scrim" data-a="closesheet"><div class="sheet" data-stop><div class="grab"></div><span class="roletag">Module ${mi + 1} quiz</span><b style="font-size:19px">${esc(q)}</b>
     ${opts.map((o, i) => `<button class="opt ${S.qans === i ? "on" : ""}" data-a="qans" data-v="${i}"><span>${esc(o)}</span><span class="rd"></span></button>`).join("")}${S.err ? `<div class="oops">${astha("oops", "pop", "width:64px;flex:none")}<p class="err">${esc(S.err)}</p></div>` : ""}<button class="btn" data-a="qsend">Check answer</button><p class="proto">Sample question</p></div></div>`; };
@@ -1093,34 +1127,84 @@
     morphKids(a, b);
     if (tag === "SELECT") { const o = [...b.options].findIndex((x) => x.hasAttribute("selected")); if (o >= 0 && a.selectedIndex !== o) a.selectedIndex = o; }
   }
-  // ===================================================================== lesson player (demo: YouTube IFrame API, no YouTube controls shown)
-  const YP = { p: null, lid: null, timer: null, speed: 1, lastSave: 0 };
+  // ===================================================================== lesson player
+  // Ported from hariomonlineyogaclasses.com components/ui/VideoPlayer.tsx: big play button, buffering spinner,
+  // error + retry, auto-hiding controls, scrub with buffered bar and time tip, volume, speed menu 0.5-2x,
+  // full screen, keyboard shortcuts, tap to reveal, play next on end; genuine-watch tracking from CoursePlayer.tsx.
+  // DEMO source = the school's YouTube lectures through the IFrame API; the real build drives a <video> with
+  // encrypted HLS from our own storage through the same controls.
+  const YP = { p: null, lid: null, timer: null, speed: 1, muted: false, playing: false, buffering: false, err: false, cur: 0, dur: 0, buf: 0, last: 0, hide: false, hideT: null, menu: false, fs: false, autoplay: false, lastSave: 0 };
   const ytLib = () => window.YT && window.YT.Player ? Promise.resolve() : new Promise((res) => { if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) { const sc = document.createElement("script"); sc.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(sc); } const t = setInterval(() => { if (window.YT && window.YT.Player) { clearInterval(t); res(); } }, 150); });
-  const fmtT = (s) => { s = Math.max(0, Math.floor(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+  const fmtT = (s) => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60); return h ? `${h}:${String(mm).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` : `${mm}:${String(s % 60).padStart(2, "0")}`; };
+  const vp = () => document.querySelector("[data-vp]");
+  function vpState() { // reflect YP into the DOM without a full re-render (render() writes the same classes)
+    const el = vp(); if (!el) return;
+    el.classList.toggle("playing", YP.playing); el.classList.toggle("buffering", YP.buffering); el.classList.toggle("err", YP.err); el.classList.toggle("hidectl", YP.hide && YP.playing); el.classList.toggle("menuopen", YP.menu);
+    const pp = el.querySelector(".vpp"); if (pp) { pp.innerHTML = ic(YP.playing ? "pause" : "play", 20, 2.4); pp.setAttribute("aria-label", YP.playing ? "Pause" : "Play"); }
+    const tm = el.querySelector(".vtime"); if (tm) tm.textContent = `${fmtT(YP.cur)} / ${fmtT(YP.dur)}`;
+    if (!YP.scrubbing) { const pl = el.querySelector(".vplayed"); if (pl) pl.style.width = `${YP.dur ? (YP.cur / YP.dur) * 100 : 0}%`; }
+    const bf = el.querySelector(".vbuf"); if (bf) bf.style.width = `${YP.buf * 100}%`;
+  }
+  function showCtl() { YP.hide = false; vpState(); clearTimeout(YP.hideT); YP.hideT = setTimeout(() => { if (YP.playing && !YP.menu && !YP.scrubbing) { YP.hide = true; vpState(); } }, 2800); }
+  function flushWatch() { if (YP.lid) save(); }
   function playerSync() {
     const box = document.querySelector(".ytbox[data-keep]");
-    if (!box) { if (YP.p) { try { YP.p.destroy(); } catch {} YP.p = null; YP.lid = null; clearInterval(YP.timer); } return; }
+    if (!box) { if (YP.p) { flushWatch(); try { YP.p.destroy(); } catch {} YP.p = null; YP.lid = null; clearInterval(YP.timer); YP.playing = false; } return; }
     if (YP.lid === box.dataset.keep && box.firstChild) return;
-    if (YP.p) { try { YP.p.destroy(); } catch {} YP.p = null; clearInterval(YP.timer); }
-    YP.lid = box.dataset.keep; const lid = YP.lid, [cid] = lid.split("-"), m = myCourse(me(), cid), start = Math.floor(((m && m.pos) || {})[lid] || 0);
-    box.innerHTML = '<div id="ytp"></div>';
+    if (YP.p) { flushWatch(); try { YP.p.destroy(); } catch {} YP.p = null; clearInterval(YP.timer); }
+    YP.lid = box.dataset.keep; YP.playing = false; YP.err = false; YP.buffering = true; YP.menu = false; YP.hide = false;
+    const lid = YP.lid, [cid] = lid.split("-"), m = myCourse(me(), cid), w = watchOf(m, lid);
+    const start = w.dur && w.pos > w.dur - 5 ? 0 : Math.floor(w.pos || 0); // finished last time: start again
+    YP.cur = start; YP.dur = w.dur || 0; YP.last = start; YP.buf = 0;
+    box.innerHTML = '<div id="ytp"></div>'; vpState();
     ytLib().then(() => { if (YP.lid !== lid) return;
-      YP.p = new YT.Player("ytp", { host: "https://www.youtube-nocookie.com", videoId: box.dataset.vid, playerVars: { controls: 0, disablekb: 1, fs: 0, rel: 0, iv_load_policy: 3, modestbranding: 1, playsinline: 1, start },
-        events: { onReady: () => { try { YP.p.setPlaybackRate(YP.speed); } catch {} }, onStateChange: (e) => { const pp = document.querySelector(".vpp"); if (pp) pp.innerHTML = ic(e.data === 1 ? "x" : "play", 18, 2.4).replace(P.x, "M8 5v14 M16 5v14"); } } });
-      clearInterval(YP.timer); YP.timer = setInterval(tick, 1000); });
+      YP.p = new YT.Player("ytp", { host: "https://www.youtube-nocookie.com", videoId: box.dataset.vid, playerVars: { controls: 0, disablekb: 1, fs: 0, rel: 0, iv_load_policy: 3, modestbranding: 1, playsinline: 1, cc_load_policy: 0, start, autoplay: YP.autoplay ? 1 : 0 },
+        events: {
+          onReady: () => { YP.buffering = false; try { YP.p.setPlaybackRate(YP.speed); if (YP.muted) YP.p.mute(); YP.dur = YP.p.getDuration() || YP.dur; } catch {} YP.autoplay = false;
+            const m2 = myCourse(me(), cid); if (m2 && YP.dur) { m2.watch = m2.watch || {}; const w2 = (m2.watch[lid] = m2.watch[lid] || { sec: 0, pos: start, dur: 0 }); if (!w2.dur) { w2.dur = YP.dur; save(); render(); return; } } vpState(); },
+          onError: () => { YP.err = true; YP.buffering = false; YP.playing = false; vpState(); },
+          onStateChange: (e) => { YP.playing = e.data === 1; YP.buffering = e.data === 3; if (e.data === 1) showCtl(); else { YP.hide = false; } vpState(); if (e.data === 0) onEnded(); },
+        } });
+      clearInterval(YP.timer); YP.timer = setInterval(tick, 250); });
   }
   function tick() {
-    if (!YP.p || !YP.p.getDuration) return; let cur = 0, dur = 0, st = -1; try { cur = YP.p.getCurrentTime(); dur = YP.p.getDuration(); st = YP.p.getPlayerState(); } catch { return; }
-    const seek = document.querySelector(".vseek"), tm = document.querySelector(".vtime");
-    if (seek && dur && document.activeElement !== seek) seek.value = Math.round((cur / dur) * 1000); if (tm) tm.textContent = `${fmtT(cur)} / ${fmtT(dur)}`;
-    if (st !== 1) return; // only time actually spent playing counts
-    const u = me(); if (!u) return; const [cid] = YP.lid.split("-"), m = myCourse(u, cid);
-    const L = (u.learn = u.learn || { days: {}, goal: 120 }), d = isoDay(Date.now()); L.days[d] = (L.days[d] || 0) + YP.speed;
-    if (m) { m.pos = m.pos || {}; m.pos[YP.lid] = cur; if (dur > 30 && cur / dur > 0.9 && !m.done.includes(YP.lid)) { m.done.push(YP.lid); save(); toast("Lesson complete"); render(); return; } }
-    if (Date.now() - YP.lastSave > 5000) { YP.lastSave = Date.now(); save(); }
+    if (!YP.p || !YP.p.getCurrentTime) return; let cur = 0, dur = 0;
+    try { cur = YP.p.getCurrentTime(); dur = YP.p.getDuration(); YP.buf = YP.p.getVideoLoadedFraction() || 0; } catch { return; }
+    const delta = cur - YP.last; YP.last = cur; YP.cur = cur; if (dur) YP.dur = dur; vpState();
+    const u = me(); if (!u || !YP.playing || YP.scrubbing) return;
+    if (!(delta > 0 && delta <= MAX_DELTA)) return; // a seek, a stall or a throttled tab: not watched
+    const L = (u.learn = u.learn || { days: {}, goal: 120 }), d = isoDay(Date.now()); L.days[d] = (L.days[d] || 0) + delta / (YP.speed || 1);
+    const [cid] = YP.lid.split("-"), m = myCourse(u, cid); if (!m) return; // previews record nothing
+    m.watch = m.watch || {}; const w = (m.watch[YP.lid] = m.watch[YP.lid] || { sec: 0, pos: 0, dur: 0 });
+    w.dur = dur || w.dur; w.pos = cur; w.sec = Math.min(w.dur || Infinity, w.sec + delta);
+    const bar = document.querySelector(".linfo .lprog i"), num = document.querySelector(".linfo .lprog b"), p2 = watchPct(m, YP.lid); if (bar) bar.style.width = `${p2}%`; if (num) num.textContent = `${p2}%`;
+    if (w.dur > 0 && w.sec / w.dur >= COMPLETE_RATIO && !m.done.includes(YP.lid)) { m.done.push(YP.lid); save(); toast("Lesson complete ✓"); render(); maybeReview(cid); return; }
+    if (Date.now() - YP.lastSave > 15000) { YP.lastSave = Date.now(); save(); } // heartbeat, as on the old site
   }
-  document.addEventListener("input", (e) => { if (!e.target.matches("[data-seek]") || !YP.p) return; try { YP.p.seekTo((e.target.value / 1000) * YP.p.getDuration(), true); } catch {} });
-  // anti-download: no right-click / long-press menu on the player, no drag, no picture-in-picture
+  function onEnded() { flushWatch(); const [cid] = YP.lid.split("-"), c = course(cid), m = myCourse(me(), cid), ls = lessonsOf(c), k = ls.findIndex((l) => l.id === YP.lid), nx = ls.slice(k + 1).find((x) => m || x.preview);
+    if (nx && S.layer === "lesson") { YP.autoplay = true; S.lid = nx.id; S.f.note = undefined; render(); toast(`Up next: ${nx.title}`); } }
+  function maybeReview(cid) { const u = me(), c = course(cid), m = myCourse(u, cid); if (m && coursePct(u, c) >= 50 && !m.reviewed && !m.revDismissed && !S.sheet) { S.rcid = cid; S.f.cstars = 0; S.f.ctext = ""; S.sheet = "creview"; render(); } }
+  const creviewSheet = () => { const c = course(S.rcid), f = S.f; return `<div class="scrim" data-a="closesheet"><div class="sheet" data-stop style="text-align:center"><div class="grab"></div>${astha("heart", "pop", "width:96px;margin:0 auto")}<b style="font-size:19px">Halfway there! How is ${esc(c.title)} so far?</b>
+    <div class="rate">${[1, 2, 3, 4, 5].map((i) => `<button class="${(f.cstars || 0) >= i ? "on" : ""}" data-a="cstar" data-v="${i}" aria-label="${i} stars">${star(true, 32)}</button>`).join("")}</div>
+    <textarea class="inp area" data-f="ctext" placeholder="What do you like? What could be better? (optional)" style="min-height:70px">${esc(f.ctext || "")}</textarea>${err1()}<button class="btn" data-a="creview">Send review</button><button class="link" data-a="crlater">Maybe later</button></div></div>`; };
+  // scrub bar: drag anywhere on it, with a time tip (pointer events, like the old site)
+  const ratioAt = (e, el) => { const r = el.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); };
+  document.addEventListener("pointerdown", (e) => { const sc = e.target.closest("[data-scrub]"); if (!sc || !YP.p || !YP.dur) return; e.preventDefault(); sc.setPointerCapture(e.pointerId); YP.scrubbing = true; scrubTo(e, sc); });
+  document.addEventListener("pointermove", (e) => { const sc = e.target.closest("[data-scrub]"); if (sc && YP.dur) { const r = ratioAt(e, sc), tip = sc.querySelector(".vtip"); if (tip) { tip.textContent = fmtT(r * YP.dur); tip.style.left = `${r * 100}%`; tip.style.opacity = 1; } if (YP.scrubbing) scrubTo(e, sc); } if (e.target.closest("[data-vp]")) showCtl(); });
+  document.addEventListener("pointerup", (e) => { if (!YP.scrubbing) return; YP.scrubbing = false; const sc = document.querySelector("[data-scrub]"); if (sc) { const r = ratioAt(e, sc); try { YP.p.seekTo(r * YP.dur, true); } catch {} YP.last = r * YP.dur; const tip = sc.querySelector(".vtip"); if (tip) tip.style.opacity = 0; } showCtl(); });
+  function scrubTo(e, sc) { const r = ratioAt(e, sc), pl = sc.querySelector(".vplayed"); if (pl) pl.style.width = `${r * 100}%`; const tm = document.querySelector(".vtime"); if (tm) tm.textContent = `${fmtT(r * YP.dur)} / ${fmtT(YP.dur)}`; }
+  // tap: first tap shows the controls, the next one plays or pauses; double tap = full screen
+  let lastTap = 0;
+  document.addEventListener("click", (e) => { if (!e.target.closest("[data-vtap]")) return; const now = Date.now(); if (now - lastTap < 300) { A.vfull(); render(); lastTap = 0; return; } lastTap = now; if (YP.hide && YP.playing) { showCtl(); return; } A.vplay(); });
+  // keyboard shortcuts while a lesson is open (space/k, j/l, arrows, f, m) — not while typing
+  document.addEventListener("keydown", (e) => { if (S.layer !== "lesson" || !YP.p || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const k = e.key;
+    if (k === " " || k === "k") { e.preventDefault(); A.vplay(); } else if (k === "j" || k === "ArrowLeft") { e.preventDefault(); A.vback(); } else if (k === "l" || k === "ArrowRight") { e.preventDefault(); A.vfwd(); }
+    else if (k === "ArrowUp" || k === "ArrowDown") { e.preventDefault(); try { YP.p.setVolume(Math.max(0, Math.min(100, YP.p.getVolume() + (k === "ArrowUp" ? 5 : -5)))); } catch {} } else if (k === "f") { A.vfull(); render(); } else if (k === "m") { A.vmute(); render(); } else return; showCtl(); });
+  document.addEventListener("fullscreenchange", () => { YP.fs = !!document.fullscreenElement; render(); });
+  document.addEventListener("webkitfullscreenchange", () => { YP.fs = !!document.webkitFullscreenElement; render(); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushWatch(); }); // don't lose the tail of a session
+  document.addEventListener("pointerdown", (e) => { if (YP.menu && !e.target.closest(".vmenu") && !e.target.closest("[data-a=vmenu]")) { YP.menu = false; vpState(); } });
+  // anti-download: no right-click / long-press menu on the player, no drag
   document.addEventListener("contextmenu", (e) => { if (e.target.closest(".vplayer")) e.preventDefault(); });
   document.addEventListener("dragstart", (e) => { if (e.target.closest(".vplayer")) e.preventDefault(); });
   function render() {
@@ -1134,7 +1218,7 @@
       const tabs = TABSETS[u.role], touring = !u.toured, spot = touring ? TOURS[u.role][S.tourI][0] : null;
       const views = { today, schedule, library, progress, me: meS, thome, tclasses, treviews, tearn, tprofile, aover, ateachers, areports, amoney, ateam };
       const layers = { course: coursePage, lesson: lessonPage, cert: certView, wait, room, done, player, tprof, app: appView, tadmin: tadminView, report: reportView, plans: plansView, checkout: checkoutView, teach: teachRoom, set: setView };
-      const sheets = { report: reportSheet, newclass: newClassSheet, addteacher: addTeacherSheet, code: codeSheet, reply: replySheet, invite: inviteSheet, bookc: bookSheet, quiz: quizSheet };
+      const sheets = { report: reportSheet, newclass: newClassSheet, addteacher: addTeacherSheet, code: codeSheet, reply: replySheet, invite: inviteSheet, bookc: bookSheet, quiz: quizSheet, creview: creviewSheet };
       const bell = u.role === "student" ? creditChip(u) + (S.tab === "today" ? `<button class="ib" data-a="set" data-v="notify" aria-label="Notifications">${ic("bell", 24)}<span class="pip"></span></button>` : "") : `<span class="roletag">${u.role}</span>`;
       html = `<header class="bar"><h1>${TITLES[S.tab]}</h1>${bell}</header><main id="main"><div class="screen">${views[S.tab]()}</div></main>
         <nav class="tabs ${touring ? "touring" : ""}" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(([k, l, i]) => `<button class="tab ${i ? "" : "center"} ${S.tab === k ? "on" : ""} ${spot === k ? "spot" : ""}" data-a="tab" data-v="${k}"><span class="pi">${i ? ic(i, 24) : octo()}</span><span>${l}</span></button>`).join("")}</nav>
@@ -1309,11 +1393,18 @@
     course: (d) => { S.cid = d.v; S.layer = "course"; S.ctier = null; S.sheet = null; const pg = document.querySelector(".page"); if (pg) pg.scrollTop = 0; },
     ctier: (d) => { S.ctier = d.v; },
     lesson: (d) => { S.lid = d.v; S.layer = "lesson"; S.sheet = null; S.f.note = undefined; const pg = document.querySelector(".page"); if (pg) pg.scrollTop = 0; },
-    vplay: () => { if (!YP.p) return "noredraw"; try { YP.p.getPlayerState() === 1 ? YP.p.pauseVideo() : YP.p.playVideo(); } catch {} return "noredraw"; },
-    vback: () => { try { YP.p.seekTo(Math.max(0, YP.p.getCurrentTime() - 10), true); } catch {} return "noredraw"; },
-    vfwd: () => { try { YP.p.seekTo(YP.p.getCurrentTime() + 10, true); } catch {} return "noredraw"; },
-    vspeed: (d) => { const sp = [1, 1.25, 1.5, 0.75], i = (sp.indexOf(YP.speed) + 1) % sp.length; YP.speed = sp[i]; try { YP.p.setPlaybackRate(YP.speed); } catch {} const b = document.querySelector(".vsp"); if (b) b.textContent = `${YP.speed}×`; return "noredraw"; },
-    vfull: () => { S.vfull = !S.vfull; },
+    vplay: () => { if (!YP.p) return "noredraw"; try { YP.p.getPlayerState() === 1 ? YP.p.pauseVideo() : YP.p.playVideo(); } catch {} showCtl(); return "noredraw"; },
+    vback: () => { try { const t = Math.max(0, YP.p.getCurrentTime() - 10); YP.p.seekTo(t, true); YP.last = t; } catch {} return "noredraw"; },
+    vfwd: () => { try { const t = Math.min(YP.dur || 1e9, YP.p.getCurrentTime() + 10); YP.p.seekTo(t, true); YP.last = t; } catch {} return "noredraw"; },
+    vmute: () => { YP.muted = !YP.muted; try { YP.muted ? YP.p.mute() : YP.p.unMute(); } catch {} },
+    vmenu: () => { YP.menu = !YP.menu; vpState(); return "noredraw"; },
+    vrate: (d) => { YP.speed = Number(d.v); YP.menu = false; try { YP.p.setPlaybackRate(YP.speed); } catch {} },
+    vretry: () => { YP.lid = null; YP.err = false; const b = document.querySelector(".ytbox"); if (b) b.innerHTML = ""; },
+    vfull: () => { const el = vp(); if (document.fullscreenElement || document.webkitFullscreenElement) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return "noredraw"; }
+      if (el && (el.requestFullscreen || el.webkitRequestFullscreen)) { try { (el.requestFullscreen || el.webkitRequestFullscreen).call(el); return "noredraw"; } catch {} } S.vfull = !S.vfull; },
+    cstar: (d) => { S.f.cstars = Number(d.v); },
+    creview: () => { if (!S.f.cstars) return (S.err = "Tap the stars to rate the course."); const u = me(), m = myCourse(u, S.rcid); DB.creviews = DB.creviews || []; DB.creviews.push({ cid: S.rcid, uid: u.id, by: short(u.name), stars: S.f.cstars, text: (S.f.ctext || "").trim(), at: Date.now() }); m.reviewed = true; save(); S.sheet = null; S.err = ""; toast("Thank you for your review"); },
+    crlater: () => { const m = myCourse(me(), S.rcid); if (m) m.revDismissed = true; save(); S.sheet = null; },
     savenote: (d) => { const [cid] = d.v.split("-"), m = myCourse(me(), cid); if (!m) return; m.notes = m.notes || {}; m.notes[d.v] = String(S.f.note ?? m.notes[d.v] ?? "").slice(0, 2000); S.f.note = undefined; save(); toast("Note saved"); },
     lgoal: () => { const u = me(), L = (u.learn = u.learn || { days: {}, goal: 120 }), g = [60, 90, 120, 180, 300], i = (g.indexOf(L.goal) + 1) % g.length; L.goal = g[i]; save(); toast(`Weekly goal: ${L.goal} minutes`); },
     ldone: (d) => { const [cid] = d.v.split("-"), m = myCourse(me(), cid); if (!m) return; if (m.done.includes(d.v)) m.done = m.done.filter((x) => x !== d.v); else { m.done.push(d.v); const c = course(cid), ls = lessonsOf(c), k = ls.findIndex((l) => l.id === d.v), nx = ls[k + 1]; save(); if (m.tier === "full" && (!nx || nx.mi !== ls[k].mi) && !m.quiz[ls[k].mi]) { toast("Module done. Time for the quiz."); return; } if (nx) { S.lid = nx.id; toast("Saved. Next lesson."); return; } toast("Course complete!"); } save(); },

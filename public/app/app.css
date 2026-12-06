@@ -694,3 +694,81 @@ html[data-dark] .astha { filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .35)); }
 .vbar .vseek { order: -1; flex: 0 0 100%; margin: 0 4px; }
 .vbar .vtime { margin-left: auto; margin-right: 6px; }
 .vshield { inset: 0 0 72px; }
+
+/* ---- study area + player (after hariomonlineyogaclasses.com) ---- */
+.study .studygrid { display: grid; gap: 14px; }
+.studymain { display: grid; gap: 14px; align-content: start; min-width: 0; }
+@media (min-width: 900px) { .study .studygrid { grid-template-columns: minmax(0, 1fr) 340px; } .studyside { position: sticky; top: 12px; align-self: start; } }
+.vplayer { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: #000; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; outline: none; }
+.vplayer:focus-visible { box-shadow: 0 0 0 3px var(--clay); }
+.vplayer.vfixed { position: fixed; inset: 0; z-index: 95; border-radius: 0; aspect-ratio: auto; }
+.vplayer:fullscreen { border-radius: 0; }
+.vtap { position: absolute; inset: 0; z-index: 2; }
+.vtitle { position: absolute; z-index: 3; inset: 0 0 auto; padding: 10px 14px 28px; color: #fff; font-size: 13px; font-weight: 650; background: linear-gradient(rgba(0, 0, 0, .55), transparent); pointer-events: none; transition: opacity .2s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vbig { position: absolute; z-index: 4; inset: 0; margin: auto; width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center; }
+.vbig span { width: 64px; height: 64px; border-radius: 50%; background: color-mix(in srgb, var(--clay-btn) 92%, transparent); color: #fff; display: grid; place-items: center; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); padding-left: 4px; }
+.vplayer.playing .vbig, .vplayer.buffering .vbig, .vplayer.err .vbig { display: none; }
+.vspin { position: absolute; z-index: 4; inset: 0; margin: auto; width: 46px; height: 46px; border-radius: 50%; border: 4px solid rgba(255, 255, 255, .25); border-top-color: #fff; animation: vspin .8s linear infinite; display: none; pointer-events: none; }
+.vplayer.buffering .vspin { display: block; }
+@keyframes vspin { to { transform: rotate(360deg); } }
+.verr { position: absolute; z-index: 6; inset: 0; background: rgba(0, 0, 0, .82); color: #fff; display: none; flex-direction: column; gap: 10px; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+.verr .btn { width: auto; padding: 0 22px; }
+.vplayer.err .verr { display: flex; }
+.vctl { position: absolute; z-index: 5; inset: auto 0 0; padding: 26px 10px 6px; background: linear-gradient(transparent, rgba(0, 0, 0, .78)); transition: opacity .2s; }
+.vplayer.hidectl .vctl, .vplayer.hidectl .vtitle { opacity: 0; pointer-events: none; }
+.vplayer.hidectl { cursor: none; }
+.vscrub { position: relative; height: 18px; display: flex; align-items: center; cursor: pointer; touch-action: none; margin: 0 4px 2px; }
+.vtrack { position: relative; width: 100%; height: 5px; border-radius: 4px; background: rgba(255, 255, 255, .22); }
+.vscrub:hover .vtrack { height: 7px; }
+.vbuf, .vplayed { position: absolute; inset: 0 auto 0 0; border-radius: 4px; }
+.vbuf { background: rgba(255, 255, 255, .32); }
+.vplayed { background: var(--clay); }
+.vplayed b { position: absolute; right: -7px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
+.vtip { position: absolute; bottom: 18px; transform: translateX(-50%); background: var(--ink); color: var(--surface); font-size: 11px; font-weight: 650; padding: 2px 6px; border-radius: 5px; opacity: 0; pointer-events: none; font-variant-numeric: tabular-nums; }
+.vrow { display: flex; align-items: center; gap: 2px; color: #fff; }
+.vrow button { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; color: #fff; flex: none; }
+.vrow button:active, .vrow button:hover { background: rgba(255, 255, 255, .15); }
+.vrow .vsp { width: auto; display: flex; gap: 4px; padding: 0 8px; font-size: 12px; font-weight: 700; }
+.vtime { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; margin-left: 4px; white-space: nowrap; }
+.vmenu { position: absolute; z-index: 7; right: 46px; bottom: 50px; min-width: 104px; background: rgba(20, 22, 21, .95); border-radius: 10px; padding: 4px 0; display: none; }
+.vplayer.menuopen .vmenu { display: block; }
+.vmenu button { display: block; width: 100%; text-align: left; padding: 7px 14px; color: rgba(255, 255, 255, .78); font-size: 13px; }
+.vmenu button.on { color: #fff; font-weight: 700; }
+.linfo { display: grid; gap: 8px; }
+.linfo .lt { display: block; font-size: 17px; }
+.linfo .sub { font-size: 13px; }
+.lprog { display: flex; align-items: center; gap: 10px; }
+.lprog .meter { flex: 1; }
+.lprog b { font-size: 13px; font-variant-numeric: tabular-nums; }
+.ccontent { display: grid; gap: 6px; }
+.cmods { display: grid; gap: 6px; margin-top: 6px; max-height: 60vh; overflow-y: auto; }
+.cmod summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 12px; border-radius: 12px; background: var(--sage-soft); cursor: pointer; font-size: 14px; }
+.cmod summary::-webkit-details-marker { display: none; }
+.cmod summary svg { transition: transform .2s; color: var(--muted); }
+.cmod[open] summary svg { transform: rotate(90deg); }
+.clrow { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 9px 10px; border-radius: 10px; font-size: 13.5px; }
+.clrow.cur { background: var(--clay-soft); font-weight: 650; }
+.clrow.locked { color: var(--muted); opacity: .6; }
+.clrow .ci { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; color: var(--sage); }
+.clrow .ci:has(svg) { border-color: transparent; }
+.clrow .grow { display: grid; gap: 4px; min-width: 0; }
+.clrow .sub { font-size: 12px; flex: none; }
+.cbar { display: block; height: 3px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.cbar i { display: block; height: 100%; background: var(--clay); }
+.wmark { z-index: 3; }
+/* the study area may use a wide screen (the rest of the app stays a phone column) */
+#app:has(.study) { max-width: 1240px; }
+/* crop YouTube's own title bar and logo out of view (demo source only) */
+.vplayer .ytbox { overflow: hidden; }
+.vplayer .ytbox iframe, .vplayer .ytbox #ytp { top: -60px; height: calc(100% + 120px); }
+/* speed menu: two columns so it fits a phone-sized player */
+.vmenu { display: none; grid-template-columns: 1fr 1fr; min-width: 156px; padding: 4px; bottom: 48px; }
+.vplayer.menuopen .vmenu { display: grid; }
+.vmenu button { padding: 6px 10px; border-radius: 7px; text-align: center; }
+.vmenu button.on { background: rgba(255, 255, 255, .16); }
+/* phone: player, lesson, course content, notes. Wide: content sits in a sticky column on the right */
+.study .studygrid { grid-template-areas: "main" "side" "notes"; }
+.studymain { grid-area: main; } .studyside { grid-area: side; } .studynotes { grid-area: notes; }
+@media (min-width: 900px) { .study .studygrid { grid-template-areas: "main side" "notes side"; grid-template-rows: auto 1fr; } .studynotes { align-self: start; } }
+.mycourse .rsr { width: auto; flex: none; padding: 0 14px; gap: 6px; display: inline-flex; align-items: center; align-self: center; }
+.mycourse .hint { font-size: 11.5px; }
