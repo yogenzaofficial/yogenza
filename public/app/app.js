@@ -740,7 +740,7 @@
         <div class="vtitle">${esc(l.title)}</div>
         <button class="vbig" data-a="vplay" aria-label="Play"><span>${ic("play", 30, 2.2)}</span></button>
         <div class="vspin" aria-hidden="true"></div>
-        <div class="verr"><b class="verrt">${esc(YP.errMsg || "This video couldn't be loaded.")}</b><span class="row" style="gap:8px"><button class="btn sm" data-a="vretry">Retry</button>${l.mid ? '<button class="btn sm ghost light" data-a="sheet" data-v="code">Test code</button>' : ""}</span></div>
+        <div class="verr"><b class="verrt">${esc(YP.errMsg || "This video couldn't be loaded.")}</b><span class="row" style="gap:8px"><button class="btn sm" data-a="vretry">Retry</button>${l.mid ? '<button class="btn sm ghost light" data-a="sheet" data-v="vcode">Video code</button>' : ""}</span></div>
         <span class="wmark" aria-hidden="true">${esc(u.email)}<br>${new Date().toLocaleDateString()}</span>
         <div class="vctl">
           <div class="vscrub" data-scrub role="slider" aria-label="Seek" tabindex="0"><div class="vtrack"><i class="vbuf" style="width:${(st.buf || 0) * 100}%"></i><i class="vplayed" style="width:${pr}%"><b></b></i></div><span class="vtip"></span></div>
@@ -1068,6 +1068,9 @@
     if (on && YZLive.canShare()) btns.splice(3, 0, ["screen", ic("replay", 22), lk.screenOn ? "Stop share" : "Share", lk.screenOn]);
     return `<div class="full lroom ${S.panel ? "has-panel" : ""}">${liveHeader(lk, DEMO.t)}<div class="lbody"><main class="lmain">${stage}${self}${lk.msg && on ? `<div class="lnote">${esc(lk.msg)}</div>` : ""}${hands && S.panel !== "people" ? `<button class="handup" data-a="panel" data-v="people">✋ ${hands} hand${hands > 1 ? "s" : ""} raised</button>` : ""}${hearBtn(lk)}</main>${S.panel === "chat" ? chatPanel(lk) : S.panel === "people" ? peoplePanel(lk) : ""}</div>${liveControls(btns)}</div>`;
   }
+  // Real lesson videos are private while Yogenza is tested (owner, 2026-12-06): only the VIDEO_CODE (a Cloudflare secret) plays them.
+  // Kept apart from the live-class test code so one never breaks the other.
+  const vcodeSheet = () => `<div class="scrim" data-a="closesheet"><div class="sheet" data-stop><div class="grab"></div><b style="font-size:19px">Video code</b><p class="sub">The recorded lessons play only with the school's video code while the app is being tested.</p><input class="inp" data-f="vcode" inputmode="numeric" autocapitalize="off" autocomplete="off" value="${esc(S.f.vcode ?? (lsGet("yz-videocode") || ""))}">${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}<button class="btn" data-a="savevcode">Play videos</button>${lsGet("yz-videocode") ? '<button class="link" data-a="clearvcode">Forget the code on this phone</button>' : ""}</div></div>`;
   const codeSheet = () => `<div class="scrim" data-a="closesheet"><div class="sheet" data-stop><div class="grab"></div><b style="font-size:19px">Test code</b><p class="sub">Live video is protected while we test. Enter the code you set in Cloudflare.</p><input class="inp" data-f="code2" autocapitalize="off" autocomplete="off" value="${esc(S.f.code2 || "")}">${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}<button class="btn" data-a="savecode">Join</button><button class="link" data-a="skipcode">Skip: use the simulated room</button></div></div>`;
   function connectLive(role) {
     const u = me();
@@ -1338,10 +1341,10 @@
     const stateIs = (code) => { YP.playing = code === 1; YP.buffering = code === 3; if (code === 1) showCtl(); else { YP.hide = false; } vpState(); if (code === 0) onEnded(); };
     if (box.dataset.real) { // a real lesson: ask our Worker for a short-lived CloudFront signed URL, then play it in a native <video>
       box.innerHTML = ""; vpState();
-      fetch("/api/video", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ lesson: box.dataset.real, code: lsGet("yz-testcode") || "" }) })
+      fetch("/api/video", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ lesson: box.dataset.real, code: lsGet("yz-videocode") || "" }) })
         .then((r) => r.json().catch(() => ({})).then((j) => ({ ok: r.ok, j })))
         .then(({ ok, j }) => { if (YP.lid !== lid) return;
-          if (!ok || !j.url) return failed(j.error === "locked" ? (m ? "This test version can't check purchases on the server yet, so only free previews stream. The team can open every lesson with the test code." : "This lesson opens once you own the course. Free preview lessons play now.") : j.error === "not_configured" ? "The video library is not connected yet." : j.error === "no_video" ? "This lesson has no video yet." : "This video couldn't be loaded.");
+          if (!ok || !j.url) return failed(j.error === "need_code" ? (lsGet("yz-videocode") ? "That video code isn't right. Tap Video code to try again." : "Videos are private while Yogenza is being tested. Enter the video code to watch.") : j.error === "locked" ? (m ? "This test version can't check purchases on the server yet, so only free previews stream. The team can open every lesson with the test code." : "This lesson opens once you own the course. Free preview lessons play now.") : j.error === "not_configured" ? "The video library is not connected yet." : j.error === "no_video" ? "This lesson has no video yet." : "This video couldn't be loaded.");
           const v = document.createElement("video"); v.setAttribute("playsinline", ""); v.setAttribute("controlsList", "nodownload noremoteplayback"); v.disablePictureInPicture = true; v.preload = "metadata"; v.src = j.url;
           box.appendChild(v); YP.p = nativePlayer(v, stateIs);
           v.addEventListener("loadedmetadata", () => { if (start) v.currentTime = start; ready(); if (YP.autoplay) YP.p.playVideo(); }, { once: true });
@@ -1418,7 +1421,7 @@
       const tabs = TABSETS[u.role], touring = !u.toured, spot = touring ? TOURS[u.role][S.tourI][0] : null;
       const views = { today, schedule, library, progress, me: meS, thome, tclasses, treviews, tearn, tprofile, aover, ateachers, areports, amoney, ateam };
       const layers = { course: coursePage, lesson: lessonPage, cert: certView, wait, room, done, player, tprof, app: appView, tadmin: tadminView, report: reportView, plans: plansView, checkout: checkoutView, teach: teachRoom, set: setView };
-      const sheets = { report: reportSheet, newclass: newClassSheet, addteacher: addTeacherSheet, code: codeSheet, reply: replySheet, invite: inviteSheet, bookc: bookSheet, quiz: quizSheet, creview: creviewSheet, chg: chgSheet, subpick: subSheet };
+      const sheets = { report: reportSheet, newclass: newClassSheet, addteacher: addTeacherSheet, code: codeSheet, reply: replySheet, invite: inviteSheet, bookc: bookSheet, quiz: quizSheet, creview: creviewSheet, chg: chgSheet, subpick: subSheet, vcode: vcodeSheet };
       const bell = u.role === "student" ? creditChip(u) + (S.tab === "today" ? `<button class="ib" data-a="set" data-v="notify" aria-label="Notifications">${ic("bell", 24)}<span class="pip"></span></button>` : "") : `<span class="roletag">${u.role}</span>`;
       html = `<header class="bar"><h1>${TITLES[S.tab]}</h1>${bell}</header><main id="main"><div class="screen">${views[S.tab]()}</div></main>
         <nav class="tabs ${touring ? "touring" : ""}" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(([k, l, i]) => `<button class="tab ${i ? "" : "center"} ${S.tab === k ? "on" : ""} ${spot === k ? "spot" : ""}" data-a="tab" data-v="${k}"><span class="pi">${i ? ic(i, 24) : octo()}</span><span>${l}</span></button>`).join("")}</nav>
@@ -1727,6 +1730,8 @@
     replay: (d) => { S.replay = Number(d.v); S.layer = "player"; },
     layer: (d) => { S.layer = d.l; if (d.l === "wait") cueStart = performance.now(); if (d.l === "room") { S.joinedAt = Date.now(); S.hand = false; S.panel = ""; keepAwake(true); enterLive("student"); } },
     teach: () => { S.layer = "teach"; S.joinedAt = Date.now(); S.panel = ""; keepAwake(true); enterLive("teacher"); },
+    savevcode: () => { const c = (S.f.vcode || lsGet("yz-videocode") || "").trim(); if (!c) return (S.err = "Enter the code."); lsSet("yz-videocode", c); S.sheet = null; S.err = ""; S.f.vcode = undefined; A.vretry(); },
+    clearvcode: () => { try { localStorage.removeItem("yz-videocode"); } catch {} S.sheet = null; S.f.vcode = undefined; A.vretry(); },
     savecode: () => { const c = (S.f.code2 || "").trim(); if (!c) return (S.err = "Enter the code."); try { localStorage.setItem("yz-testcode", c); } catch {} S.sheet = null; S.err = ""; connectLive(S.codeFor || "student"); },
     skipcode: () => { S.sheet = null; S.err = ""; },
     endteach: () => { if (YZLive.S.state === "on" && !confirm("End the class for everyone?")) return "noredraw"; YZLive.leave(); keepAwake(false); S.layer = null; S.sheet = null; S.panel = ""; },

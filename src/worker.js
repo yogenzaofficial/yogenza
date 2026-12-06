@@ -86,8 +86,9 @@ async function moderate(request, env) {
 // a private S3 bucket that only CloudFront may read; each play gets a short-lived CloudFront SIGNED URL (canned policy,
 // RSA-SHA1), issued here after the access check. Secrets, copied from the old site's Vercel settings (never in this repo):
 //   CLOUDFRONT_DOMAIN, CLOUDFRONT_KEY_PAIR_ID, CLOUDFRONT_PRIVATE_KEY (PEM, or base64 of the PEM), VIDEO_URL_TTL (optional).
-// Access, until Yogenza has real accounts: free-preview lessons play for anyone; every other lesson needs the TEST_CODE
-// (the owner's testing). With accounts (D1) this becomes "has bought the course", exactly like the old site's Purchase check.
+// Access while Yogenza is being tested (owner, 2026-12-06): EVERY real lesson, previews included, plays only with the
+// VIDEO_CODE secret, so other testers can use the app but never get the school's videos. With accounts (D1) this becomes
+// "free preview, or has bought the course", exactly like the old site's Purchase check.
 import CATALOG from "./catalog.json";
 const LESSONS = new Map();
 for (const c of CATALOG.courses || []) for (const m of c.modules) for (const l of m.lessons) LESSONS.set(l.id, { ...l, course: c.slug });
@@ -122,8 +123,8 @@ async function videoUrl(request, env) {
   const l = LESSONS.get(String((b && b.lesson) || ""));
   if (!l) return json({ error: "not_found" }, 404);
   if (!l.filePath) return json({ error: "no_video" }, 404);
-  const tester = env.TEST_CODE && typeof b.code === "string" && b.code.trim() === env.TEST_CODE.trim();
-  if (!l.preview && !tester) return json({ error: "locked" }, 403);
+  const ok = env.VIDEO_CODE && typeof b.code === "string" && b.code.trim() === String(env.VIDEO_CODE).trim();
+  if (!ok) return json({ error: "need_code" }, 403); // no VIDEO_CODE set = nothing plays (safe default)
   return new Response(JSON.stringify({ url: await signedVideoUrl(env, l.filePath) }), { headers: { "content-type": "application/json", "cache-control": "private, no-store" } });
 }
 

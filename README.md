@@ -29,4 +29,4 @@ that the old site uses (checked with throwaway keys).
    optional `VIDEO_URL_TTL` (seconds, default 3600). The AWS access keys are NOT needed for playback.
 3. Check `https://yogenza.com/api/status`: `lessons: true` and `courses: <number>`.
 
-Access until real accounts exist: free-preview lessons for anyone; other lessons need the `TEST_CODE`.
+While Yogenza is tested every real lesson (previews too) needs the `VIDEO_CODE` secret, entered in the app under "Video code". No `VIDEO_CODE` set = no video plays.
