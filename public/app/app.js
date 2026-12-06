@@ -1354,7 +1354,7 @@
   function popView() {
     const p = S.pop; if (!p) return "";
     const pose = { fail: "oops", warn: "oops", closed: "sleep", ok: "yes", info: "hello" }[p.kind] || "hello";
-    return `<div class="popscrim" data-a="popclose"><div class="popcard ${p.kind}" data-stop role="alertdialog" aria-modal="true" aria-label="${esc(p.title)}">${astha(pose, "pop", "width:110px;margin:-58px auto 0")}
+    return `<div class="popscrim" data-a="popclose"><div class="popcard ${p.kind}" data-stop role="alertdialog" aria-modal="true" aria-label="${esc(p.title)}">${astha(pose, "pop", "width:100px;margin:-48px auto 2px")}
       <b class="pt2">${esc(p.title)}</b><p class="sub">${esc(p.text)}</p>
       ${p.act ? `<button class="btn" data-a="${p.act}" ${p.v ? `data-v="${esc(p.v)}"` : ""}>${esc(p.btn || "OK")}</button><button class="btn ghost sm" data-a="popclose">${esc(p.btn2 || "Close")}</button>` : `<button class="btn" data-a="popclose">${esc(p.btn || "OK")}</button>`}
       ${p.help ? `<a class="link" href="${WA_LINK}" target="_blank" rel="noopener">Need help? WhatsApp us</a>` : ""}</div></div>`;
