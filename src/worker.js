@@ -96,9 +96,9 @@ for (const [id, [b, f]] of Object.entries(COURSES)) {
   PRICES[`course:${id}:basic`] = { INR: b[0], USD: b[1] };
   if (f) { PRICES[`course:${id}:full`] = { INR: f[0], USD: f[1] }; PRICES[`course:${id}:upgrade`] = { INR: f[0] - b[0], USD: f[1] - b[1] }; }
 }
-// Customize my plan: "custom:D:K" = D class days (2-26) x K classes a day (1-3). Same formula as the app; never below Rs 155 / $2 a class.
+// Customize my plan: "custom:D:K" = D class days (2-26) x K classes a day (1 up to the schedule, max 10). Same formula as the app; never below Rs 155 / $2 a class.
 function customPrice(item) {
-  const m = /^custom:(\d+):(\d)$/.exec(item); if (!m) return null; const D = +m[1], K = +m[2]; if (D < 2 || D > 26 || K < 1 || K > 3) return null;
+  const m = /^custom:(\d+):(\d+)$/.exec(item); if (!m) return null; const D = +m[1], K = +m[2]; if (D < 2 || D > 26 || K < 1 || K > 10) return null; // K up to 10: the app limits it to the live schedule
   const N = D * K; return { INR: Math.ceil(Math.max(155, 399 * Math.pow(N, -0.27)) * N / 10) * 10 - 1, USD: Math.ceil(Math.max(2, 7 * Math.pow(N, -0.37)) * N) };
 }
 const priceOf = (item) => PRICES[item] || customPrice(item);

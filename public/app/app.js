@@ -264,13 +264,16 @@
   // CUSTOMIZE MY PLAN (owner, 2026-12-06): the student picks D class days (2-26, Mon-Sat in a row) and K classes a day (1-3).
   // Price per class falls as the plan grows but never below Rs 155 / $2.00, so the school keeps at least Rs 127 a class
   // after GST and fees: more than the Rs 106 worst case. Always a little dearer than the matching fixed plan (the app says so).
-  const CUSTOM = { minD: 2, maxD: 26, maxK: 3 };
+  const CUSTOM = { minD: 2, maxD: 26, hardK: 10 };
+  // Classes a day are NOT capped at 3: the most anyone can pick is the most live classes on any Monday-Saturday in the
+  // schedule, so it grows by itself as teachers add classes. (Profit doesn't depend on it: the per-class floor covers every class.)
+  const maxPerDay = () => { let m = 1; for (let d = 1; d <= 6; d++) m = Math.max(m, DB.slots.filter((x) => x.days.includes(d) && live(TT(x.tc))).length); return Math.min(CUSTOM.hardK, m); };
   function customPrice(D, K) {
     const N = D * K, inr = Math.max(155, 399 * Math.pow(N, -0.27)) * N, usd = Math.max(2, 7 * Math.pow(N, -0.37)) * N;
     return { INR: Math.ceil(inr / 10) * 10 - 1, USD: Math.ceil(usd) };
   }
-  const customOf = (id) => { const m = /^custom:(\d+):(\d)$/.exec(String(id)); if (!m) return null; const D = +m[1], K = +m[2];
-    if (D < CUSTOM.minD || D > CUSTOM.maxD || K < 1 || K > CUSTOM.maxK) return null;
+  const customOf = (id) => { const m = /^custom:(\d+):(\d+)$/.exec(String(id)); if (!m) return null; const D = +m[1], K = +m[2];
+    if (D < CUSTOM.minD || D > CUSTOM.maxD || K < 1 || K > CUSTOM.hardK) return null;
     return { id, kind: "custom", D, perDay: K, n: D * K, name: `Custom plan · ${D} days, ${K} a day`, ...customPrice(D, K) }; };
   // the date the D-th class day (Mon-Sat) ends, counting from the start day
   function classDaysEnd(from, D) { let t = from, left = D; // a day whose last class (4 pm IST) is over doesn't count
@@ -756,7 +759,7 @@
   function plansView() {
     const cur = curOf(), u = me(), c = credits(u), m = monthOn(u), w = wallet(u), tab = S.ptab || "pack";
     const KINDS = { pack: ["pack"], week: ["week"], month: ["month"], custom: [] };
-    if (tab === "custom") { const D = S.cD || (u.profile && u.profile.dpw >= 4 ? 6 : 3), K = S.cK || (u.profile && u.profile.k) || 1; S.cD = D; S.cK = K; S.buy = `custom:${D}:${K}`; }
+    if (tab === "custom") { const D = S.cD || (u.profile && u.profile.dpw >= 4 ? 6 : 3), K = Math.min(maxPerDay(), S.cK || (u.profile && u.profile.k) || 1); S.cD = D; S.cK = K; S.buy = `custom:${D}:${K}`; }
     const single = perClass(plan("single"), cur), save = (x) => Math.round((1 - perClass(x, cur) / single) * 100);
     const inTab = (k) => DB.plans.list.filter((x) => shown(x) && KINDS[k].includes(x.kind)), list = inTab(tab), maxSave = (k) => Math.max(0, ...inTab(k).map(save));
     const best = list.filter((x) => x.n > 1 && x.kind !== "week").sort((a, b) => perClass(a, cur) - perClass(b, cur))[0];
@@ -813,7 +816,7 @@
       <section class="card cq"><b>How many days will you practise?</b><span class="sub">Class days in a row, Monday to Saturday</span>
         <div class="stepper">${step(-1, "cday")}<span class="sv"><b>${D}</b> day${D === 1 ? "" : "s"}</span>${step(1, "cday")}</div>
         <div class="chips">${[[3, "3 days"], [6, "1 week"], [12, "2 weeks"], [18, "3 weeks"], [26, "1 month"]].map(([v, l]) => `<button class="chip ${D === v ? "on" : ""}" data-a="cdayset" data-v="${v}">${l}</button>`).join("")}</div></section>
-      <section class="card cq"><b>How many classes a day?</b><div class="seg">${[1, 2, 3].map((k) => `<button class="${K === k ? "on" : ""}" data-a="cclass" data-v="${k}">${k} class${k > 1 ? "es" : ""}</button>`).join("")}</div></section>
+      <section class="card cq"><b>How many classes a day?</b><span class="sub">Up to ${maxPerDay()}: the most live classes on one day right now</span>${maxPerDay() <= 4 ? `<div class="seg">${Array.from({ length: maxPerDay() }, (_, i) => i + 1).map((k) => `<button class="${K === k ? "on" : ""}" data-a="cclass" data-v="${k}">${k} class${k > 1 ? "es" : ""}</button>`).join("")}</div>` : `<div class="stepper"><button class="stepb" data-a="cclassby" data-v="-1" aria-label="Fewer classes">−</button><span class="sv"><b>${K}</b> a day</span><button class="stepb" data-a="cclassby" data-v="1" aria-label="More classes">+</button></div>`}</section>
       <section class="card csum"><div class="row"><span class="grow"><span class="sub">Your plan</span><b class="cbig">${money(price, cur)}</b></span><span class="cnum"><b>${x.n}</b><span class="sub">classes</span></span></div>
         <div class="crow"><span>${ic("cal", 16)} ${fmtDate(start)} to ${fmtDate(end)}</span><span>${money(price / x.n, cur)} a class</span></div>
         <span class="inc">${[`Up to ${K} live class${K > 1 ? "es" : ""} a day, any teacher`, "Extra classes or Sundays: 1 coin each", "Prices include all taxes and charges"].map((t) => `<span>${ic("check", 15, 2.6)}${t}</span>`).join("")}</span>
@@ -1545,6 +1548,7 @@
     cday: (d) => { S.cD = Math.min(CUSTOM.maxD, Math.max(CUSTOM.minD, (S.cD || 3) + Number(d.v))); },
     cdayset: (d) => { S.cD = Number(d.v); },
     cclass: (d) => { S.cK = Number(d.v); },
+    cclassby: (d) => { S.cK = Math.min(maxPerDay(), Math.max(1, (S.cK || 1) + Number(d.v))); },
     pickfixed: (d) => { const x = plan(d.v); S.ptab = x.kind; S.buy = x.id; },
     obgoal: (d) => { const g = S.obA.goals, i = g.indexOf(d.v); if (i >= 0) g.splice(i, 1); else if (g.length < 3) g.push(d.v); else toast("Up to 3: take one off first"); },
     obset: (d) => { const [k, v] = d.v.split(":"); S.obA[k] = k === "level" ? v : Number(v); },
