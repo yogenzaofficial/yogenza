@@ -668,3 +668,29 @@ html[data-dark] .astha { filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .35)); }
 .certpaper { display: grid; gap: 6px; background: var(--surface); border: 2px solid var(--clay); outline: 6px solid var(--clay-soft); border-radius: 18px; padding: 26px 18px; margin: 10px 4px; }
 .certpaper .ct { font-size: 22px; letter-spacing: -.01em; }
 .certpaper .cn { font-size: 26px; color: var(--sage-deep); }
+
+/* ---- lesson player: our controls over the video, watermark, no save menu ---- */
+.vplayer { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 20px; overflow: hidden; background: #000; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; flex: none; }
+.ytbox, .ytbox iframe, #ytp { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.vshield { position: absolute; inset: 0 0 46px; z-index: 2; background: transparent; }
+.wmark { position: absolute; z-index: 3; pointer-events: none; font-size: 11px; line-height: 1.3; font-weight: 600; color: rgba(255, 255, 255, .42); text-shadow: 0 1px 2px rgba(0, 0, 0, .5); animation: wm 23s linear infinite; }
+@keyframes wm { 0% { left: 6%; top: 8%; } 25% { left: 58%; top: 22%; } 50% { left: 14%; top: 58%; } 75% { left: 52%; top: 66%; } 100% { left: 6%; top: 8%; } }
+.vbar { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; height: 46px; display: flex; align-items: center; gap: 6px; padding: 0 10px; background: linear-gradient(transparent, rgba(0, 0, 0, .72)); color: #fff; font-size: 12px; font-weight: 650; }
+.vbar button { color: #fff; min-width: 30px; height: 32px; display: grid; place-items: center; border-radius: 8px; }
+.vbar button:active { background: rgba(255, 255, 255, .15); }
+.vseek { flex: 1; min-width: 40px; accent-color: var(--clay); height: 4px; }
+.vtime { font-variant-numeric: tabular-nums; white-space: nowrap; opacity: .9; }
+.lesson.vfullon .vplayer { position: fixed; inset: 0; z-index: 90; border-radius: 0; aspect-ratio: auto; }
+.playc { width: 42px; height: 42px; flex: none; border-radius: 50%; background: var(--sage); color: var(--surface); display: grid; place-items: center; }
+/* learning dashboard */
+.ldash { display: grid; gap: 14px; }
+.ringw { position: relative; width: 84px; height: 84px; flex: none; }
+.ringw b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 17px; }
+.wkbars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; height: 70px; align-items: end; }
+.wkbars span { display: grid; grid-template-rows: 1fr auto; height: 100%; gap: 4px; text-align: center; }
+.wkbars i { display: block; align-self: end; border-radius: 6px; background: var(--surface); min-height: 4px; opacity: .9; }
+.wkbars small { font-size: 11px; opacity: .8; }
+.vbar { flex-wrap: wrap; height: auto; padding: 18px 10px 6px; row-gap: 2px; }
+.vbar .vseek { order: -1; flex: 0 0 100%; margin: 0 4px; }
+.vbar .vtime { margin-left: auto; margin-right: 6px; }
+.vshield { inset: 0 0 72px; }

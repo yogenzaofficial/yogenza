@@ -144,6 +144,7 @@
     ] };
     users[0].wallet = { packs: [{ id: "k0", item: "p10", left: 5, exp: now + 20 * day, per: 353 }], month: null, freeUsed: true }; users[0].bookings = {}; users[0].cur = "USD";
     users[0].courses = { hatha30: { tier: "basic", done: ["hatha30-0-0", "hatha30-0-1", "hatha30-0-2", "hatha30-0-3", "hatha30-0-4", "hatha30-0-5", "hatha30-0-6", "hatha30-1-0", "hatha30-1-1", "hatha30-1-2", "hatha30-1-3", "hatha30-1-4"], quiz: {}, at: now - 14 * day } };
+    users[0].learn = { days: Object.fromEntries([1, 2, 3, 5, 6, 8, 9, 10].map((d) => [new Date(now - d * day).toISOString().slice(0, 10), 900 + ((d * 431) % 1500)])), goal: 120 };
     const ledger = [];
     const names = ["Anna K.", "Mark T.", "Lucía R.", "Tom W.", "Aiko S.", "Ravi P."];
     [["p10", 3500, 1, "INR"], ["single", 5, 1, "USD"], ["m1", 65, 2, "USD"], ["p3", 999, 3, "INR"], ["p10", 38, 4, "USD"], ["single", 399, 5, "INR"], ["m2", 8999, 6, "INR"]].forEach(([item, price, d, cur], i) => { const gst = cur === "USD" ? 0 : Math.round((price * 18) / 118), fee = cur === "USD" ? Math.round(price * plans.fee.USD) / 100 : Math.round((price * plans.fee.INR) / 100); ledger.push({ id: "s" + i, type: "sale", at: now - d * day, who: names[i % 6], item, cur, price, gst, fee, amount: price, inr: cur === "USD" ? price * plans.rate : price, ref: "TEST-" + (48210 + i) }); });
@@ -270,6 +271,12 @@
     { id: "hatha30", type: "single", title: "Hatha Foundations in 30 Days", sub: "A gentle daily start for complete beginners.", cover: "abhishek", teachers: ["abhishek"], basic: { INR: 1999, USD: 39 }, full: null,
       learn: ["One short class every day", "Safe alignment from day one", "A routine you keep"], mods: [["Week 1", 7, 25], ["Week 2", 7, 25], ["Week 3", 7, 30], ["Week 4", 9, 30]] },
   ];
+  // DEMO lesson videos from the school's YouTube channel (Hari Om Yoga Vidya School). Real lessons: encrypted HLS from R2.
+  const YTV = { hatha: "LY1euI7Np_k", ashtanga: "3cLNJT6huag", philosophy: "p2atAq8Qo9A", pranayama: "xGhf0hIY5sg", meditation: "IvyKd2RmEsk", ytt: "QGBZhhDCTt4", warrior: "fMSbQkIRe5s", chaturanga: "GISROCzhmHE", camel: "vRSOzHdj18k", mind: "jtLbX4oqN1E" };
+  const videoFor = (c, l) => { const k = (c.id + " " + l.mod).toLowerCase();
+    const pool = /pranayama|breath|techniques|daily/.test(k) && c.id !== "meditate" ? ["pranayama"] : /meditat|sitting|your practice|the mind/.test(k) ? ["meditation", "mind"] : /philosoph|sutra|limb|introduction/.test(k) ? ["philosophy", "mind"]
+      : /advanced asana|adjust/.test(k) ? ["ashtanga", "chaturanga"] : /hatha|asana|week/.test(k) ? ["hatha", "warrior", "camel", "chaturanga"] : ["warrior", "camel", "chaturanga", "hatha"];
+    return YTV[pool[l.i % pool.length]]; };
   const QUIZ = [["In meditation, the spine is usually…", ["Tall and relaxed", "Bent forward", "Twisted"], 0], ["Ujjayi breath is breathed through the…", ["Nose", "Mouth", "Both, alternately"], 0], ["How many limbs does Patanjali's yoga have?", ["Eight", "Six", "Ten"], 0], ["Before teaching a new student, first ask about…", ["Injuries", "Their job", "Their music"], 0]];
   const course = (id) => LIB.find((c) => c.id === id);
   const lessonsOf = (c) => c.mods.flatMap(([m, n, mins], mi) => [...Array(n)].map((_, i) => ({ id: `${c.id}-${mi}-${i}`, mi, i, mod: m, title: i === 0 ? `${m}: introduction` : `${m} · part ${i + 1}`, mins: mins + ((i * 7) % 11) - 5, preview: mi === 0 && i === 0 })));
@@ -527,13 +534,15 @@
   }
   // ---------- Library tab: Courses | Replays
   function library() {
-    const seg = `<div class="seg"><button class="${S.lseg !== "replays" ? "on" : ""}" data-a="lseg" data-v="courses">Courses</button><button class="${S.lseg === "replays" ? "on" : ""}" data-a="lseg" data-v="replays">Class replays</button></div>`;
-    if (S.lseg === "replays") return seg + replays();
+    const owns = LIB.some((c) => myCourse(me(), c.id)), tab = S.lseg || (owns ? "mine" : "courses");
+    const seg = `<div class="seg">${[["mine", "My learning"], ["courses", "Courses"], ["replays", "Replays"]].map(([k, l]) => `<button class="${tab === k ? "on" : ""}" data-a="lseg" data-v="${k}">${l}</button>`).join("")}</div>`;
+    if (tab === "replays") return seg + replays();
+    if (tab === "mine") return seg + learnDash();
     const u = me(), cur = curOf(), mine = LIB.filter((c) => myCourse(u, c.id)), fil = S.lfil || "all";
     const list = LIB.filter((c) => fil === "all" || c.type === fil);
-    const mineHtml = mine.length ? `<p class="sec">Continue learning</p><div class="mylib">${mine.map((c) => { const pct = coursePct(u, c), t = TT(c.cover), m = myCourse(u, c.id);
+    const mineHtml = "" && mine.length ? `<p class="sec">Continue learning</p><div class="mylib">${mine.map((c) => { const pct = coursePct(u, c), t = TT(c.cover), m = myCourse(u, c.id);
       return `<button class="mycourse" data-a="course" data-v="${c.id}"><img src="${t.photo}" alt=""><span class="grow"><b>${esc(c.title)}</b><span class="sub">${m.cert ? "Certificate earned" : pct === 100 ? "All lessons done" : `Next: ${esc(nextLesson(u, c).title)}`}</span><span class="meter"><i style="width:${pct}%"></i></span></span><span class="pctn">${pct}%</span></button>`; }).join("")}</div>` : "";
-    return seg + mineHtml + `<p class="sec">${mine.length ? "All courses" : "Recorded courses"}</p>
+    return seg + mineHtml + `<p class="sec">Recorded courses</p>
       <div class="chips">${[["all", "All"], ["ttc", "Teacher training"], ["single", "Single subjects"]].map(([k, l]) => `<button class="chip ${fil === k ? "on" : ""}" data-a="lfil" data-v="${k}">${l}</button>`).join("")}</div>
       <div class="ccards">${list.map((c) => { const t = TT(c.cover), owned = myCourse(u, c.id), n = lessonsOf(c).length;
         return `<button class="ccard" data-a="course" data-v="${c.id}"><span class="cimg"><img src="${t.photo}" alt=""><span class="ctag">${c.type === "ttc" ? `${c.hours} hours · teacher training` : hm2(courseMins(c))}</span></span>
@@ -541,6 +550,30 @@
           <span class="cmeta"><span class="avs">${c.teachers.slice(0, 4).map((id) => av(TT(id), "", "width:24px;height:24px")).join("")}</span>${n} lessons</span>
           <span class="cfoot">${owned ? `<span class="badge ok">${owned.cert ? "Certificate earned" : `Yours · ${coursePct(u, c)}%`}</span>` : `<b>${money(priceIn(c.basic, cur), cur)}</b>`}${c.full ? `<span class="badge mute">${ic("award", 13, 2)} Certificate available</span>` : ""}</span></span></button>`; }).join("")}</div>
       <p class="proto">Sample courses and prices</p>`;
+  }
+  // ---------- learning dashboard
+  const isoDay = (t) => new Date(t).toISOString().slice(0, 10);
+  function learnStats(u) {
+    const L = (u.learn = u.learn || { days: {}, goal: 120 }), days = L.days || {};
+    const wk = [...Array(7)].map((_, i) => isoDay(Date.now() - (6 - i) * day)), weekSec = wk.reduce((a, d) => a + (days[d] || 0), 0);
+    let streak = 0; for (let i = 0; i < 400; i++) { const d = isoDay(Date.now() - i * day); if (days[d]) streak++; else if (i > 0) break; }
+    const total = Object.values(days).reduce((a, x) => a + x, 0), owned = LIB.filter((c) => myCourse(u, c.id));
+    return { wk, days, weekMin: Math.round(weekSec / 60), goal: L.goal || 120, streak, totalH: total / 3600, lessons: owned.reduce((a, c) => a + myCourse(u, c.id).done.length, 0), certs: owned.filter((c) => myCourse(u, c.id).cert), owned };
+  }
+  function learnDash() {
+    const u = me(), st = learnStats(u);
+    if (!st.owned.length) return `<div class="empty">${astha("scroll", "float")}<b>Nothing here yet</b><p class="sub">Courses you buy appear here, with your progress, notes and certificates.</p><button class="btn sage" data-a="lseg" data-v="courses" style="margin-top:10px">Browse courses</button></div>`;
+    const pct = Math.min(100, Math.round((st.weekMin / st.goal) * 100)), R = 34, C = 2 * Math.PI * R;
+    const ring = `<svg viewBox="0 0 84 84" width="84" height="84" aria-hidden="true"><circle cx="42" cy="42" r="${R}" fill="none" stroke="color-mix(in srgb, var(--surface) 25%, transparent)" stroke-width="9"/><circle cx="42" cy="42" r="${R}" fill="none" stroke="var(--surface)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 42 42)"/></svg>`;
+    const maxD = Math.max(1, ...st.wk.map((d) => st.days[d] || 0));
+    return `<section class="card sage ldash"><div class="row" style="gap:16px"><div class="ringw">${ring}<b>${pct}%</b></div><div class="grow"><p class="sub">This week</p><b style="font-size:24px">${st.weekMin} of ${st.goal} min</b><p class="sub">Weekly goal · <button class="link" style="color:inherit" data-a="lgoal">change</button></p></div></div>
+        <div class="wkbars">${st.wk.map((d) => `<span><i style="height:${Math.round(((st.days[d] || 0) / maxD) * 100)}%"></i><small>${"SMTWTFS"[new Date(d + "T12:00:00Z").getUTCDay()]}</small></span>`).join("")}</div></section>
+      <div class="kpis"><div class="kpi"><b>${st.streak}</b><span>day learning streak</span></div><div class="kpi"><b>${st.totalH.toFixed(1)} h</b><span>watched</span></div><div class="kpi"><b>${st.lessons}</b><span>lessons done</span></div><div class="kpi"><b>${st.certs.length}</b><span>certificate${st.certs.length === 1 ? "" : "s"}</span></div></div>
+      <p class="sec">Continue learning</p><div class="mylib">${st.owned.map((c) => { const pct2 = coursePct(u, c), m = myCourse(u, c.id), nl = nextLesson(u, c);
+        return `<div class="mycourse"><img src="${TT(c.cover).photo}" alt=""><button class="grow" style="text-align:left" data-a="course" data-v="${c.id}"><b>${esc(c.title)}</b><span class="sub">${m.cert ? "Certificate earned" : pct2 === 100 ? "All lessons done" : `Next: ${esc(nl.title)}`}</span><span class="meter"><i style="width:${pct2}%"></i></span></button><button class="playc" data-a="lesson" data-v="${nl.id}" aria-label="Play next lesson">${ic("play", 18, 2.4)}</button></div>`; }).join("")}</div>
+      ${st.certs.length ? `<p class="sec">Certificates</p><div class="mylib">${st.certs.map((c) => `<button class="certbtn" data-a="showcert" data-v="${c.id}">${astha("yes", "", "width:54px;flex:none")}<span class="grow"><b>${esc(c.title)}</b><span class="sub">No. ${myCourse(u, c.id).cert.no}</span></span>${ic("chev", 18)}</button>`).join("")}</div>` : ""}
+      <p class="sec">Your notes</p>${(() => { const notes = st.owned.flatMap((c) => Object.entries(myCourse(u, c.id).notes || {}).map(([lid, t]) => ({ c, l: lessonsOf(c).find((x) => x.id === lid), t }))).filter((x) => x.l && x.t.trim()); return notes.length ? `<section class="card menu">${notes.slice(0, 6).map((x) => `<button class="qrow" style="grid-template-columns:1fr auto" data-a="lesson" data-v="${x.l.id}"><span><div class="t">${esc(x.l.title)}</div><div class="sub">${esc(x.t.slice(0, 90))}</div></span>${ic("chev", 18)}</button>`).join("")}</section>` : '<p class="hint" style="margin:0 2px">Notes you write under a lesson show up here.</p>'; })()}
+      <p class="proto">Demo lessons use the school's YouTube lectures</p>`;
   }
   // ---------- course page
   function coursePage() {
@@ -581,13 +614,23 @@
   function lessonPage() {
     const [cid] = S.lid.split("-"), c = course(cid), u = me(), m = myCourse(u, c.id), ls = lessonsOf(c), k = ls.findIndex((l) => l.id === S.lid), l = ls[k], t = TT(c.teachers[l.mi % c.teachers.length] || c.cover), done = m && m.done.includes(l.id);
     const prev = ls[k - 1], next = ls[k + 1], endOfMod = !next || next.mi !== l.mi, quizDue = m && m.tier === "full" && endOfMod && !m.quiz[l.mi];
-    return `<div class="full page lesson"><button class="back2" data-a="course" data-v="${c.id}">${ic("back", 20, 2)}<span>${esc(c.title)}</span></button>
-      <button class="vid2" data-a="toast" data-m="The lesson video plays here in the real build">${t.photo ? `<img src="${t.photo}" alt="">` : ""}<span class="pl">${ic("play", 30, 2)}</span><span class="du">${l.mins} min</span></button>
+    const wm = esc(u.email);
+    return `<div class="full page lesson ${S.vfull ? "vfullon" : ""}"><button class="back2" data-a="course" data-v="${c.id}">${ic("back", 20, 2)}<span>${esc(c.title)}</span></button>
+      <div class="vplayer" oncontextmenu="return false">
+        <div class="ytbox" data-keep="${l.id}" data-vid="${videoFor(c, l)}"></div>
+        <button class="vshield" data-a="vplay" aria-label="Play or pause"></button>
+        <span class="wmark" aria-hidden="true">${wm}<br>${new Date().toLocaleDateString()}</span>
+        <div class="vbar"><button data-a="vback" aria-label="Back 10 seconds">−10</button><button class="vpp" data-a="vplay" aria-label="Play">${ic("play", 18, 2.4)}</button><button data-a="vfwd" aria-label="Forward 10 seconds">+10</button>
+          <input class="vseek" type="range" min="0" max="1000" value="0" data-seek aria-label="Seek"><span class="vtime">0:00</span><button data-a="vspeed" class="vsp">1×</button><button data-a="vfull" aria-label="Full screen">${ic(S.vfull ? "x" : "eye", 16, 2.2)}</button></div>
+      </div>
       <span class="roletag">${esc(l.mod)} · lesson ${k + 1} of ${ls.length}</span><b class="pt" style="font-size:22px">${esc(l.title)}</b>
-      <p class="sub">With ${esc(t.name)}. Practise along, then mark the lesson complete. Your place is saved, so you can stop and come back any time.</p>
+      <p class="sub">With ${esc(t.name)}. ${m ? "The lesson is marked complete by itself when you have watched nearly all of it." : ""}</p>
       ${m ? `<button class="btn ${done ? "ghost" : "sage"}" data-a="ldone" data-v="${l.id}">${done ? `${ic("check", 18, 2.4)}Completed` : "Mark as complete"}</button>` : `<section class="nudge">${astha("ticket", "", "width:54px;flex:none")}<span class="grow"><b>Enjoy this free preview</b><span>Buy the course to open all ${ls.length} lessons.</span></span><button class="chip on" data-a="course" data-v="${c.id}">See options</button></section>`}
       ${quizDue && done ? `<button class="btn" data-a="quiz" data-v="${l.mi}">Take the module quiz</button>` : ""}
-      ${m ? `<div class="acts"><button class="btn ghost sm" ${prev ? `data-a="lesson" data-v="${prev.id}"` : "disabled"}>${ic("back", 18, 2)}Previous</button><button class="btn ghost sm" ${next ? `data-a="lesson" data-v="${next.id}"` : "disabled"}>Next${ic("chev", 18, 2)}</button></div>` : ""}</div>`;
+      ${m ? `<div class="acts"><button class="btn ghost sm" ${prev ? `data-a="lesson" data-v="${prev.id}"` : "disabled"}>${ic("back", 18, 2)}Previous</button><button class="btn ghost sm" ${next ? `data-a="lesson" data-v="${next.id}"` : "disabled"}>Next${ic("chev", 18, 2)}</button></div>
+      <section class="card form"><b>My notes</b><textarea class="inp area" data-f="note" placeholder="Write what you want to remember from this lesson…" style="min-height:90px">${esc(S.f.note ?? (m.notes || {})[l.id] ?? "")}</textarea><button class="btn ghost sm" data-a="savenote" data-v="${l.id}">Save note</button></section>
+      <section class="card menu">${[["file", "Lesson handout (PDF)", "Sequence, key points and references"], ["help", "Ask the teacher", "Questions go to the course teachers"]].map(([i, tt, ss]) => row(i, tt, ss, `data-a="toast" data-m="Comes with the real lessons"`)).join("")}</section>` : ""}
+      <p class="proto">Demo video from the school's YouTube channel</p></div>`;
   }
   const quizSheet = () => { const mi = Number(S.qmod), [q, opts] = QUIZ[mi % QUIZ.length]; return `<div class="scrim" data-a="closesheet"><div class="sheet" data-stop><div class="grab"></div><span class="roletag">Module ${mi + 1} quiz</span><b style="font-size:19px">${esc(q)}</b>
     ${opts.map((o, i) => `<button class="opt ${S.qans === i ? "on" : ""}" data-a="qans" data-v="${i}"><span>${esc(o)}</span><span class="rd"></span></button>`).join("")}${S.err ? `<div class="oops">${astha("oops", "pop", "width:64px;flex:none")}<p class="err">${esc(S.err)}</p></div>` : ""}<button class="btn" data-a="qsend">Check answer</button><p class="proto">Sample question</p></div></div>`; };
@@ -1046,10 +1089,40 @@
     if (tag === "TEXTAREA") { if (a.value !== b.value) a.value = b.value; return; }
     if (tag === "INPUT") { if (a.type !== "file" && a.value !== (b.getAttribute("value") || "")) a.value = b.getAttribute("value") || ""; return; }
     if (tag === "VIDEO" && a.srcObject) return;
-    if ((a.hasAttribute("data-lk-v") || a.hasAttribute("data-lk-board")) && a.firstChild) return; // filled by YZLive.mount
+    if ((a.hasAttribute("data-lk-v") || a.hasAttribute("data-lk-board") || a.hasAttribute("data-keep")) && a.firstChild) return; // filled by YZLive.mount / the lesson player
     morphKids(a, b);
     if (tag === "SELECT") { const o = [...b.options].findIndex((x) => x.hasAttribute("selected")); if (o >= 0 && a.selectedIndex !== o) a.selectedIndex = o; }
   }
+  // ===================================================================== lesson player (demo: YouTube IFrame API, no YouTube controls shown)
+  const YP = { p: null, lid: null, timer: null, speed: 1, lastSave: 0 };
+  const ytLib = () => window.YT && window.YT.Player ? Promise.resolve() : new Promise((res) => { if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) { const sc = document.createElement("script"); sc.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(sc); } const t = setInterval(() => { if (window.YT && window.YT.Player) { clearInterval(t); res(); } }, 150); });
+  const fmtT = (s) => { s = Math.max(0, Math.floor(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+  function playerSync() {
+    const box = document.querySelector(".ytbox[data-keep]");
+    if (!box) { if (YP.p) { try { YP.p.destroy(); } catch {} YP.p = null; YP.lid = null; clearInterval(YP.timer); } return; }
+    if (YP.lid === box.dataset.keep && box.firstChild) return;
+    if (YP.p) { try { YP.p.destroy(); } catch {} YP.p = null; clearInterval(YP.timer); }
+    YP.lid = box.dataset.keep; const lid = YP.lid, [cid] = lid.split("-"), m = myCourse(me(), cid), start = Math.floor(((m && m.pos) || {})[lid] || 0);
+    box.innerHTML = '<div id="ytp"></div>';
+    ytLib().then(() => { if (YP.lid !== lid) return;
+      YP.p = new YT.Player("ytp", { host: "https://www.youtube-nocookie.com", videoId: box.dataset.vid, playerVars: { controls: 0, disablekb: 1, fs: 0, rel: 0, iv_load_policy: 3, modestbranding: 1, playsinline: 1, start },
+        events: { onReady: () => { try { YP.p.setPlaybackRate(YP.speed); } catch {} }, onStateChange: (e) => { const pp = document.querySelector(".vpp"); if (pp) pp.innerHTML = ic(e.data === 1 ? "x" : "play", 18, 2.4).replace(P.x, "M8 5v14 M16 5v14"); } } });
+      clearInterval(YP.timer); YP.timer = setInterval(tick, 1000); });
+  }
+  function tick() {
+    if (!YP.p || !YP.p.getDuration) return; let cur = 0, dur = 0, st = -1; try { cur = YP.p.getCurrentTime(); dur = YP.p.getDuration(); st = YP.p.getPlayerState(); } catch { return; }
+    const seek = document.querySelector(".vseek"), tm = document.querySelector(".vtime");
+    if (seek && dur && document.activeElement !== seek) seek.value = Math.round((cur / dur) * 1000); if (tm) tm.textContent = `${fmtT(cur)} / ${fmtT(dur)}`;
+    if (st !== 1) return; // only time actually spent playing counts
+    const u = me(); if (!u) return; const [cid] = YP.lid.split("-"), m = myCourse(u, cid);
+    const L = (u.learn = u.learn || { days: {}, goal: 120 }), d = isoDay(Date.now()); L.days[d] = (L.days[d] || 0) + YP.speed;
+    if (m) { m.pos = m.pos || {}; m.pos[YP.lid] = cur; if (dur > 30 && cur / dur > 0.9 && !m.done.includes(YP.lid)) { m.done.push(YP.lid); save(); toast("Lesson complete"); render(); return; } }
+    if (Date.now() - YP.lastSave > 5000) { YP.lastSave = Date.now(); save(); }
+  }
+  document.addEventListener("input", (e) => { if (!e.target.matches("[data-seek]") || !YP.p) return; try { YP.p.seekTo((e.target.value / 1000) * YP.p.getDuration(), true); } catch {} });
+  // anti-download: no right-click / long-press menu on the player, no drag, no picture-in-picture
+  document.addEventListener("contextmenu", (e) => { if (e.target.closest(".vplayer")) e.preventDefault(); });
+  document.addEventListener("dragstart", (e) => { if (e.target.closest(".vplayer")) e.preventDefault(); });
   function render() {
     const app = $("#app"), u = me();
     const keep = [...app.querySelectorAll("#main, .page, .auth, .sheet")].map((el) => [el.className, el.scrollTop]);
@@ -1073,6 +1146,7 @@
     for (const [cls, y] of keep) { const el = [...app.querySelectorAll("#main, .page, .auth, .sheet")].find((e) => e.className === cls); if (el) el.scrollTop = y; }
     if (S.layer === "room" && S.cam && YZLive.S.state !== "on") attachCam();
     YZLive.mount(app);
+    playerSync();
   }
   async function attachCam() { const v = document.querySelector("[data-self]"); if (!v) return; try { if (!stream) stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false }); v.srcObject = stream; } catch { S.cam = false; toast("Camera not available: allow it in Settings"); render(); } }
   const stopCam = () => { if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; } };
@@ -1234,7 +1308,14 @@
     lseg: (d) => { S.lseg = d.v; }, lfil: (d) => { S.lfil = d.v; },
     course: (d) => { S.cid = d.v; S.layer = "course"; S.ctier = null; S.sheet = null; const pg = document.querySelector(".page"); if (pg) pg.scrollTop = 0; },
     ctier: (d) => { S.ctier = d.v; },
-    lesson: (d) => { S.lid = d.v; S.layer = "lesson"; S.sheet = null; },
+    lesson: (d) => { S.lid = d.v; S.layer = "lesson"; S.sheet = null; S.f.note = undefined; const pg = document.querySelector(".page"); if (pg) pg.scrollTop = 0; },
+    vplay: () => { if (!YP.p) return "noredraw"; try { YP.p.getPlayerState() === 1 ? YP.p.pauseVideo() : YP.p.playVideo(); } catch {} return "noredraw"; },
+    vback: () => { try { YP.p.seekTo(Math.max(0, YP.p.getCurrentTime() - 10), true); } catch {} return "noredraw"; },
+    vfwd: () => { try { YP.p.seekTo(YP.p.getCurrentTime() + 10, true); } catch {} return "noredraw"; },
+    vspeed: (d) => { const sp = [1, 1.25, 1.5, 0.75], i = (sp.indexOf(YP.speed) + 1) % sp.length; YP.speed = sp[i]; try { YP.p.setPlaybackRate(YP.speed); } catch {} const b = document.querySelector(".vsp"); if (b) b.textContent = `${YP.speed}×`; return "noredraw"; },
+    vfull: () => { S.vfull = !S.vfull; },
+    savenote: (d) => { const [cid] = d.v.split("-"), m = myCourse(me(), cid); if (!m) return; m.notes = m.notes || {}; m.notes[d.v] = String(S.f.note ?? m.notes[d.v] ?? "").slice(0, 2000); S.f.note = undefined; save(); toast("Note saved"); },
+    lgoal: () => { const u = me(), L = (u.learn = u.learn || { days: {}, goal: 120 }), g = [60, 90, 120, 180, 300], i = (g.indexOf(L.goal) + 1) % g.length; L.goal = g[i]; save(); toast(`Weekly goal: ${L.goal} minutes`); },
     ldone: (d) => { const [cid] = d.v.split("-"), m = myCourse(me(), cid); if (!m) return; if (m.done.includes(d.v)) m.done = m.done.filter((x) => x !== d.v); else { m.done.push(d.v); const c = course(cid), ls = lessonsOf(c), k = ls.findIndex((l) => l.id === d.v), nx = ls[k + 1]; save(); if (m.tier === "full" && (!nx || nx.mi !== ls[k].mi) && !m.quiz[ls[k].mi]) { toast("Module done. Time for the quiz."); return; } if (nx) { S.lid = nx.id; toast("Saved. Next lesson."); return; } toast("Course complete!"); } save(); },
     quiz: (d) => { S.qmod = d.v; S.qans = null; S.err = ""; S.sheet = "quiz"; },
     qans: (d) => { S.qans = Number(d.v); },
