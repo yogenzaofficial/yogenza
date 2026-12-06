@@ -137,27 +137,30 @@
       { id: "u-daniel", role: "teacher", name: "Daniel Okoro", email: "daniel@example.com", pass: PW, tid: "daniel", toured: false },
       { id: "u-admin", role: "admin", name: "Yogenza Admin", email: "admin@yogenza.com", pass: PW, toured: false, title: "Owner" },
     ];
-    // Balanced prices, ALL-INCLUSIVE (owner, 2026-12-05): the student pays exactly this; GST (India) and the Razorpay/PayPal fee come out of it.
-    // 'Balanced' level recommended by Claude (docs/Yogenza-Prices-and-Teacher-Pay.pdf). 26 class days a month, Mon-Sat; Admin > Money edits all.
-    const plans = { tiers: [[1, 500], [10, 700], [20, 900], [30, 1200]], gst: 18, rate: 93, fx: { EUR: 0.94, GBP: 0.81, AUD: 1.55, CAD: 1.4 }, fee: { INR: 2.36, USD: 3.54, PP: 4.4, PPFIX: 0.3 }, replay: { INR: 299, USD: 4 }, list: [
-      { id: "single", kind: "pack", name: "Single class", n: 1, INR: 449, USD: 8, days: 0, note: "Pay as you practise · never expires" },
-      { id: "p3", kind: "pack", name: "3 classes", n: 3, INR: 1199, USD: 21, days: 30, note: "Use within 30 days" },
-      { id: "p10", kind: "pack", name: "10 classes", n: 10, INR: 3499, USD: 60, days: 45, note: "Use within 45 days" },
-      { id: "w1", kind: "week", perDay: 1, name: "Weekly · 1 class a day", n: 6, INR: 1799, USD: 25, note: "Any 1 class each day, Monday to Saturday" },
-      { id: "w2", kind: "week", perDay: 2, name: "Weekly · 2 classes a day", n: 12, INR: 2799, USD: 39, note: "Any 2 classes each day, Monday to Saturday" },
-      { id: "w3", kind: "week", perDay: 3, name: "Weekly · all 3 classes", n: 18, INR: 3499, USD: 49, note: "Every class, Monday to Saturday" },
-      { id: "m1", kind: "month", perDay: 1, name: "Monthly · 1 class a day", n: 26, INR: 5999, USD: 79, note: "Any 1 class each day, Monday to Saturday" },
-      { id: "m2", kind: "month", perDay: 2, name: "Monthly · 2 classes a day", n: 52, INR: 8999, USD: 119, note: "Any 2 classes each day, Monday to Saturday" },
-      { id: "m3", kind: "month", perDay: 3, name: "Monthly · all 3 classes", n: 78, INR: 10999, USD: 149, note: "Every class, Monday to Saturday" },
+    // COINS + MEMBERSHIP (owner, 2026-12-06). All-inclusive: the student pays exactly this; GST (India) and the payment fee come out of it.
+    // Teacher pay = Rs 60 per student, at least Rs 100, at most Rs 1,200 a class. So the most one student can ever cost is Rs 106 a class
+    // (alone in a class: 100 pay + video), and every price below brings in more than that per class even used to the full:
+    // the school is in profit in every case and no class is ever cancelled. Admin > Money refuses a price that breaks this.
+    const plans = { pay: { per: 60, min: 100, max: 1200 }, video: 3, gst: 18, rate: 93, fx: { EUR: 0.94, GBP: 0.81, AUD: 1.55, CAD: 1.4 }, fee: { INR: 2.36, USD: 3.54, PP: 4.4, PPFIX: 0.3 }, replay: { INR: 299, USD: 4 }, list: [
+      { id: "single", kind: "pack", name: "1 coin", n: 1, INR: 399, USD: 7, days: 30 },
+      { id: "c5", kind: "pack", name: "Starter · 5 coins", n: 5, INR: 1499, USD: 25, days: 45 },
+      { id: "c12", kind: "pack", name: "Bundle · 12 coins", n: 12, INR: 2999, USD: 55, days: 60 },
+      { id: "c30", kind: "pack", name: "Treasure · 30 coins", n: 30, INR: 5999, USD: 99, days: 90 },
+      { id: "w2", kind: "week", perDay: 2, name: "Week trial · up to 2 a day", n: 12, INR: 1999, USD: 25 },
+      { id: "m1", kind: "month", perDay: 1, name: "Membership · 1 class a day", n: 26, INR: 3999, USD: 49 },
+      { id: "m2", kind: "month", perDay: 2, name: "Membership · 2 classes a day", n: 52, INR: 7499, USD: 89 },
+      { id: "m3", kind: "month", perDay: 3, name: "Membership · 3 classes a day", n: 78, INR: 10999, USD: 129, hidden: true },
+      { id: "y1", kind: "year", perDay: 1, name: "Yearly · 1 class a day", n: 312, INR: 43989, USD: 539 },
+      { id: "y2", kind: "year", perDay: 2, name: "Yearly · 2 classes a day", n: 624, INR: 82489, USD: 979 },
     ] };
-    users[0].wallet = { packs: [{ id: "k0", item: "p10", left: 5, exp: now + 20 * day, per: 353 }], month: null, freeUsed: true }; users[0].bookings = {}; users[0].cur = "USD";
+    users[0].wallet = { packs: [{ id: "k0", item: "c12", left: 5, exp: now + 20 * day, per: 250 }], month: null, freeUsed: true }; users[0].bookings = {}; users[0].cur = "USD";
     users[0].courses = { hatha30: { tier: "basic", done: ["hatha30-0-0", "hatha30-0-1", "hatha30-0-2", "hatha30-0-3", "hatha30-0-4", "hatha30-0-5", "hatha30-0-6", "hatha30-1-0", "hatha30-1-1", "hatha30-1-2", "hatha30-1-3", "hatha30-1-4"], quiz: {}, at: now - 14 * day } };
     users[0].learn = { days: Object.fromEntries([1, 2, 3, 5, 6, 8, 9, 10].map((d) => [new Date(now - d * day).toISOString().slice(0, 10), 900 + ((d * 431) % 1500)])), goal: 120 };
     const ledger = [];
     const names = ["Anna K.", "Mark T.", "Lucía R.", "Tom W.", "Aiko S.", "Ravi P."];
-    [["p10", 3500, 1, "INR"], ["single", 5, 1, "USD"], ["m1", 65, 2, "USD"], ["p3", 999, 3, "INR"], ["p10", 38, 4, "USD"], ["single", 399, 5, "INR"], ["m2", 8999, 6, "INR"]].forEach(([item, price, d, cur], i) => { const gst = cur === "USD" ? 0 : Math.round((price * 18) / 118), fee = cur === "USD" ? Math.round(price * plans.fee.USD) / 100 : Math.round((price * plans.fee.INR) / 100); ledger.push({ id: "s" + i, type: "sale", at: now - d * day, who: names[i % 6], item, cur, price, gst, fee, amount: price, inr: cur === "USD" ? price * plans.rate : price, ref: "TEST-" + (48210 + i) }); });
+    [["c12", 2999, 1, "INR"], ["single", 7, 1, "USD"], ["m1", 49, 2, "USD"], ["c5", 1499, 3, "INR"], ["c12", 55, 4, "USD"], ["single", 399, 5, "INR"], ["m2", 7499, 6, "INR"]].forEach(([item, price, d, cur], i) => { const gst = cur === "USD" ? 0 : Math.round((price * 18) / 118), fee = cur === "USD" ? Math.round(price * plans.fee.USD) / 100 : Math.round((price * plans.fee.INR) / 100); ledger.push({ id: "s" + i, type: "sale", at: now - d * day, who: names[i % 6], item, cur, price, gst, fee, amount: price, inr: cur === "USD" ? price * plans.rate : price, ref: "TEST-" + (48210 + i) }); });
     [["lakhi", "Morning Hatha Yoga", 1, 18], ["lakhi", "Morning Hatha Yoga", 2, 22], ["lakhi", "Morning Hatha Yoga", 3, 9], ["pramod", "Meditation", 1, 14], ["pramod", "Meditation", 2, 27], ["devendra", "Evening Hatha Yoga", 1, 11], ["devendra", "Evening Hatha Yoga", 2, 31], ["lakhi", "Morning Hatha Yoga", 8, 16], ["pramod", "Meditation", 9, 12]].forEach(([tid, cls, d, students], i) => ledger.push({ id: "c" + i, type: "class", at: now - d * day, tid, cls, students, paid: d > 7, pay: d > 7 ? 700 : 0 }));
-    return { v: 11, plans, ledger, teachers, complaints, reviews, slots, users, students: 1284 };
+    return { v: 12, plans, ledger, teachers, complaints, reviews, slots, users, students: 1284 };
   }
   const DBKEY = "yz-db-v7", SESSKEY = "yz-session-v5";
   let DB;
@@ -169,7 +172,9 @@
   if (DB && DB.v === 8) { DB.v = 9; DB.ledger.forEach((x) => { if (x.type === "sale") { x.amount = x.price; x.gst = x.cur === "USD" ? 0 : Math.round((x.price * 18) / 118); } }); } // v9: all-inclusive prices
   if (DB && DB.v === 9) { DB.v = 10; const e = (DB.users || []).find((x) => x.id === "u-elena"), sd = seed().users.find((x) => x.id === "u-elena"); if (e && !e.courses) e.courses = sd.courses; } // v10: recorded courses
   if (DB && DB.v === 10) { DB.v = 11; const fresh = seed().plans.list.filter((x) => x.kind === "week"); if (!DB.plans.list.some((x) => x.kind === "week")) { const i = DB.plans.list.findIndex((x) => x.kind === "month"); DB.plans.list.splice(i < 0 ? DB.plans.list.length : i, 0, ...fresh); } } // v11: weekly plans
-  if (!DB || DB.v !== 11) DB = seed();
+  if (DB && DB.v === 11) { DB.v = 12; const fresh = seed().plans; // v12: coins + membership, per-student teacher pay; old plans kept (retired) for old receipts and packs
+    const old = DB.plans.list.filter((x) => !fresh.list.some((y) => y.id === x.id)).map((x) => ({ ...x, retired: true })); DB.plans.list = [...fresh.list, ...old]; DB.plans.pay = fresh.pay; DB.plans.video = fresh.video; delete DB.plans.tiers; }
+  if (!DB || DB.v !== 12) DB = seed();
   const save = () => { try { localStorage.setItem(DBKEY, JSON.stringify(DB)); } catch {} };
   let session = null;
   try { session = localStorage.getItem(SESSKEY); } catch {}
@@ -222,8 +227,13 @@
   const ref = () => "TEST-" + Math.floor(10000 + Math.random() * 89999);
   const sales = () => DB.ledger.filter((x) => x.type === "sale");
   // teacher pay: per class taught, by the number of students who attended
-  const payFor = (n) => { if (!n) return 0; let pay = 0; for (const [min, v] of DB.plans.tiers) if (n >= min) pay = v; return pay; };
-  const tierText = () => DB.plans.tiers.map(([min, v], i, a) => `${a[i + 1] ? `${min}–${a[i + 1][0] - 1}` : `${min}+`} students: ${rs(v)}`).join(" · ");
+  const payFor = (n) => { if (!n) return 0; const P = DB.plans.pay; return Math.min(P.max, Math.max(P.min, P.per * n)); };
+  const tierText = () => `${rs(DB.plans.pay.per)} per student · at least ${rs(DB.plans.pay.min)} · at most ${rs(DB.plans.pay.max)} a class`;
+  // The most one student can cost the school for one class: their share of the teacher's pay + video (worst = alone in a class)
+  const worstSeat = () => { let w = 0; for (let n = 1; n <= 40; n++) w = Math.max(w, (payFor(n) + DB.plans.video) / n + DB.plans.video); return w; };
+  const shown = (x) => x && !x.hidden && !x.retired;
+  // what the school keeps per class from a plan used to the FULL, in the worse of India / abroad (PayPal = the dearest charge)
+  const keepPerClass = (x) => Math.min(netInr(x.INR, "INR"), toInr(x.USD * (1 - DB.plans.fee.PP / 100) - (DB.plans.fee.PPFIX || 0), "USD")) / x.n;
   const sessions = (tid) => DB.ledger.filter((x) => x.type === "class" && (!tid || x.tid === tid)).map((x) => ({ ...x, pay: x.paid ? x.pay : payFor(x.students) }));
   const sum = (a, k) => a.reduce((t, x) => t + (x[k] || 0), 0);
 
@@ -241,9 +251,24 @@
   const DEMO = { id: "demo", t: "Morning Hatha Flow", subj: "Hatha", len: 60, lvl: "All levels", tc: "lakhi", at: Date.now() + 4 * 60e3 + 20e3 };
   const keyDate = (k) => (k === "demo" ? startOf(0, 12).toISOString().slice(0, 10) : k.split(":")[1]);
   const dowOf = (date) => new Date(date + "T12:00:00Z").getUTCDay();
-  const periodOf = (m) => (m && String(m.id).startsWith("w") ? "weekly" : "monthly");
-  const Period = (m) => (periodOf(m) === "weekly" ? "Weekly" : "Monthly");
-  const isPeriodPlan = (x) => x && (x.kind === "month" || x.kind === "week");
+  const periodOf = (m) => (m && String(m.id).startsWith("w") ? "weekly" : m && String(m.id).startsWith("y") ? "yearly" : "monthly");
+  const Period = (m) => ({ weekly: "Week trial", yearly: "Yearly", monthly: "Member" })[periodOf(m)];
+  const memWord = (m) => (periodOf(m) === "weekly" ? "week trial" : "membership");
+  const isPeriodPlan = (x) => x && (x.kind === "month" || x.kind === "week" || x.kind === "year");
+  // Upgrade credit: unused coins bought in the last 14 days are swapped into a monthly or yearly membership (whole coins, at what was paid
+  // for them, never more than the price). The coins are taken out, so it is always a swap and never free classes. Test mode only for now:
+  // live Razorpay needs the server-side wallet (D1) to price the order.
+  const fromInr = (v, cur) => (cur === "INR" ? v : cur === "USD" ? v / DB.plans.rate : (v / DB.plans.rate) * FX()[cur]);
+  function upgradeCredit(u, x, cur) {
+    const none = { amt: 0, coins: 0, take: [] };
+    if (!u || !x || !(x.kind === "month" || x.kind === "year") || S.payLive) return none;
+    const cap = toInr(priceIn(x, cur), cur); let inr = 0, coins = 0; const take = [];
+    for (const p of livePacks(u).filter((p) => p.at && Date.now() - p.at < 14 * day).sort((a, b) => (a.exp || 9e15) - (b.exp || 9e15))) {
+      let k = 0; while (k < p.left && inr + p.per <= cap) { inr += p.per; k++; } if (k) { take.push([p.id, k]); coins += k; }
+    }
+    const amt = cur === "INR" ? Math.floor(inr) : Math.floor(fromInr(inr, cur) * 100) / 100;
+    return amt > 0 ? { amt, coins, take } : none;
+  }
   const monthUsed = (u, date) => Object.entries(bookings(u)).filter(([k, b]) => b.kind === "month" && keyDate(k) === date).length;
   const monthCovers = (u, k) => { const m = monthOn(u); if (!m) return false; const d = keyDate(k), t = new Date(d + "T12:00:00Z").getTime(); return t >= m.from - day && t <= m.to && dowOf(d) !== 0 && monthUsed(u, d) < m.perDay; };
   function takeSession(u, k) { // monthly plan first (Mon-Sat, up to N a day), then the pack that expires soonest
@@ -486,7 +511,7 @@
     <section class="card next"><div class="art"><img src="${t.photo}" alt=""><span class="pill clay">${left <= 0 ? '<span class="dot"></span>Live now' : "Your next class"}</span></div>
       <div class="body"><div class="t">${DEMO.t}</div>${tlink(t.id, `${av(t, "", "width:26px;height:26px")}<span class="sub">Live with <u>${t.name}</u> · ${DEMO.len} min</span>`)}
         <div class="row sub" style="gap:6px">${ic("clock", 18)}<span>${left > 0 ? `Starts in <span class="count" data-count>${mmss(left)}</span>` : "Started, join now"}</span></div>
-        ${isBooked("demo") ? `<button class="btn" data-a="layer" data-l="wait" ${canJoin ? "" : "disabled"}>${canJoin ? "Join class" : "Booked ✓ · Join opens 10 min before"}</button>` : `<button class="btn" data-a="book" data-k="demo" data-at="${DEMO.at}" data-len="${DEMO.len}" data-t="${t.id}" data-n="${DEMO.t}">Book this class · ${!wallet(me()).freeUsed ? "your first is free" : monthCovers(me(), "demo") ? "monthly plan" : "1 session"}</button>`}</div></section>
+        ${isBooked("demo") ? `<button class="btn" data-a="layer" data-l="wait" ${canJoin ? "" : "disabled"}>${canJoin ? "Join class" : "Booked ✓ · Join opens 10 min before"}</button>` : `<button class="btn" data-a="book" data-k="demo" data-at="${DEMO.at}" data-len="${DEMO.len}" data-t="${t.id}" data-n="${DEMO.t}">Book this class · ${!wallet(me()).freeUsed ? "your first is free" : monthCovers(me(), "demo") ? `in your ${memWord(monthOn(me()))}` : "1 coin"}</button>`}</div></section>
     <section class="card streak"><div class="row">${astha("diya", "float", "width:56px;flex:none;margin:-6px 0")}<span class="pill clay">${S.streak}-day streak</span><span class="grow"></span><span class="sub">This week</span></div><div class="days">${wk.map((d, i) => `<i class="${i < todayIdx ? "on" : i === todayIdx ? "today" : ""}">${d}</i>`).join("")}</div></section>
     ${(() => { const u = me(), c = LIB.find((x) => myCourse(u, x.id) && coursePct(u, x) < 100); if (!c) return ""; const l = nextLesson(u, c);
       return `<p class="sec">Continue learning</p><button class="mycourse" data-a="lesson" data-v="${l.id}"><img src="${TT(c.cover).photo}" alt=""><span class="grow"><b>${esc(c.title)}</b><span class="sub">${esc(l.title)} · ${l.mins} min</span><span class="meter"><i style="width:${coursePct(u, c)}%"></i></span></span><span class="pctn">${ic("play", 18, 2.4)}</span></button>`; })()}
@@ -496,24 +521,24 @@
   }
   function creditChip(u) {
     const c = credits(u), m = monthOn(u), w = wallet(u);
-    const label = m ? `${Period(m)}${c ? ` +${c}` : ""}` : c ? `${c} left` : !w.freeUsed ? "1 free" : "Buy";
+    const label = m ? `${Period(m)}${c ? ` +${c}` : ""}` : c ? `${c} coin${c === 1 ? "" : "s"}` : !w.freeUsed ? "1 free" : "Buy";
     const low = !m && w.freeUsed && c <= 1;
-    return `<button class="credit ${low ? "low" : ""}" data-a="plans" aria-label="${m ? `${Period(m)} plan` : `${c} sessions left`}. Plans">${ic("ticket", 18, 1.9)}<span>${label}</span></button>`;
+    return `<button class="credit ${low ? "low" : ""}" data-a="plans" aria-label="${m ? `${memWord(m)}` : `${c} coins`}. Plans">${ic("ticket", 18, 1.9)}<span>${label}</span></button>`;
   }
   function nudge(u) {
     const c = credits(u), m = monthOn(u), w = wallet(u), soon = livePacks(u).filter((p) => p.exp && p.exp - Date.now() < 7 * day).sort((a, b) => a.exp - b.exp)[0];
     const n = (title, text, btn) => `<section class="nudge">${astha("ticket", "", "width:54px;flex:none")}<span class="grow"><b>${title}</b><span>${text}</span></span><button class="chip on" data-a="plans">${btn}</button></section>`;
-    if (soon) return n(`${soon.left} session${soon.left === 1 ? "" : "s"} expire${soon.left === 1 ? "s" : ""} ${fmtDate(soon.exp)}`, "Book them before they run out.", "Top up");
-    if (m && m.to - Date.now() < (periodOf(m) === "weekly" ? 2 : 5) * day) return n(`${Period(m)} plan ends ${fmtDate(m.to)}`, "Renew to keep your place in class.", "Renew");
-    if (!m && w.freeUsed && c === 1) return n("1 session left", "Top up so you don't miss a class.", "Top up");
-    if (!m && w.freeUsed && c === 0) return n("No sessions left", "Pick a pack, a weekly or a monthly plan to book.", "Plans");
+    if (soon) return n(`${soon.left} coin${soon.left === 1 ? "" : "s"} expire${soon.left === 1 ? "s" : ""} ${fmtDate(soon.exp)}`, "Book classes before they run out.", "Top up");
+    if (m && m.to - Date.now() < (periodOf(m) === "weekly" ? 2 : 5) * day) return n(`Your ${memWord(m)} ends ${fmtDate(m.to)}`, periodOf(m) === "weekly" ? "Liked the week? A membership costs less per class." : "Renew to keep practising every day.", periodOf(m) === "weekly" ? "See plans" : "Renew");
+    if (!m && w.freeUsed && c === 1) return n("1 coin left", "Top up so you don't miss a class.", "Top up");
+    if (!m && w.freeUsed && c === 0) return n("No coins left", "Buy coins, or join as a member to practise every day.", "Plans");
     return "";
   }
-  const costLabel = (k) => { const u = me(), w = wallet(u); return !w.freeUsed ? "free for you" : monthCovers(u, k) ? `in your ${periodOf(monthOn(u))} plan` : "1 session"; };
+  const costLabel = (k) => { const u = me(), w = wallet(u); return !w.freeUsed ? "free for you" : monthCovers(u, k) ? `in your ${memWord(monthOn(u))}` : "1 coin"; };
   function walletCard() {
     const u = me(), w = wallet(u), c = credits(u), m = monthOn(u), soon = livePacks(u).filter((p) => p.exp).sort((a, b) => a.exp - b.exp)[0];
-    const title = m ? `${Period(m)} · ${m.perDay === 3 ? "all 3 classes" : `${m.perDay} class${m.perDay > 1 ? "es" : ""} a day`}` : `${c} session${c === 1 ? "" : "s"} left`;
-    const sub = m ? `Mon–Sat until ${fmtDate(m.to)}${c ? ` · plus ${c} session${c === 1 ? "" : "s"}` : ""}` : c ? (soon ? `Use by ${fmtDate(soon.exp)}` : "No expiry") : w.freeUsed ? "No plan yet" : "Your first class is free";
+    const title = m ? `${Period(m)} · up to ${m.perDay} class${m.perDay > 1 ? "es" : ""} a day` : `${c} coin${c === 1 ? "" : "s"}`;
+    const sub = m ? `Mon–Sat until ${fmtDate(m.to)}${c ? ` · plus ${c} coin${c === 1 ? "" : "s"}` : ""}` : c ? (soon ? `1 coin = 1 class · use by ${fmtDate(soon.exp)}` : "1 coin = 1 class") : w.freeUsed ? "No coins or membership yet" : "Your first class is free";
     return `<section class="card sage row" style="gap:14px">${octo("", "var(--surface)", "width:64px;flex:none")}<div class="grow"><b>${title}</b><p class="sub" style="margin-top:2px">${sub}</p></div><button class="btn light" style="width:auto;height:40px;padding:0 16px;font-size:14px" data-a="plans">${c || m ? "Plans" : "Buy"}</button></section>`;
   }
   function schedule() {
@@ -706,23 +731,27 @@
     { id: "captions", icon: "captions", name: "Live translation", text: "Your teacher's words as live captions in your language: Spanish, Portuguese, French, German, Hindi.", per: "a month", INR: 249, USD: 3 },
     { id: "private", icon: "spark", name: "1:1 with a teacher", text: "A private 30-minute session to check your postures and build your own practice.", per: "a session", INR: 999, USD: 15 },
   ];
+  const upTo = (x) => `Up to ${x.perDay} live class${x.perDay > 1 ? "es" : ""} a day, Monday to Saturday`;
   const INCLUDED = {
-    pack: (x) => ["Any of the 3 daily live classes", x.days ? `Use within ${x.days} days` : "Never expires", "Cancel up to 4 hours before: session back", "Chat and raise your hand in class"],
-    week: (x) => [x.perDay === 3 ? "Every live class, Monday to Saturday" : `${x.perDay} live class${x.perDay > 1 ? "es" : ""} a day, Monday to Saturday`, `${x.n} classes over 7 days`, "Try a full week before a month", "Sunday classes with a pack"],
-    month: (x) => [x.perDay === 3 ? "Every live class, Monday to Saturday" : `${x.perDay} live class${x.perDay > 1 ? "es" : ""} a day, Monday to Saturday`, `${x.n} classes over the month`, "Book any class, change any time", "Sunday classes with a pack"],
+    pack: (x) => ["1 coin = 1 live class, any teacher", `Use within ${x.days} days`, "Cancel up to 4 hours before: coin back", "One screen, whole family"],
+    week: (x) => [upTo(x), "Any teacher, any class", "7 days to try a membership", "Extra classes or Sundays: 1 coin each"],
+    month: (x) => [upTo(x), "Any teacher, any class", "Extra classes or Sundays: 1 coin each", "One screen, whole family"],
+    year: (x) => [upTo(x), "12 months for the price of 11", "Extra classes or Sundays: 1 coin each", "One screen, whole family"],
   };
   function plansView() {
-    const cur = curOf(), u = me(), c = credits(u), m = monthOn(u), tab = S.ptab || "pack";
+    const cur = curOf(), u = me(), c = credits(u), m = monthOn(u), w = wallet(u), tab = S.ptab || "pack";
+    const KINDS = { pack: ["pack"], member: ["week", "month"], year: ["year"] };
     const single = perClass(plan("single"), cur), save = (x) => Math.round((1 - perClass(x, cur) / single) * 100);
-    const list = DB.plans.list.filter((x) => x.kind === tab), monthsMax = Math.max(...DB.plans.list.filter((x) => x.kind === "month").map(save)), weeksMax = Math.max(...DB.plans.list.filter((x) => x.kind === "week").map(save));
-    const best = list.filter((x) => x.n > 1).sort((a, b) => perClass(a, cur) - perClass(b, cur))[0];
-    if (!list.some((x) => x.id === S.buy)) S.buy = (best || list[0]).id;
+    const inTab = (k) => DB.plans.list.filter((x) => shown(x) && KINDS[k].includes(x.kind)), list = inTab(tab), maxSave = (k) => Math.max(0, ...inTab(k).map(save));
+    const best = list.filter((x) => x.n > 1 && x.kind !== "week").sort((a, b) => perClass(a, cur) - perClass(b, cur))[0];
+    const def = (tab === "member" && list.find((x) => x.id === "m1")) || best || list[0];
+    if (!list.some((x) => x.id === S.buy)) S.buy = def.id;
     const sel = plan(S.buy);
     const card = (x) => { const on = x.id === S.buy, sv = save(x), hl = best && x.id === best.id;
       return `<button class="pcard ${on ? "on" : ""} ${hl ? "hl" : ""}" data-a="pick" data-v="${x.id}" aria-pressed="${on}">
-        <span class="ph"><b>${isPeriodPlan(x) ? x.name.replace(/^(Monthly|Weekly) · /, "") : x.name}</b>${hl ? `<span class="badge hariom">${tab === "pack" ? "Best value" : "Lowest per class"}</span>` : ""}<span class="tick">${on ? ic("check", 16, 3) : ""}</span></span>
-        <span class="pp"><b>${money(priceIn(x, cur), cur)}</b><span>${x.kind === "month" ? "for the month" : x.kind === "week" ? "for the week" : x.n === 1 ? "one class" : `${x.n} classes`}</span></span>
-        <span class="pc">${money(perClass(x, cur), cur)} a class${sv > 0 ? `<i class="save">Save ${sv}%</i>` : ""}</span>
+        <span class="ph"><b>${x.name.replace(/^(Membership|Yearly) · /, "")}</b>${hl ? `<span class="badge hariom">${tab === "pack" ? "Best value" : "Lowest per class"}</span>` : ""}<span class="tick">${on ? ic("check", 16, 3) : ""}</span></span>
+        <span class="pp"><b>${money(priceIn(x, cur), cur)}</b><span>${x.kind === "month" ? "a month" : x.kind === "year" ? "a year" : x.kind === "week" ? "for 7 days" : x.n === 1 ? "one class" : `${x.n} classes`}</span></span>
+        <span class="pc">${isPeriodPlan(x) ? "as low as " : ""}${money(perClass(x, cur), cur)} a class${sv > 0 ? `<i class="save">Save ${sv}%</i>` : ""}</span>
         <span class="inc">${INCLUDED[x.kind](x).map((t) => `<span>${ic("check", 15, 2.6)}${t}</span>`).join("")}</span></button>`; };
     const addon = (a) => { const active = a.id === "replay" && u.replays, wait = (u.waitlist || {})[a.id], pr = a.id === "replay" ? DB.plans.replay : a;
       return `<div class="addon"><span class="ai">${ic(a.icon, 22)}</span><span class="grow"><b>${a.name}</b>${a.ready ? "" : ' <span class="badge mute">Coming soon</span>'}<span class="sub">${a.text}</span><span class="ap">${money(priceIn(pr, cur), cur)} ${a.per}</span></span>
@@ -730,22 +759,23 @@
     return `<div class="full page plans"><button class="x" data-a="close" aria-label="Close">${ic("x", 24, 2)}</button>
       <div class="phead"><span class="roletag">Test mode · no real money</span><select class="cursel" data-cur aria-label="Currency">${CURS.map(([cc, sy]) => `<option value="${cc}" ${cc === cur ? "selected" : ""}>${sy} ${cc}</option>`).join("")}</select></div>
       <b class="pt">Choose your practice</b>
-      <p class="sub" style="margin-top:-8px">Live classes from Rishikesh, 3 a day, Monday to Saturday. ${m ? `Your ${periodOf(m)} plan runs until ${fmtDate(m.to)}.` : c ? `You have ${c} session${c === 1 ? "" : "s"} left.` : ""}</p>
-      <div class="seg ptog" role="radiogroup">${[["pack", "Packs", ""], ["week", "Weekly", weeksMax], ["month", "Monthly", monthsMax]].map(([k, l, sv]) => `<button class="${tab === k ? "on" : ""}" data-a="ptab" data-v="${k}" role="radio" aria-checked="${tab === k}">${l}${sv ? ` <span class="savechip">−${sv}%</span>` : ""}</button>`).join("")}</div>
-      ${tab === "week" ? '<p class="hint" style="margin:-4px 2px 0">7 days, 6 class days (Monday to Saturday). A good way to try a full week before a month.</p>' : tab === "month" ? '<p class="hint" style="margin:-4px 2px 0">30 days, 26 class days (Monday to Saturday). Sunday classes, when offered, use a pack.</p>' : ""}
+      <p class="sub" style="margin-top:-8px">Live classes from Rishikesh with all our teachers. Pay per class with coins, or join as a member. ${m ? `Your ${memWord(m)} runs until ${fmtDate(m.to)}.` : c ? `You have ${c} coin${c === 1 ? "" : "s"}.` : !w.freeUsed ? "Your first class is free." : ""}</p>
+      <div class="seg ptog" role="radiogroup">${[["pack", "Coins", ""], ["member", "Membership", maxSave("member")], ["year", "Yearly", maxSave("year")]].map(([k, l, sv]) => `<button class="${tab === k ? "on" : ""}" data-a="ptab" data-v="${k}" role="radio" aria-checked="${tab === k}">${l}${sv ? ` <span class="savechip">−${sv}%</span>` : ""}</button>`).join("")}</div>
+      ${tab === "pack" ? '<p class="hint" style="margin:-4px 2px 0">1 coin = 1 live class with any teacher. Good for now and then, Sundays and extra classes.</p>' : tab === "member" ? '<p class="hint" style="margin:-4px 2px 0">Join up to your daily number of classes, any teacher, Monday to Saturday. A busy day? Use a coin for more. Not sure yet? Start with the 7-day trial.</p>' : '<p class="hint" style="margin:-4px 2px 0">Pay once for 12 months and get 1 month free.</p>'}
+      ${tab !== "pack" ? (() => { const cr = upgradeCredit(u, plan("m1"), cur); return cr.coins ? `<div class="nudge" style="padding:10px 12px">${astha("ticket", "", "width:44px;flex:none")}<span class="grow"><b>Your coins count</b><span>Unused coins bought in the last 14 days are taken off a monthly or yearly membership.</span></span></div>` : ""; })() : ""}
       <div class="pcards">${list.map(card).join("")}</div>
       <p class="sec">Add-ons</p><div class="addons">${ADDONS.map(addon).join("")}</div>
-      <p class="hint">Prices include all taxes and charges: you pay exactly what you see. Secure payment by Razorpay.</p>
-      <div class="paybar"><span class="grow"><b>${money(priceIn(sel, cur), cur)}</b><span>${isPeriodPlan(sel) ? sel.name.replace(" · ", ", ") : sel.name}</span></span><button class="btn" data-a="checkout" data-v="${sel.id}">Continue</button></div></div>`;
+      <p class="hint">Prices include all taxes and charges: you pay exactly what you see. Every class runs, even with one student. Secure payment by Razorpay.</p>
+      <div class="paybar"><span class="grow"><b>${money(priceIn(sel, cur), cur)}</b><span>${sel.name.replace(" · ", ", ")}</span></span><button class="btn" data-a="checkout" data-v="${sel.id}">Continue</button></div></div>`;
   }
   function checkoutView() {
     const cur = curOf(), x = itemOf(S.item);
     const methods = cur === "INR" ? ["UPI", "Card", "Net banking"] : ["Card", "PayPal"], meth = methods.includes(S.method) ? S.method : methods[0];
-    const price = priceIn(x, cur), total = price;
+    const price = priceIn(x, cur), cr = upgradeCredit(me(), x, cur), total = Math.round((price - cr.amt) * 100) / 100;
     if (S.paying === "busy") return `<div class="full page" style="justify-content:center;align-items:center;text-align:center">${astha("breath", "breathe", "width:200px")}<b class="pt">Processing…</b><p class="sub">Please don't close the app.</p></div>`;
-    if (S.paying === "ok") { const r = S.receipt, mm = monthOn(me()); return `<div class="full page" style="text-align:center">${astha("yes", "pop", "width:190px;align-self:center")}<b class="pt">Payment received</b><section class="card" style="display:grid;gap:8px;text-align:left"><div class="row"><span class="grow">${esc(x.name)}</span><b>${money(r.price, r.cur)}</b></div>${r.gst ? `<div class="row sub"><span class="grow">Includes GST</span><span>${money(r.gst, r.cur)}</span></div>` : ""}<div class="row"><span class="grow"><b>Paid</b></span><b>${money(r.amount, r.cur)}</b></div><div class="row sub"><span class="grow">Receipt</span><span>${r.ref}</span></div><div class="row sub"><span class="grow">Paid by</span><span>${r.method}</span></div><div class="row sub"><span class="grow">Your plan</span><span>${mm ? `${Period(mm)} until ${fmtDate(mm.to)}` : ""}${mm && credits(me()) ? " + " : ""}${credits(me()) ? `${credits(me())} sessions` : ""}</span></div></section>${S.pendingDone ? `<p><b>Booked:</b> ${esc(S.pendingDone)}</p>` : ""}<p class="hint">${S.receipt && S.receipt.test ? "Test payment: no money moved." : "A receipt is on its way to your email."}</p><button class="btn sage" data-a="close">Done</button></div>`; }
+    if (S.paying === "ok") { const r = S.receipt, mm = monthOn(me()); return `<div class="full page" style="text-align:center">${astha("yes", "pop", "width:190px;align-self:center")}<b class="pt">Payment received</b><section class="card" style="display:grid;gap:8px;text-align:left"><div class="row"><span class="grow">${esc(x.name)}</span><b>${money(r.price, r.cur)}</b></div>${r.gst ? `<div class="row sub"><span class="grow">Includes GST</span><span>${money(r.gst, r.cur)}</span></div>` : ""}<div class="row"><span class="grow"><b>Paid</b></span><b>${money(r.amount, r.cur)}</b></div><div class="row sub"><span class="grow">Receipt</span><span>${r.ref}</span></div><div class="row sub"><span class="grow">Paid by</span><span>${r.method}</span></div><div class="row sub"><span class="grow">Your plan</span><span>${mm ? `${Period(mm)} until ${fmtDate(mm.to)}` : ""}${mm && credits(me()) ? " + " : ""}${credits(me()) ? `${credits(me())} coins` : ""}</span></div>${r.credit ? `<div class="row sub"><span class="grow">Coins swapped in</span><span>−${money(r.credit, r.cur)}</span></div>` : ""}</section>${S.pendingDone ? `<p><b>Booked:</b> ${esc(S.pendingDone)}</p>` : ""}<p class="hint">${S.receipt && S.receipt.test ? "Test payment: no money moved." : "A receipt is on its way to your email."}</p><button class="btn sage" data-a="close">Done</button></div>`; }
     return `<div class="full page"><button class="x" data-a="close" aria-label="Close">${ic("x", 24, 2)}</button><span class="roletag">${S.payLive && meth !== "PayPal" ? (S.payTest ? "Razorpay test mode · no real money" : "Secure payment by Razorpay") : "Test checkout · no real money"}</span><b class="pt">Pay ${money(total, cur)}</b>
-      <section class="card" style="display:grid;gap:6px"><div class="row"><span class="grow">${esc(x.name)}</span><b>${money(price, cur)}</b></div><p class="hint">${cur === "INR" ? "Includes GST. " : ""}No extra charges.</p></section>
+      <section class="card" style="display:grid;gap:6px"><div class="row"><span class="grow">${esc(x.name)}</span><b>${money(price, cur)}</b></div>${cr.amt ? `<div class="row"><span class="grow">Your ${cr.coins} unused coin${cr.coins === 1 ? "" : "s"}</span><b style="color:var(--sage)">−${money(cr.amt, cur)}</b></div><div class="row"><span class="grow"><b>To pay</b></span><b>${money(total, cur)}</b></div>` : ""}<p class="hint">${cur === "INR" ? "Includes GST. " : ""}No extra charges.</p></section>
       ${methods.map((mt) => `<button class="opt ${meth === mt ? "on" : ""}" data-a="method" data-v="${mt}"><span>${mt}</span><span class="rd"></span></button>`).join("")}
       <button class="btn" data-a="pay">Pay ${money(total, cur)}${S.payLive && !S.payTest && meth !== "PayPal" ? "" : " (test)"}</button><button class="btn ghost sm" data-a="payfail">Test a failed payment</button>${S.err ? `<div class="oops">${astha("oops", "pop", "width:84px;flex:none")}<p class="err">${esc(S.err)}</p></div>` : ""}</div>`;
   }
@@ -1010,7 +1040,7 @@
   function tearn() {
     const t = myT(), all = sessions(t.id).sort((a, b) => b.at - a.at), due = sum(all.filter((x) => !x.paid), "pay"), paid = sum(all.filter((x) => x.paid), "pay");
     return `<section class="card sage"><p class="sub">To be paid (weekly)</p><b style="font-size:38px;display:block">${rs(due)}</b><p class="sub">You are paid for every class you teach. More students, more pay.</p></section>
-      <section class="card" style="display:grid;gap:8px"><b>Pay per class</b>${DB.plans.tiers.map(([min, v], i, a) => `<div class="row"><span class="grow">${a[i + 1] ? `${min} to ${a[i + 1][0] - 1}` : `${min} or more`} students</span><b>${rs(v)}</b></div>`).join("")}</section>
+      <section class="card" style="display:grid;gap:8px"><b>Pay per class</b><p class="sub">${tierText()}.</p>${[1, 3, 5, 10, 15, 20].map((n) => `<div class="row"><span class="grow">${n} student${n === 1 ? "" : "s"}</span><b>${rs(payFor(n))}</b></div>`).join("")}<p class="hint">Every booked class runs, even with one student. A class nobody has booked closes 30 minutes before the start, and you are told.</p></section>
       <div class="kpis"><div class="kpi"><b>${all.length}</b><span>Classes taught</span></div><div class="kpi"><b>${rs(paid)}</b><span>Already paid</span></div></div>
       <section class="card"><b>History</b>${all.map((x) => `<div class="rev"><div class="row"><span class="grow">${esc(x.cls)} · ${x.students} student${x.students === 1 ? "" : "s"}</span><b>${rs(x.pay)}</b></div><span class="hint">${fmtDate(x.at)} · ${x.paid ? "paid" : "due"}</span></div>`).join("") || '<p class="sub" style="margin-top:6px">Teach a class to see earnings here.</p>'}</section><p class="proto">Test money</p>`;
   }
@@ -1020,18 +1050,22 @@
     const by = {}; due.forEach((x) => (by[x.tid] = (by[x.tid] || 0) + x.pay));
     const f = S.f, P = DB.plans, inp = (k, v) => `<input class="inp" style="height:40px;padding:0 10px" data-f="${k}" inputmode="decimal" value="${esc(f[k] ?? v)}">`;
     const earn = (x, cur) => `<span class="badge mute">${money(perClass(x, cur), cur)} → ${rs(netInr(perClass(x, cur), cur))}</span>`;
-    const mix = all.filter((x) => plan(x.item)), avg = mix.length ? mix.reduce((a, x) => a + netInr(perClass(plan(x.item), x.cur), x.cur), 0) / mix.length : 250;
+    const W = worstSeat(), live = P.list.filter((x) => !x.retired), mix = all.filter((x) => plan(x.item)), avg = mix.length ? mix.reduce((a, x) => a + netInr(perClass(plan(x.item), x.cur), x.cur), 0) / mix.length : 250;
     return `<section class="card sage"><p class="sub">Money received (test, in ₹; $ at ₹${P.rate})</p><b style="font-size:38px;display:block">${rs(sale)}</b><p class="sub">${all.length} payments · ${all.filter((x) => x.cur && x.cur !== "INR").length} from abroad</p></section>
       <div class="kpis"><div class="kpi"><b>${rs(pay)}</b><span>Teacher earnings</span></div><div class="kpi"><b>${rs(gst)}</b><span>GST inside Indian sales</span></div><div class="kpi"><b>${rs(fees)}</b><span>Razorpay / PayPal fees</span></div><div class="kpi"><b>${rs(sale - gst - fees - pay)}</b><span>Left for Yogenza*</span></div></div>
       <p class="hint">*Before video, hosting and ads. Foreign sales carry no GST once the school's LUT is filed. Teachers are paid per class taught, weekly.</p>
       <p class="sec">Payouts due</p><section class="card menu">${Object.entries(by).map(([tid, v]) => `<div class="qrow">${av(TT(tid))}<span><div class="t">${esc(TT(tid).name)}</div><div class="sub">${rs(v)}</div></span><button class="btn sm sage" style="width:auto;padding:0 16px" data-a="payout" data-t="${tid}">Mark paid</button></div>`).join("") || '<p class="sub" style="padding:14px 0">Nothing due.</p>'}</section>
-      <p class="sec">What one student brings per class</p><section class="card"><p class="hint">Price per class → what the school keeps after GST and the payment fee.</p>${P.list.map((x) => `<div class="rev"><div class="row" style="flex-wrap:wrap;gap:6px"><b class="grow">${x.name}</b>${earn(x, "INR")}${earn(x, "USD")}</div></div>`).join("")}</section>
-      <p class="sec">A class with…</p><section class="card"><p class="hint">Using your recent sales mix: about ${rs(avg)} per student per class.</p><div class="row" style="gap:8px;margin-top:8px"><span class="hint" style="width:70px">Students</span><span class="hint grow">Brings in</span><span class="hint grow">Teacher</span><span class="hint grow">School keeps</span></div>${[3, 5, 10, 15, 20, 25, 30].map((n) => { const inn = n * avg, t = payFor(n); return `<div class="row" style="gap:8px;padding:6px 0;border-top:1px solid var(--line)"><b style="width:70px">${n}</b><span class="grow">${rs(inn)}</span><span class="grow">${rs(t)}</span><b class="grow" style="color:${inn - t >= 0 ? "var(--sage)" : "var(--clay)"}">${rs(inn - t)}</b></div>`; }).join("")}</section>
-      <p class="sec">Teacher pay per class</p><section class="card" style="display:grid;gap:10px"><div class="row" style="gap:8px"><span class="grow hint">From this many students</span><span class="hint" style="width:96px">Pay (₹)</span></div>
-        ${P.tiers.map(([min, v], i) => `<div class="row" style="gap:8px"><span class="grow">${i === 0 ? '<b>1</b> <span class="hint">(any class)</span>' : `<span style="display:inline-block;width:84px">${inp("ti-" + i, min)}</span>`}</span><span style="width:96px">${inp("tp-" + i, v)}</span></div>`).join("")}
+      <p class="sec">What one student brings per class</p><section class="card"><p class="hint">Price per class → what the school keeps after GST and the payment fee.</p>${live.map((x) => `<div class="rev"><div class="row" style="flex-wrap:wrap;gap:6px"><b class="grow">${x.name}</b>${earn(x, "INR")}${earn(x, "USD")}</div></div>`).join("")}</section>
+      <p class="sec">Profit check: the worst case</p><section class="card"><p class="hint">The most one student can cost for a class is <b>${rs(W)}</b> (alone in a class: the lowest teacher pay plus video). Each plan, used to the full, must bring in more than that per class, in India and abroad (PayPal, the dearest charge).</p>
+        ${live.map((x) => { const k = keepPerClass(x), ok = k > W; return `<div class="row" style="gap:8px;padding:7px 0;border-top:1px solid var(--line)"><span class="grow" style="font-size:14px">${x.name}${x.hidden ? ' <span class="badge mute">hidden</span>' : ""}</span><span class="hint">${rs(k)} a class</span><span class="badge ${ok ? "ok" : "bad"}">${ok ? `+${rs(k - W)}` : rs(k - W)}</span></div>`; }).join("")}</section>
+      <p class="sec">A class with…</p><section class="card"><p class="hint">Using your recent sales mix: about ${rs(avg)} per student per class.</p><div class="row" style="gap:8px;margin-top:8px"><span class="hint" style="width:70px">Students</span><span class="hint grow">Brings in</span><span class="hint grow">Teacher</span><span class="hint grow">School keeps</span></div>${[1, 2, 3, 5, 10, 15, 20, 25, 30].map((n) => { const inn = n * avg, t = payFor(n); return `<div class="row" style="gap:8px;padding:6px 0;border-top:1px solid var(--line)"><b style="width:70px">${n}</b><span class="grow">${rs(inn)}</span><span class="grow">${rs(t)}</span><b class="grow" style="color:${inn - t >= 0 ? "var(--sage)" : "var(--clay)"}">${rs(inn - t)}</b></div>`; }).join("")}</section>
+      <p class="sec">Teacher pay per class</p><section class="card" style="display:grid;gap:10px"><p class="hint">${tierText()}. Small classes cost little, so no class is ever cancelled.</p>
+        <div class="row" style="gap:8px"><span class="grow" style="font-size:14px">Per student (₹)</span><span style="width:96px">${inp("py-per", P.pay.per)}</span></div>
+        <div class="row" style="gap:8px"><span class="grow" style="font-size:14px">At least, per class (₹)</span><span style="width:96px">${inp("py-min", P.pay.min)}</span></div>
+        <div class="row" style="gap:8px"><span class="grow" style="font-size:14px">At most, per class (₹)</span><span style="width:96px">${inp("py-max", P.pay.max)}</span></div>
         <button class="btn sage sm" data-a="savetiers">Save teacher pay</button></section>
       <p class="sec">Prices</p><section class="card" style="display:grid;gap:10px"><div class="row" style="gap:8px"><span class="grow hint">Plan</span><span class="hint" style="width:84px">₹ India</span><span class="hint" style="width:84px">$ Abroad</span></div>
-        ${P.list.map((x) => `<div class="row" style="gap:8px"><span class="grow" style="font-size:14px">${x.name}</span><span style="width:84px">${inp("pi-" + x.id, x.INR)}</span><span style="width:84px">${inp("pu-" + x.id, x.USD)}</span></div>`).join("")}
+        ${live.map((x) => `<div class="row" style="gap:8px"><span class="grow" style="font-size:14px">${x.name} <button class="link" style="font-size:12px" data-a="planhide" data-v="${x.id}">${x.hidden ? "show" : "hide"}</button></span><span style="width:84px">${inp("pi-" + x.id, x.INR)}</span><span style="width:84px">${inp("pu-" + x.id, x.USD)}</span></div>`).join("")}
         <div class="row" style="gap:8px"><span class="grow" style="font-size:14px">Replays add-on (month)</span><span style="width:84px">${inp("pi-replay", P.replay.INR)}</span><span style="width:84px">${inp("pu-replay", P.replay.USD)}</span></div>
         <div class="row" style="gap:8px"><span class="grow" style="font-size:14px">Razorpay fee % (incl. GST on fee)</span><span style="width:84px">${inp("fi", P.fee.INR)}</span><span style="width:84px">${inp("fu", P.fee.USD)}</span></div>
         <div class="row" style="gap:8px"><span class="grow" style="font-size:14px">PayPal % and fixed $</span><span style="width:84px">${inp("fp", P.fee.PP)}</span><span style="width:84px">${inp("fx", P.fee.PPFIX)}</span></div>
@@ -1277,13 +1311,14 @@
 
   // what a successful payment gives the student (test or real)
   function grant(u, item, cur, method, refNo, test) {
-    const w = wallet(u), x = itemOf(item), price = priceIn(x, cur), gst = gstOf(price, cur), fee = feeOf(price, cur, method);
-    const r = { id: "s" + Date.now().toString(36), type: "sale", at: Date.now(), uid: u.id, who: short(u.name), item, cur, price, gst, fee, amount: price, inr: toInr(price, cur), ref: refNo, method, test: !!test };
+    const w = wallet(u), x = itemOf(item), price = priceIn(x, cur), cr = test ? upgradeCredit(u, x, cur) : { amt: 0, take: [] }, amount = Math.round((price - cr.amt) * 100) / 100, gst = gstOf(amount, cur), fee = feeOf(amount, cur, method);
+    cr.take.forEach(([pid, k]) => { const p = w.packs.find((y) => y.id === pid); if (p) p.left -= k; }); // the swapped coins leave the wallet
+    const r = { id: "s" + Date.now().toString(36), type: "sale", at: Date.now(), uid: u.id, who: short(u.name), item, cur, price, credit: cr.amt, gst, fee, amount, inr: toInr(amount, cur), ref: refNo, method, test: !!test };
     DB.ledger.push(r); u.cur = cur;
     if (String(item).startsWith("course:")) { const [, cid, tier] = item.split(":"); u.courses = u.courses || {}; const m0 = u.courses[cid]; if (tier === "upgrade" && m0) m0.tier = "full"; else u.courses[cid] = { tier, done: m0 ? m0.done : [], quiz: m0 ? m0.quiz : {}, at: Date.now() }; S.afterPay = { layer: "course", cid }; }
     else if (item === "replay") u.replays = true;
-    else if (x.kind === "pack") w.packs.push({ id: "k" + Date.now().toString(36), item, left: x.n, exp: x.days ? Date.now() + x.days * day : 0, per: toInr(price, cur) / x.n });
-    else { const from = Date.now(), cur0 = monthOn(u); w.month = { id: item, perDay: x.perDay, from: cur0 ? cur0.from : from, to: (cur0 ? cur0.to : from) + (x.kind === "week" ? 7 : 30) * day, per: toInr(price, cur) / x.n }; }
+    else if (x.kind === "pack") w.packs.push({ id: "k" + Date.now().toString(36), item, left: x.n, exp: x.days ? Date.now() + x.days * day : 0, per: toInr(price, cur) / x.n, at: Date.now() });
+    else { const from = Date.now(), cur0 = monthOn(u); w.month = { id: item, perDay: x.perDay, from: cur0 ? cur0.from : from, to: (cur0 ? cur0.to : from) + (x.kind === "week" ? 7 : x.kind === "year" ? 365 : 30) * day, per: toInr(price, cur) / x.n }; }
     const pd = S.pending;
     if (pd && plan(item)) { const got = takeSession(u, pd.k); if (got) { bookings(u)[pd.k] = { ...got, tid: pd.tid, name: pd.name }; S.pendingDone = pd.name; S.pending = null; } }
     save(); S.receipt = r; S.paying = "ok";
@@ -1326,13 +1361,14 @@
     if (S.bkDone) return `<div class="scrim" data-a="closesheet"><div class="sheet" data-stop style="text-align:center"><div class="grab"></div>${astha("yes", "pop", "width:130px;margin:0 auto")}<b style="font-size:21px">You're booked</b>
       <p class="sub">${esc(b.n)} · ${when(at)}, ${local(at)}</p>
       <a class="btn sage" href="${S.bkIcs}" download="yogenza-class.ics">${ic("cal", 20)}Add to calendar</a><button class="btn ghost" data-a="closesheet">Done</button><p class="hint">Your calendar reminds you 15 minutes before.</p></div></div>`;
-    const uses = !w.freeUsed ? ["Your first class is free", "No session used"] : monthCovers(u, b.k) ? [`Included in your ${periodOf(monthOn(u))} plan`, `${monthUsed(u, keyDate(b.k)) + 1} of ${monthOn(u).perDay} today`] : c ? ["Uses 1 session", `${c - 1} left after this`] : ["You need a session", "Choose a plan next"];
+    const mm = monthOn(u), capped = mm && !monthCovers(u, b.k);
+    const uses = !w.freeUsed ? ["Your first class is free", "No coin used"] : monthCovers(u, b.k) ? [`Included in your ${memWord(mm)}`, `${monthUsed(u, keyDate(b.k)) + 1} of ${mm.perDay} today`] : c ? ["Uses 1 coin", capped ? `Your ${memWord(mm)} covers ${dowOf(keyDate(b.k)) === 0 ? "Monday to Saturday" : `${mm.perDay} a day`} · ${c - 1} coin${c - 1 === 1 ? "" : "s"} left after this` : `${c - 1} coin${c - 1 === 1 ? "" : "s"} left after this`] : ["You need a coin", capped ? `Your ${memWord(mm)} classes for that day are used` : "Choose coins or a membership next"];
     const ok = !w.freeUsed || monthCovers(u, b.k) || c > 0;
     return `<div class="scrim" data-a="closesheet"><div class="sheet" data-stop><div class="grab"></div><span class="roletag">Confirm booking</span><b style="font-size:21px">${esc(b.n)}</b>
       <div class="bkrows"><div>${ic("clock", 20)}<span><b>${when(at)}, ${local(at)}</b><small>${Number(b.len || 60)} min · ${istLabel(((at.getTime() + IST) % day) / 3600e3)}</small></span></div>
         <div>${t ? av(t, "", "width:22px;height:22px") : ""}<span><b>${t ? esc(t.name) : ""}</b><small>Live on Yogenza</small></span></div>
         <div>${ic("ticket", 20)}<span><b>${uses[0]}</b><small>${uses[1]}</small></span></div></div>
-      <p class="hint">Free cancellation until ${local(new Date(at.getTime() - 4 * 3600e3))} ${when(new Date(at.getTime() - 4 * 3600e3)).split(",")[0]} (4 hours before). After that the session is used.</p>
+      <p class="hint">Free cancellation until ${local(new Date(at.getTime() - 4 * 3600e3))} ${when(new Date(at.getTime() - 4 * 3600e3)).split(",")[0]} (4 hours before). After that the class counts as used.</p>
       ${ok ? `<button class="btn" data-a="confirmbook">Confirm booking</button>` : `<button class="btn" data-a="confirmbook">Choose a plan</button>`}</div></div>`;
   }
 
@@ -1374,17 +1410,17 @@
       const u = me(), w = wallet(u), b = bookings(u), at = Number(d.at || 0);
       if (b[d.k]) {
         const late = at && at - Date.now() < 4 * 3600e3 && b[d.k].kind !== "month";
-        if (late && !confirm("Less than 4 hours before class: the session will not come back. Cancel anyway?")) return "noredraw";
+        if (late && !confirm("Less than 4 hours before class: the coin will not come back. Cancel anyway?")) return "noredraw";
         if (!late) giveBack(u, b[d.k]);
-        const kind = b[d.k].kind; delete b[d.k]; save(); toast(late || kind === "month" ? "Booking cancelled" : "Cancelled. Your session is back."); return;
+        const kind = b[d.k].kind; delete b[d.k]; save(); toast(late || kind === "month" ? "Booking cancelled" : "Cancelled. Your coin is back."); return;
       }
       if (at && Date.now() > at + 5 * 60e3) { toast("Booking for this class has closed"); return "noredraw"; }
       if (!w.freeUsed) { b[d.k] = { kind: "free", tid: d.t, name: d.n }; w.freeUsed = true; save(); toast("Booked: your first class is free"); return; }
       const got = takeSession(u, d.k);
-      if (got) { b[d.k] = { ...got, tid: d.t, name: d.n }; save(); toast(got.kind === "month" ? `Booked with your ${periodOf(monthOn(u))} plan` : `Booked. ${credits(u)} session${credits(u) === 1 ? "" : "s"} left`); return; }
+      if (got) { b[d.k] = { ...got, tid: d.t, name: d.n }; save(); toast(got.kind === "month" ? `Booked with your ${memWord(monthOn(u))}` : `Booked with 1 coin. ${credits(u)} left`); return; }
       const m = monthOn(u), sunday = dowOf(keyDate(d.k)) === 0;
       S.pending = { k: d.k, tid: d.t, name: d.n }; S.layer = "plans"; S.buy = "single";
-      toast(m && sunday ? `Sunday classes aren't in the ${periodOf(m)} plan: add a single class` : m ? `Today's ${periodOf(m)} classes are booked. Add a pack for more.` : "Choose a plan to book this class");
+      toast(m && sunday ? `Sunday classes use a coin: add one to book` : m ? `Your ${m.perDay} membership class${m.perDay > 1 ? "es" : ""} for that day are booked. Add a coin for more.` : "Choose coins or a membership to book");
     },
     plans: () => { S.pending = null; S.layer = "plans"; S.err = ""; S.sheet = null; },
     confirmbook: () => { const d = { ...S.bk, go: 1 }; A.book(d); if (bookings(me())[d.k]) { S.bkDone = true; const tt = document.querySelector(".toast"); if (tt) tt.hidden = true; if (S.bkIcs) URL.revokeObjectURL(S.bkIcs); S.bkIcs = URL.createObjectURL(new Blob([icsFor(d.n, new Date(Number(d.at)), Number(d.len || 60))], { type: "text/calendar" })); } else S.sheet = null; },
@@ -1421,10 +1457,13 @@
     method: (d) => { S.method = d.v; },
     saveprices: () => {
       const P = DB.plans, f = S.f, num = (k, cur) => (f[k] === undefined ? cur : Number(String(f[k]).replace(/[^0-9.]/g, "")));
-      const next = P.list.map((x) => ({ ...x, INR: num("pi-" + x.id, x.INR), USD: num("pu-" + x.id, x.USD) })), rI = num("pi-replay", P.replay.INR), rU = num("pu-replay", P.replay.USD), fI = num("fi", P.fee.INR), fU = num("fu", P.fee.USD), fP = num("fp", P.fee.PP), fX = num("fx", P.fee.PPFIX);
+      const next = P.list.map((x) => (x.retired ? x : { ...x, INR: num("pi-" + x.id, x.INR), USD: num("pu-" + x.id, x.USD) })), rI = num("pi-replay", P.replay.INR), rU = num("pu-replay", P.replay.USD), fI = num("fi", P.fee.INR), fU = num("fu", P.fee.USD), fP = num("fp", P.fee.PP), fX = num("fx", P.fee.PPFIX);
       if (next.some((x) => !(x.INR > 0) || !(x.USD > 0)) || !(rI > 0) || !(rU > 0)) return (S.err = "Every price must be a number above zero.");
       if (![fI, fU, fP].every((v) => v >= 0 && v <= 10) || !(fX >= 0 && fX <= 2)) return (S.err = "Fees: between 0 and 10%, PayPal fixed fee up to $2.");
-      P.list = next; P.replay = { INR: rI, USD: rU }; P.fee = { INR: fI, USD: fU, PP: fP, PPFIX: fX }; save(); S.f = {}; S.err = ""; toast("Prices saved");
+      const was = { list: P.list, fee: P.fee }; P.list = next; P.fee = { INR: fI, USD: fU, PP: fP, PPFIX: fX };
+      const bad = next.filter((x) => !x.retired && keepPerClass(x) <= worstSeat()); // profit in every case (owner, 2026-12-06)
+      if (bad.length) { P.list = was.list; P.fee = was.fee; return (S.err = `Below cost in the worst case (one student alone in every class): ${bad.map((x) => x.name).join(", ")}. Raise the price or change teacher pay.`); }
+      P.replay = { INR: rI, USD: rU }; save(); S.f = {}; S.err = ""; toast("Prices saved");
     },
     payfail: () => { S.err = "Payment failed (test). No money taken. Try again."; },
     pay: () => {
@@ -1438,11 +1477,13 @@
     payout: (d) => { DB.ledger.filter((x) => x.type === "class" && x.tid === d.t && !x.paid).forEach((x) => { x.pay = payFor(x.students); x.paid = true; x.paidAt = Date.now(); }); save(); toast("Marked as paid (test)"); },
     savetiers: () => {
       const f = S.f, P = DB.plans, n = (k, cur) => (f[k] === undefined ? cur : Number(String(f[k]).replace(/[^0-9]/g, "")));
-      const t = P.tiers.map(([min, v], i) => [i === 0 ? 1 : n("ti-" + i, min), n("tp-" + i, v)]);
-      if (t.some(([min, v]) => !(min >= 1) || !(v >= 0))) return (S.err = "Teacher pay: whole numbers only.");
-      if (t.some(([min], i) => i && min <= t[i - 1][0])) return (S.err = "Each step needs more students than the one before.");
-      P.tiers = t; save(); S.f = {}; S.err = ""; toast("Teacher pay saved");
+      const pay = { per: n("py-per", P.pay.per), min: n("py-min", P.pay.min), max: n("py-max", P.pay.max) };
+      if (!(pay.per > 0 && pay.min > 0 && pay.max >= pay.min)) return (S.err = "Teacher pay: whole numbers, and the most must be at least the least.");
+      const was = P.pay; P.pay = pay; const bad = P.list.filter((x) => !x.retired && keepPerClass(x) <= worstSeat());
+      if (bad.length) { P.pay = was; return (S.err = `With this pay these plans would lose money in the worst case: ${bad.map((x) => x.name).join(", ")}. Raise their prices first.`); }
+      save(); S.f = {}; S.err = ""; toast("Teacher pay saved");
     },
+    planhide: (d) => { const x = plan(d.v); if (x) { x.hidden = !x.hidden; save(); toast(x.hidden ? `${x.name} hidden from students` : `${x.name} shown to students`); } },
     tprof: (d) => { S.tid = d.t; S.layer = "tprof"; },
     replay: (d) => { S.replay = Number(d.v); S.layer = "player"; },
     layer: (d) => { S.layer = d.l; if (d.l === "wait") cueStart = performance.now(); if (d.l === "room") { S.joinedAt = Date.now(); S.hand = false; S.panel = ""; keepAwake(true); enterLive("student"); } },
@@ -1517,7 +1558,7 @@
     },
     away: () => { const t = myT(); t.away = !t.away; if (!t.away) t.awayTo = ""; save(); toast(t.away ? "You're on a break. Your classes are hidden." : "Welcome back. Your classes are open again."); },
     awaysave: () => { const t = myT(); t.awayTo = S.f.awayto || ""; save(); toast(t.awayTo ? `Back on ${fmtDate(new Date(t.awayTo + "T00:00:00").getTime())}` : "Saved"); },
-    rmclass: (d) => { const s = DB.slots.find((x) => x.id === d.v); if (!s || !confirm(`Remove "${s.t}"? Booked students get their session back.`)) return "noredraw"; DB.slots = DB.slots.filter((x) => x.id !== d.v); save(); toast("Class removed"); },
+    rmclass: (d) => { const s = DB.slots.find((x) => x.id === d.v); if (!s || !confirm(`Remove "${s.t}"? Booked students get their coin or class back.`)) return "noredraw"; DB.slots = DB.slots.filter((x) => x.id !== d.v); save(); toast("Class removed"); },
     reply: (d) => { S.rid = d.r; S.sheet = "reply"; S.f.treply = undefined; S.err = ""; },
     sendreply: () => { const c = DB.complaints.find((x) => x.id === S.rid), txt = String(S.f.treply ?? c.reply ?? "").trim(); if (txt.length < 10) return (S.err = "Please write a little more."); c.reply = txt; c.replyAt = Date.now(); save(); S.sheet = null; S.err = ""; toast("Sent to the Yogenza team"); },
     askt: () => { const c = DB.complaints.find((x) => x.id === S.rid); c.asked = true; save(); toast(`Asked ${TT(c.tid).name} for their side`); },

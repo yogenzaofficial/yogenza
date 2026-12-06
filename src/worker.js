@@ -82,10 +82,10 @@ async function moderate(request, env) {
 // Secrets: RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET. Test keys (rzp_test_) first.
 // Prices are ALL-INCLUSIVE (owner, 2026-12-05): the student pays exactly this. The SERVER decides the amount,
 // never the browser. Keep in step with the app's seed plans ("Balanced" level).
-const PRICES = {
-  single: { INR: 449, USD: 8 }, p3: { INR: 1199, USD: 21 }, p10: { INR: 3499, USD: 60 },
-  w1: { INR: 1799, USD: 25 }, w2: { INR: 2799, USD: 39 }, w3: { INR: 3499, USD: 49 },
-  m1: { INR: 5999, USD: 79 }, m2: { INR: 8999, USD: 119 }, m3: { INR: 10999, USD: 149 }, replay: { INR: 299, USD: 4 },
+const PRICES = { // coins + membership (owner, 2026-12-06); same as the app's seed. All-inclusive.
+  single: { INR: 399, USD: 7 }, c5: { INR: 1499, USD: 25 }, c12: { INR: 2999, USD: 55 }, c30: { INR: 5999, USD: 99 },
+  w2: { INR: 1999, USD: 25 }, m1: { INR: 3999, USD: 49 }, m2: { INR: 7499, USD: 89 }, m3: { INR: 10999, USD: 129 },
+  y1: { INR: 43989, USD: 539 }, y2: { INR: 82489, USD: 979 }, replay: { INR: 299, USD: 4 },
 };
 // EUR/GBP/AUD/CAD = the dollar price at the school's rates (main site content/currency.ts), rounded UP. Same as the app.
 const FX = { EUR: 0.94, GBP: 0.81, AUD: 1.55, CAD: 1.4 };
